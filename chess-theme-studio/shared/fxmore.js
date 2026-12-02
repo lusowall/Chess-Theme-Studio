@@ -1,4 +1,4 @@
-/* Styles supplémentaires : déplacements, prises, échecs, mats. Branchés dans les registres de fx.js. */
+/* Additional styles: moves, captures, checks, mates. Plugged into fx.js's registries. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -6,10 +6,10 @@
   const { mk, anim, gone, sparks, ring, E, rand, pick, clamp, pieceDiv, dangerGlow, edgeFlash, tremble, bolt, captureShatter } = K;
   const cxOf = (pos, sq) => ({ x: pos.left + sq / 2, y: pos.top + sq / 2 });
 
-  /* =================== DÉPLACEMENTS ===================
-     chaque style reçoit { el, dx, dy, dist, sq, a, from, to, bg, board } (dx,dy = décalage départ → arrivée en px) et retourne { main } (ms avant l'arrivée) */
+  /* =================== MOVES ===================
+     each style receives { el, dx, dy, dist, sq, a, from, to, bg, board } (dx,dy = start → end offset in px) and returns { main } (ms before arrival) */
   CX.FX.moveStyles = {
-    bounce(c) { // rebonds successifs comme une balle
+    bounce(c) { // successive bounces like a ball
       const { el, dx, dy, dist, sq, a } = c;
       const main = a.durationMs * (0.9 + 0.12 * Math.min(dist, 6)), tail = 160, total = main + tail;
       const hops = clamp(Math.round(dist * 1.3), 2, 6), N = 48, fr = [];
@@ -23,7 +23,7 @@
       anim(el, fr, { duration: total, easing: 'linear', composite: 'add' });
       return { main };
     },
-    spin(c) { // vrille : tourne sur elle-même en se déplaçant
+    spin(c) { // spin: turns on itself while moving
       const { el, dx, dy, dist, sq, a } = c;
       const main = a.durationMs * (0.8 + 0.1 * Math.min(dist, 6)), turns = dist > 3 ? 2 : 1, N = 30, fr = [];
       for (let i = 0; i <= N; i++) {
@@ -33,7 +33,7 @@
       anim(el, fr, { duration: main, easing: 'linear', composite: 'add' });
       return { main };
     },
-    teleport(c) { // disparaît de la case de départ dans un éclair, réapparaît à l'arrivée
+    teleport(c) { // vanishes from the start square in a flash, reappears on arrival
       const { el, sq, from, to, bg } = c, main = 380;
       const gh = pieceDiv(from.left, from.top, sq, bg, '');
       anim(gh, [{ opacity: 1, transform: 'scale(1)', filter: 'brightness(1)' }, { opacity: 0.9, transform: 'scale(1.1)', filter: 'brightness(2.5)', offset: 0.4 }, { opacity: 0, transform: 'scale(.1)', filter: 'brightness(4)' }], { duration: 260, easing: 'ease-in', fill: 'both' });
@@ -47,7 +47,7 @@
       sparks(t2.x, t2.y, 12, { colors: ['#cfe6ff', '#ffffff', '#8fc3ff'], speed: sq * 0.9, gravity: 0, size: 4, delay: main * 0.5 });
       return { main };
     },
-    drop(c) { // aspirée vers le haut à l'arrivée … puis elle tombe du ciel sur sa case
+    drop(c) { // sucked upwards on arrival … then it falls from the sky onto its square
       const { el, sq, from, to, bg, board } = c, main = 480;
       const gh = pieceDiv(from.left, from.top, sq, bg, '');
       anim(gh, [{ opacity: 1, transform: 'translateY(0) scale(1)' }, { opacity: 0, transform: `translateY(${-sq * 1.3}px) scale(.6)` }], { duration: 260, easing: 'ease-in', fill: 'both' });
@@ -67,7 +67,7 @@
       if (board) anim(board, [{ transform: 'translate(0,0)' }, { transform: `translate(0,${sq * 0.03}px)` }, { transform: 'translate(0,0)' }], { duration: 160, delay: land, composite: 'add' });
       return { main };
     },
-    swing(c) { // balancier : ondule de gauche à droite pendant le trajet
+    swing(c) { // pendulum: sways left and right along the way
       const { el, dx, dy, dist, sq, a } = c;
       const main = a.durationMs * (0.9 + 0.12 * Math.min(dist, 6)), N = 36, fr = [];
       const len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len;
@@ -80,10 +80,10 @@
     }
   };
 
-  /* =================== PRISES ===================  (left, top, sq, bg, delay) */
+  /* =================== CAPTURES ===================  (left, top, sq, bg, delay) */
   const whole = (box, bg, extra) => mk(`inset:0;background-image:${bg};background-size:100% 100%;${extra || ''}`, box);
   Object.assign(CX.FX.captureStyles, {
-    dissolve(left, top, sq, bg, delay) { // la pièce part en poussière, de gauche à droite
+    dissolve(left, top, sq, bg, delay) { // the piece turns to dust, from left to right
       const G = 9, f = sq / G;
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
@@ -98,7 +98,7 @@
       }
       gone(box, delay + 1500);
     },
-    fire(left, top, sq, bg, delay) { // brûlée vive puis cendres
+    fire(left, top, sq, bg, delay) { // burned alive, then ashes
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg, 'transform-origin:50% 100%;');
       anim(w, [
@@ -113,7 +113,7 @@
       ring(cx, by, sq * 1.3, delay, 'rgba(255,140,40,.8)');
       gone(box, delay + 1300);
     },
-    launch(left, top, sq, bg, delay) { // propulsée dans les airs, finit en étoile (clin d'œil à la Team Rocket)
+    launch(left, top, sq, bg, delay) { // launched into the air, ends up as a star (a nod to Team Rocket)
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
       const dx = rand(-0.8, 0.8) * sq * 2, dy = -Math.max(innerHeight * 0.55, sq * 4);
@@ -129,7 +129,7 @@
       anim(st, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, transform: 'scale(1.6) rotate(20deg)', offset: 0.5 }, { opacity: 0, transform: 'scale(.6) rotate(60deg)' }], { duration: 500, delay: delay + 900, fill: 'both' });
       gone(box, delay + 1100); gone(st, delay + 1500);
     },
-    squash(left, top, sq, bg, delay) { // écrasée comme une crêpe puis s'évapore
+    squash(left, top, sq, bg, delay) { // squashed flat like a pancake, then evaporates
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg, 'transform-origin:50% 100%;');
       anim(w, [
@@ -144,7 +144,7 @@
       sparks(cx, by, 8, { angle: Math.PI, spread: 0.2, speed: sq * 1.1, gravity: 0, delay: delay + 100, size: 4, colors: ['#ddd', '#ffffff'] });
       gone(box, delay + 1000);
     },
-    freeze(left, top, sq, bg, delay) { // se fige en glace puis vole en éclats
+    freeze(left, top, sq, bg, delay) { // freezes into ice, then shatters
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
       anim(w, [{ filter: 'hue-rotate(0deg) saturate(1) brightness(1)' }, { filter: 'hue-rotate(160deg) saturate(2.2) brightness(1.35)', offset: 0.5 }, { filter: 'hue-rotate(160deg) saturate(2.2) brightness(1.35)' }], { duration: 400, delay, fill: 'both' });
@@ -157,7 +157,7 @@
       sparks(left + sq / 2, top + sq / 2, 16, { colors: ['#e6f6ff', '#9fd4ff', '#ffffff'], speed: sq * 1.2, gravity: sq * 0.9, delay: delay + 420, size: 5 });
       gone(box, delay + 600);
     },
-    lightning(left, top, sq, bg, delay) { // foudroyée : carbonisée puis cendres
+    lightning(left, top, sq, bg, delay) { // struck by lightning: charred, then ashes
       const cx = left + sq / 2, cy = top + sq / 2;
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
@@ -175,9 +175,9 @@
     }
   });
 
-  /* =================== ÉCHECS ===================  (g, king, kingEl, board) */
+  /* =================== CHECKS ===================  (g, king, kingEl, board) */
   Object.assign(CX.FX.checkStyles, {
-    pulse(g, king, kingEl) { // battement de cœur
+    pulse(g, king, kingEl) { // heartbeat
       const p = g.pos(king.x, king.y), cx = p.left + g.sq / 2, cy = p.top + g.sq / 2;
       dangerGlow(p.left, p.top, g.sq, 2, true);
       [0, 380].forEach((d) => { ring(cx, cy, g.sq * 1.4, d, 'rgba(255,40,40,.9)'); ring(cx, cy, g.sq * 1.0, d + 90, 'rgba(255,120,100,.8)'); });
@@ -188,7 +188,7 @@
       ], { duration: 1500, composite: 'add' });
       edgeFlash(g.r, 2, 'rgba(255,0,0,.45)');
     },
-    siren(g) { // gyrophare rouge / bleu qui balaie le plateau
+    siren(g) { // red / blue beacon sweeping the board
       const wrap = mk(`left:${g.r.left}px;top:${g.r.top}px;width:${g.r.width}px;height:${g.r.height}px;overflow:hidden;opacity:0;`);
       const sz = g.r.width * 1.8;
       const beam = mk(`left:${(g.r.width - sz) / 2}px;top:${(g.r.height - sz) / 2}px;width:${sz}px;height:${sz}px;background:conic-gradient(from 0deg,rgba(255,30,30,.55),transparent 22%,transparent 50%,rgba(40,100,255,.55) 50%,transparent 72%,transparent);mix-blend-mode:screen;`, wrap);
@@ -197,13 +197,13 @@
       gone(wrap, 1800);
       edgeFlash(g.r, 3, 'rgba(255,0,0,.5)');
     },
-    flames(g, king, kingEl) { // des flammes montent de la case du roi
+    flames(g, king, kingEl) { // flames rise from the king's square
       const p = g.pos(king.x, king.y), cx = p.left + g.sq / 2, by = p.top + g.sq * 0.85;
       dangerGlow(p.left, p.top, g.sq, 3, false);
       for (let k = 0; k < 8; k++) sparks(cx, by, 7, { angle: -Math.PI / 2, spread: 0.65, speed: g.sq * 0.9, gravity: -g.sq * 0.55, delay: k * 150, size: 9, colors: ['#ff4d1f', '#ff9a1f', '#ffd23f', '#ffec99'] });
       if (kingEl) tremble(kingEl, g.sq * 0.035, 1100);
     },
-    target(g, king) { // viseur qui se verrouille sur le roi
+    target(g, king) { // crosshair locking onto the king
       const p = g.pos(king.x, king.y), cx = p.left + g.sq / 2, cy = p.top + g.sq / 2, S = g.sq * 1.7;
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('width', S); svg.setAttribute('height', S); svg.setAttribute('viewBox', '0 0 100 100');
@@ -222,9 +222,9 @@
     }
   });
 
-  /* =================== MATS (le roi) =================== */
+  /* =================== MATES (the king) =================== */
   Object.assign(CX.FX.mateStyles, {
-    ghost(c) { // le roi devient un fantôme qui s'élève et s'évapore
+    ghost(c) { // the king becomes a ghost that rises and evaporates
       const { g, p, cx, cy, kingEl, opts } = c;
       if (opts.bg && opts.bg !== 'none') {
         const gh = pieceDiv(p.left, p.top, g.sq, opts.bg, 'opacity:0;');
@@ -239,12 +239,12 @@
       ring(cx, cy, g.sq * 1.8, 200, 'rgba(210,225,255,.8)');
       return anim(kingEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: 150, fill: 'forwards' });
     },
-    meteor(c) { // un météore s'écrase sur le roi
+    meteor(c) { // a meteor crashes onto the king
       const { g, p, cx, cy, kingEl } = c, T = 480;
       const L = g.sq * 7;
       const head = mk(`left:${cx - g.sq * 0.28}px;top:${cy - g.sq * 0.28}px;width:${g.sq * 0.56}px;height:${g.sq * 0.56}px;border-radius:50%;background:radial-gradient(circle,#fff,#ffd23f 40%,#ff5a1f 70%,transparent);box-shadow:0 0 24px 10px rgba(255,120,30,.8);opacity:0;`);
       const tail = mk(`left:${cx - L}px;top:${cy - g.sq * 0.14}px;width:${L}px;height:${g.sq * 0.28}px;background:linear-gradient(90deg,transparent,rgba(255,150,40,.7));border-radius:50%;transform-origin:100% 50%;opacity:0;`);
-      const ang = -38; // vient du haut à gauche
+      const ang = -38; // comes from the top left
       const from = `translate(${-g.sq * 7}px,${-g.sq * 5.5}px)`;
       anim(head, [{ opacity: 1, transform: from }, { opacity: 1, transform: 'translate(0,0)' }, { opacity: 0, transform: 'translate(0,0) scale(2)' }], { duration: T + 60, easing: 'cubic-bezier(.5,0,1,.7)', fill: 'both' });
       anim(tail, [{ opacity: 0.9, transform: `${from} rotate(${ang}deg)` }, { opacity: 0.9, transform: `translate(0,0) rotate(${ang}deg)` }, { opacity: 0, transform: `translate(0,0) rotate(${ang}deg) scaleX(.1)` }], { duration: T + 60, easing: 'cubic-bezier(.5,0,1,.7)', fill: 'both' });
@@ -262,12 +262,12 @@
     }
   });
 
-  /* =================== v2.10 : NOUVELLES ANIMATIONS =================== */
+  /* =================== v2.10: NEW ANIMATIONS =================== */
   const reduced = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
-  /* --- déplacements --- */
+  /* --- moves --- */
   Object.assign(CX.FX.moveStyles, {
-    cannon(c) { // recul, puis tir de boulet de canon avec impact
+    cannon(c) { // recoil, then a cannonball shot with impact
       const { el, dx, dy, dist, sq, a, to } = c;
       const main = a.durationMs * (0.85 + 0.08 * Math.min(dist, 6)) + 140, N = 40, fr = [];
       const len = Math.hypot(dx, dy) || 1, rx = (dx / len) * sq * 0.3, ry = (dy / len) * sq * 0.3;
@@ -285,7 +285,7 @@
       sparks(t2.x, t2.y, 14, { speed: sq * 1.1, gravity: sq * 0.5, delay: main, size: 5, colors: ['#fff', '#ffd23f', '#ff7a1f'] });
       return { main };
     },
-    comet(c) { // glissade rapide avec une queue de comète
+    comet(c) { // fast slide with a comet tail
       const { el, dx, dy, dist, sq, a, from, to } = c;
       const main = a.durationMs * (0.55 + 0.07 * Math.min(dist, 6)), N = 26, fr = [];
       for (let i = 0; i <= N; i++) { const t = i / N, p = E.inOutCubic(t); fr.push({ transform: `translate(${dx * (1 - p)}px,${dy * (1 - p)}px) scale(${1 + 0.1 * Math.sin(Math.PI * t)})`, zIndex: '70', offset: t }); }
@@ -299,7 +299,7 @@
       }
       return { main };
     },
-    flip(c) { // salto : la pièce fait une pirouette verticale en l'air
+    flip(c) { // somersault: the piece does a vertical flip in the air
       const { el, dx, dy, dist, sq, a } = c;
       const main = a.durationMs * (0.9 + 0.1 * Math.min(dist, 6)), N = 32, fr = [];
       for (let i = 0; i <= N; i++) {
@@ -309,7 +309,7 @@
       anim(el, fr, { duration: main, easing: 'linear', composite: 'add' });
       return { main };
     },
-    zigzag(c) { // esquive en zigzag qui se calme à l'arrivée
+    zigzag(c) { // zigzag dodge that calms down on arrival
       const { el, dx, dy, dist, sq, a } = c;
       const main = a.durationMs * (0.8 + 0.1 * Math.min(dist, 6)), N = 40, fr = [];
       const len = Math.hypot(dx, dy) || 1, px = -dy / len, py = dx / len, zig = clamp(Math.round(dist * 1.2), 3, 7);
@@ -322,9 +322,9 @@
     }
   });
 
-  /* --- prises --- */
+  /* --- captures --- */
   Object.assign(CX.FX.captureStyles, {
-    blackhole(left, top, sq, bg, delay) { // aspirée par un trou noir
+    blackhole(left, top, sq, bg, delay) { // sucked into a black hole
       const cx = left + sq / 2, cy = top + sq / 2;
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
@@ -335,7 +335,7 @@
       sparks(cx, cy, 14, { colors: ['#c9a0ff', '#7a3cff', '#ffffff'], speed: sq * 0.7, gravity: 0, delay: delay + 850, size: 4 });
       gone(box, delay + 1000); gone(hole, delay + 1100);
     },
-    bubble(left, top, sq, bg, delay) { // enfermée dans une bulle qui s'envole puis éclate
+    bubble(left, top, sq, bg, delay) { // trapped in a bubble that flies away, then bursts
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       whole(box, bg, 'transform:scale(.8);');
       mk(`inset:-8%;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.85),rgba(170,220,255,.18) 38%,rgba(120,190,255,.28) 100%);border:2px solid rgba(220,240,255,.9);box-shadow:0 0 14px rgba(150,210,255,.7),inset 0 0 12px rgba(255,255,255,.5);`, box);
@@ -348,7 +348,7 @@
       sparks(px, py, 16, { colors: ['#e6f6ff', '#9fd4ff', '#ffffff'], speed: sq * 0.9, gravity: sq * 0.5, delay: delay + 900, size: 4 });
       gone(box, delay + 1100);
     },
-    pixel(left, top, sq, bg, delay) { // se désintègre en gros pixels qui tombent par à-coups
+    pixel(left, top, sq, bg, delay) { // disintegrates into big pixels that fall in jerks
       const G = 6, f = sq / G;
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
@@ -359,7 +359,7 @@
       }
       gone(box, delay + 1300);
     },
-    ghost(left, top, sq, bg, delay) { // devient un fantôme qui s'élève en ondulant
+    ghost(left, top, sq, bg, delay) { // becomes a ghost that rises, swaying
       const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
       const w = whole(box, bg);
       const fr = [];
@@ -371,9 +371,9 @@
     }
   });
 
-  /* --- échecs --- */
+  /* --- checks --- */
   Object.assign(CX.FX.checkStyles, {
-    radar(g, king, kingEl) { // balayage de radar autour du roi
+    radar(g, king, kingEl) { // radar sweep around the king
       const p = g.pos(king.x, king.y), cx = p.left + g.sq / 2, cy = p.top + g.sq / 2, S = g.sq * 3.2;
       const sweep = mk(`left:${cx - S / 2}px;top:${cy - S / 2}px;width:${S}px;height:${S}px;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,40,40,0) 0deg,rgba(255,40,40,.55) 70deg,rgba(255,40,40,0) 72deg);border:2px solid rgba(255,60,60,.7);opacity:0;`);
       anim(sweep, [{ opacity: 0, transform: 'rotate(0deg) scale(.4)' }, { opacity: 1, transform: 'rotate(240deg) scale(1)', offset: 0.25 }, { opacity: 1, transform: 'rotate(720deg) scale(1)', offset: 0.8 }, { opacity: 0, transform: 'rotate(900deg) scale(1.05)' }], { duration: 1500, easing: 'linear', fill: 'both' });
@@ -382,7 +382,7 @@
       dangerGlow(p.left, p.top, g.sq, 2, true);
       if (kingEl) tremble(kingEl, g.sq * 0.03, 700);
     },
-    laser(g, king, kingEl) { // lignes laser en croix qui se verrouillent sur le roi
+    laser(g, king, kingEl) { // crossed laser lines locking onto the king
       const p = g.pos(king.x, king.y), cx = p.left + g.sq / 2, cy = p.top + g.sq / 2;
       const h = mk(`left:${g.r.left}px;top:${cy - 1.5}px;width:${g.r.width}px;height:3px;background:linear-gradient(90deg,transparent,#ff2a2a 20%,#ff2a2a 80%,transparent);box-shadow:0 0 10px #ff2a2a;opacity:0;`);
       const v = mk(`left:${cx - 1.5}px;top:${g.r.top}px;width:3px;height:${g.r.height}px;background:linear-gradient(180deg,transparent,#ff2a2a 20%,#ff2a2a 80%,transparent);box-shadow:0 0 10px #ff2a2a;opacity:0;`);
@@ -396,9 +396,9 @@
     }
   });
 
-  /* --- mats --- */
+  /* --- mates --- */
   Object.assign(CX.FX.mateStyles, {
-    supernova(c) { // le roi gonfle, flash géant, ondes de couleurs
+    supernova(c) { // the king swells, giant flash, coloured waves
       const { g, p, cx, cy, kingEl, opts } = c;
       const fl = mk(`left:${g.r.left - g.r.width * 0.1}px;top:${g.r.top - g.r.height * 0.1}px;width:${g.r.width * 1.2}px;height:${g.r.height * 1.2}px;border-radius:50%;background:radial-gradient(circle at ${cx - g.r.left + g.r.width * 0.1}px ${cy - g.r.top + g.r.height * 0.1}px,#fff 0,rgba(255,240,200,.85) 18%,rgba(255,150,60,.35) 45%,transparent 70%);opacity:0;`);
       anim(fl, [{ opacity: 0, transform: 'scale(.2)' }, { opacity: 0, transform: 'scale(.3)', offset: 0.2 }, { opacity: 1, transform: 'scale(1)', offset: 0.4 }, { opacity: 0, transform: 'scale(1.25)' }], { duration: 1500, fill: 'both' });
@@ -408,7 +408,7 @@
       anim(kingEl, [{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.5)', filter: 'brightness(5)' }], { duration: 300, easing: 'ease-in', fill: 'forwards', composite: 'add' });
       return anim(kingEl, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: 300, fill: 'forwards' });
     },
-    crown(c) { // la couronne s'envole et le roi tombe
+    crown(c) { // the crown flies off and the king falls
       const { g, p, cx, cy } = c;
       const cr = mk(`left:${cx - g.sq * 0.3}px;top:${cy - g.sq * 0.55}px;width:${g.sq * 0.6}px;height:${g.sq * 0.6}px;font:700 ${g.sq * 0.55}px/${g.sq * 0.6}px serif;color:#ffd23f;text-shadow:0 0 12px #ff9a1f,0 0 24px #ffb300;text-align:center;opacity:0;`);
       cr.textContent = '♛';
@@ -419,7 +419,7 @@
       ring(cx + dir * g.sq * 0.9, cy + g.sq * 0.5, g.sq * 1.1, 1400, 'rgba(255,215,90,.9)');
       return CX.FX.mateStyles.topple(c);
     },
-    spotlight(c) { // la salle s'assombrit, un projecteur reste sur le roi couché
+    spotlight(c) { // the room darkens, a spotlight stays on the fallen king
       const { g, cx, cy } = c;
       const R = g.sq * 1.3;
       const dark = mk(`left:${g.r.left}px;top:${g.r.top}px;width:${g.r.width}px;height:${g.r.height}px;background:radial-gradient(circle at ${cx - g.r.left}px ${cy - g.r.top}px,transparent 0,transparent ${R}px,rgba(0,0,0,.72) ${R * 1.9}px);opacity:0;`);
@@ -432,7 +432,7 @@
     }
   });
 
-  /* --- victoire : ballons ; défaite : pluie (DOM léger, sans canvas) --- */
+  /* --- victory: balloons; defeat: rain (light DOM, no canvas) --- */
   CX.FX.extraCelebrate = function (settings, W, H, DURATION) {
     const c = settings.theme.celebration;
     if (!c.balloons || reduced()) return;

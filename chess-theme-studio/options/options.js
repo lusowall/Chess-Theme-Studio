@@ -1,12 +1,12 @@
-(async () => {   // lancé par boot.js une fois la langue chargée (le DOM est déjà prêt)
+(async () => {   // started by boot.js once the language is loaded (the DOM is already ready)
   const CX = window.CX;
   const $ = (id) => document.getElementById(id);
   let S = CX.migrate(null);
   const hasChrome = typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local;
 
-  /* ---------- onglets ---------- */
-  const NO_BOARD_TABS = ['tab-abtn', 'tab-tools', 'tab-hub', 'tab-info']; // pas d'échiquier à prévisualiser sur ces onglets : la place va aux réglages
-  function openTab(id, auto) { // auto : ouvert par la page elle-même (pas retenu comme « dernier onglet »)
+  /* ---------- tabs ---------- */
+  const NO_BOARD_TABS = ['tab-abtn', 'tab-tools', 'tab-hub', 'tab-info']; // no board to preview on these tabs: the space goes to the settings
+  function openTab(id, auto) { // auto: opened by the page itself (not remembered as the "last tab")
     const b = document.querySelector(`.nav[data-tab="${id}"]`); if (!b) return;
     document.querySelectorAll('.nav').forEach((x) => x.classList.remove('active'));
     document.querySelectorAll('.tab').forEach((x) => x.classList.remove('active'));
@@ -16,11 +16,11 @@
     if (!auto) try { localStorage.setItem('cxOptionsTab', id); } catch (e) { /* simple confort */ }
   }
   document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
-  // depuis la page d'installation (#bienvenue, #tour) : la page Info ; sinon le dernier onglet ouvert, ou le thème
-  let lastTab = null; try { lastTab = localStorage.getItem('cxOptionsTab'); } catch (e) { /* onglet par défaut */ }
+  // from the installation page (#bienvenue, #tour): the Info page; otherwise the last open tab, or the theme
+  let lastTab = null; try { lastTab = localStorage.getItem('cxOptionsTab'); } catch (e) { /* default tab */ }
   const hashInfo = /^#(bienvenue|welcome|info|tour)$/.test(location.hash);
   openTab(hashInfo ? 'tab-info' : lastTab && document.querySelector(`.nav[data-tab="${lastTab}"]`) ? lastTab : 'tab-theme', true);
-  /* 1re ouverture après l'installation : la page en tête du menu, en « 👋 Bienvenue » ; ensuite (ou dès la visite finie) « ℹ️ Info », en bas */
+  /* first opening after installation: the page at the top of the menu, as "👋 Welcome"; afterwards (or as soon as the tour is finished) "ℹ️ Info", at the bottom */
   function welcomeMode(on) {
     const nav = document.querySelector('.nav[data-tab="tab-info"]'), side = nav.parentNode, title = $('infoTitle');
     if (on) side.prepend(nav); else side.appendChild(nav);
@@ -29,9 +29,9 @@
   }
   const markTour = (o) => { if (hasChrome) chrome.storage.local.get('cxTour', (r) => chrome.storage.local.set({ cxTour: Object.assign({}, r && r.cxTour, o) })); };
 
-  /* ---------- statut + enregistrement manuel ---------- */
+  /* ---------- status + manual saving ---------- */
   let stT, savedJSON = '', dirtyT;
-  let L = [];            // bibliothèque de thèmes (copie de travail)
+  let L = [];            // theme library (working copy)
   let savedLibJSON = '[]', libDirty = false;
   function status(msg, err) {
     const el = $('status');
@@ -74,12 +74,12 @@
   });
   window.addEventListener('beforeunload', (e) => { if (isDirty()) { e.preventDefault(); e.returnValue = ''; } });
 
-  /* ---------- images : lecture + allègement ---------- */
+  /* ---------- images: reading + lightening ---------- */
   const readFile = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsDataURL(f); });
   const loadImg = (u) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
   async function optimize(url, max, jpeg) {
     if (!url || !url.startsWith('data:image/')) return url;
-    // SVG : gardé tel quel (net à toute taille, souvent léger) ; au-delà de 1,5 Mo, il passe en PNG (taille max si le SVG n'en donne pas)
+    // SVG: kept as is (sharp at any size, often light); beyond 1.5 MB, it becomes a PNG (max size if the SVG gives none)
     const svg = url.startsWith('data:image/svg+xml');
     if (svg && url.length <= 1.5e6) return url;
     try {
@@ -94,7 +94,7 @@
   }
   const LIM = { bg: [1920, true], board: [1024, true], piece: [256, false] };
 
-  /* ---------- UI <-> réglages ---------- */
+  /* ---------- UI <-> settings ---------- */
   const bgT = S.theme.background, bo = S.theme.board;
   function bind(id, get, set, ev) {
     const el = $(id);
@@ -145,7 +145,7 @@
     refreshUI();
   }
 
-  /* ---------- listes de styles (une seule source pour tous les menus) ---------- */
+  /* ---------- style lists (a single source for every menu) ---------- */
   const NONE = ['none', CXU.tr('Aucune')];
   const MOVES_L = [NONE, ['arc', CXU.tr('Arc (saut, le cavalier saute haut)')], ['glide', CXU.tr('Glissade fluide')], ['spring', CXU.tr("Ressort (rebond à l'arrivée)")], ['snap', CXU.tr('Éclair (très rapide)')],
     ['bounce', CXU.tr('Rebonds (comme une balle)')], ['spin', CXU.tr('Vrille (tourne sur elle-même)')], ['teleport', CXU.tr('Téléportation')], ['drop', CXU.tr('Chute du ciel')], ['swing', CXU.tr('Balancier (ondule)')],
@@ -195,11 +195,11 @@
   bind('qEnabled', 0, (v) => (S.features.autoLichessAnalysis.quota.enabled = v)); bind('qStyle', 0, (v) => (S.features.autoLichessAnalysis.quota.style = v));
   document.querySelectorAll('input[name=lmode]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { S.features.autoLichessAnalysis.mode = r.value; changed(); refreshUI(); } }));
 
-  // onglet « Bouton d'analyse » : méthode simple (Lichess) ou revue de l'extension (style chess.com)
+  // "Analysis button" tab: simple method (Lichess) or extension review (chess.com style)
   const RV = () => (S.features.autoLichessAnalysis.review = S.features.autoLichessAnalysis.review || { superBrilliant: false, engine: true, closeTab: true });
-  // la méthode et les réglages de la revue s'appliquent TOUT DE SUITE (sans « Enregistrer » ni rechargement) : on ne réécrit que ces valeurs dans le stockage
-  /* analyse à l'aveugle (revue) : proposée d'office à partir de CX.Level.BLIND_MIN tant que le réglage n'est pas choisi (blindAsk null) ;
-     ton niveau vient de ton historique (médiane de tes classements, échelle chess.com rapide) */
+  // the method and the review settings apply RIGHT AWAY (no "Save" nor reload): only these values are rewritten in storage
+  /* blind analysis (review): offered by default from CX.Level.BLIND_MIN while the setting is not chosen (blindAsk null);
+     your level comes from your history (median of your ratings, chess.com rapid scale) */
   let optLevel = null;
   function paintBlindOpt() {
     const v = (S.features.autoLichessAnalysis.review || {}).blindAsk, reco = (optLevel || 0) >= CX.Level.BLIND_MIN;
@@ -208,7 +208,7 @@
   if (hasChrome) chrome.storage.local.get('cxLib', (r) => { optLevel = CX.Level.fromEntries((r && r.cxLib) || [], 20); paintBlindOpt(); });
   function applyAnalysisNow() {
     const a = S.features.autoLichessAnalysis, method = a.method, review = Object.assign({}, a.review);
-    // déjà appliqué : ces valeurs ne comptent plus comme « modifications non enregistrées »
+    // already applied: these values no longer count as "unsaved changes"
     const saved = JSON.parse(savedJSON), sa = saved.features.autoLichessAnalysis;
     sa.method = method; sa.review = review; savedJSON = JSON.stringify(saved);
     if (!hasChrome) return;
@@ -219,15 +219,15 @@
     });
   }
   document.querySelectorAll('input[name=amethod]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { S.features.autoLichessAnalysis.method = r.value; applyAnalysisNow(); changed(); refreshUI(); } }));
-  bind('rvBlind', 0, (v) => { RV().blindAsk = v; applyAnalysisNow(); }); // choisi : ne suit plus le niveau
+  bind('rvBlind', 0, (v) => { RV().blindAsk = v; applyAnalysisNow(); }); // chosen: no longer follows the level
   bind('rvSuper', 0, (v) => { RV().superBrilliant = v; applyAnalysisNow(); }); bind('rvEngine', 0, (v) => { RV().engine = v; applyAnalysisNow(); }); bind('rvClose', 0, (v) => { RV().closeTab = v; applyAnalysisNow(); }); bind('rvDepth', 0, (v) => { RV().localDepth = +v; applyAnalysisNow(); });
-  if (window.CXA && window.CXReview) { // légende des catégories (mêmes pastilles que la page de revue)
+  if (window.CXA && window.CXReview) { // category legend (same badges as the review page)
     CXA.setLang(CXU.lang);
     $('rvLegend').innerHTML = CXReview.CLASSES.map((k) => `<div class="it">${CXReview.icon(k, 22)}<div><b style="color:${CXReview.COLORS[k]}">${CXA.t('cl_' + k)}</b><div class="hint">${CXA.t('cd_' + k)}</div></div></div>`).join('');
   }
   $('btn-rv-demo').addEventListener('click', () => { const u = 'review/review.html?demo=1'; if (hasChrome && chrome.tabs) chrome.tabs.create({ url: chrome.runtime.getURL(u) }); else window.open('../' + u, '_blank'); });
 
-  // tableau des réglages par type de pièce
+  // per-piece settings table
   const PP = [['p', CXU.tr('♙ Pion')], ['n', CXU.tr('♘ Cavalier')], ['b', CXU.tr('♗ Fou')], ['r', CXU.tr('♖ Tour')], ['q', CXU.tr('♕ Dame')], ['k', CXU.tr('♔ Roi')]];
   const INH = ['inherit', CXU.tr('Comme le réglage global')];
   const MOVES = [INH, ...MOVES_L];
@@ -237,7 +237,7 @@
   PP.forEach(([l, name]) => {
     const mk = (kind, opts) => { const sel = document.createElement('select'); sel.id = `pp-${l}-${kind}`; opts.forEach(([v, t]) => sel.add(new Option(t, v))); sel.addEventListener('change', () => { T().animation.perPiece[l][kind] = sel.value; changed(); }); return sel; };
     const lab = document.createElement('span'); lab.textContent = name;
-    tbl.append(lab, mk('move', MOVES), mk('capture', CAPS)); // le roi prend aussi : il a son propre effet de prise
+    tbl.append(lab, mk('move', MOVES), mk('capture', CAPS)); // the king captures too: it has its own capture effect
   });
 
   const num = (v, a, b, d) => Math.max(a, Math.min(b, Math.round(+v) || d));
@@ -252,7 +252,7 @@
   $('lqReset').addEventListener('click', () => { if (hasChrome) chrome.storage.local.remove('chessLichessLog'); lqLog = []; $('lqSim').value = 0; loadUsed(); renderMock(); status(CXU.tr('Compteur Lichess remis à 0')); });
   bind('hubEnabled', 0, (v) => (S.features.hub.enabled = v)); bind('hubRating', 0, (v) => { S.features.hub.ratingCard = v; renderHub(); }); bind('hubPos', 0, (v) => { S.features.hub.position = v; paintMini(); });
 
-  /* ---------- horloge : maquette + simulation de zeitnot (même code que sur le site) ---------- */
+  /* ---------- clock: mock-up + time-trouble simulation (same code as on the site) ---------- */
   let clockTimer = null;
   function setMockClock(sec) {
     const el = $('mockClock'); sec = Math.max(0, sec);
@@ -270,18 +270,18 @@
   $('clockStyle').addEventListener('change', () => { if ($('clockStyle').value !== 'none') setTimeout(playClock, 200); else setMockClock(+$('clockSlider').value); });
   ['clockThreshold', 'clockScope', 'clockBar', 'clockTick'].forEach((id) => $(id).addEventListener('change', () => setTimeout(() => setMockClock(+$('clockSlider').value), 30)));
 
-  /* ---------- hub : liens cochables, liens perso, aperçu ---------- */
+  /* ---------- hub: tickable links, custom links, preview ---------- */
   let hubUser = '';
-  /* badge de prix d'un lien (gratuit, gratuit suffisant, gratuit limité, payant) ; le détail au survol */
+  /* price badge of a link (free, free is enough, limited free, paid); the details on hover */
   const priceBadge = (p) => { const k = CX.HUB_PRICES[p.price]; if (!k) return ''; const tip = CXU.tr(p.pnote || k.tip);
     return ` <span class="price p-${p.price}" title="${esc(tip)}">${esc(CXU.tr(k.label))}</span>`; };
   function renderHub() {
     const H = S.features.hub, box = $('hubPresets');
-    if (!box.dataset.built) { // construit une fois, puis seulement les cases
+    if (!box.dataset.built) { // built once, then only the checkboxes
       const lg = document.createElement('div'); lg.className = 'plegend';
       lg.innerHTML = Object.keys(CX.HUB_PRICES).map((k) => `<span><span class="price p-${k}">${esc(CXU.tr(CX.HUB_PRICES[k].label))}</span> ${esc(CXU.tr(CX.HUB_PRICES[k].tip))}</span>`).join('');
       box.appendChild(lg);
-      // chaque catégorie se replie (toutes repliées au départ, le choix est gardé) : la liste tient sur un écran
+      // each category folds (all folded at first, the choice is kept): the list fits on one screen
       const openG = (() => { try { return JSON.parse(localStorage.getItem('cxHubGroups') || '{}') || {}; } catch (e) { return {}; } })();
       CX.HUB_GROUPS.filter(([k]) => k !== 'custom').forEach(([k, title]) => {
         const g = document.createElement('details'); g.className = 'hgrp'; g.dataset.g = k; g.open = !!openG[k];
@@ -308,14 +308,14 @@
       d.querySelector('button').addEventListener('click', () => { S.features.hub.custom.splice(idx, 1); changed(); renderHub(); });
       cu.appendChild(d);
     });
-    // aperçu : même code que sur le site
+    // preview: same code as on the site
     const pv = $('hubPreview');
     pv.style.backgroundImage = S.theme.background.type === 'image' && S.theme.background.imageUrl ? `url("${S.theme.background.imageUrl}")` : 'none';
     const root = pv.shadowRoot || pv.attachShadow({ mode: 'open' });
     const demoRc = H.ratingCard && globalThis.CXR ? CXR.card({ kind: 'rapid', data: { name: hubUser || CXU.tr('Toi'), kinds: { rapid: { cur: 1325, pts: [1236, 1251, 1270, 1262, 1290, 1308, 1325] } } } }, '') : '';
     root.innerHTML = `<style>${CX.HUB_CSS}${globalThis.CXR ? CXR.CSS : ''}.rc{margin-bottom:8px}.panel{display:block !important;margin-top:0;width:100%;max-width:340px}.cxhl{outline:3px solid #a6d46a !important;outline-offset:3px;border-radius:9px;box-shadow:0 0 18px rgba(166,212,106,.55) !important;transition:outline-color .2s}</style><div class="panel">${CX.hubPanelHTML(H, { rating: demoRc, user: hubUser, summary: CXU.tr("Aujourd'hui : <b style=\"color:#81b64c\">{w}V</b> · {d}N · <b style=\"color:#e07070\">{l}D</b>", { w: 2, d: 1, l: 1 }), pgn: S.features.pgnCopy.enabled })}</div>`;
   }
-  /* boutons du bas du hub : de 1 à 4, au choix et dans l'ordre (S.features.hub.foot) ; ↑ ↓ ou glisser-déposer */
+  /* hub bottom buttons: 1 to 4, chosen and in order (S.features.hub.foot); ↑ ↓ or drag and drop */
   function renderFoot() {
     const on = CX.hubFootOf(S.features.hub), all = on.concat(CX.HUB_FOOT.map((b) => b.id).filter((id) => !on.includes(id))), max = CX.HUB_FOOT_MAX;
     $('hubFoot').innerHTML = all.map((id) => {
@@ -330,7 +330,7 @@
     const id = e.target.dataset.fid; if (!id) return;
     const on = CX.hubFootOf(S.features.hub).filter((x) => x !== id);
     if (e.target.checked) on.push(id);
-    if (!on.length || on.length > CX.HUB_FOOT_MAX) return renderFoot(); // de 1 à 4 boutons
+    if (!on.length || on.length > CX.HUB_FOOT_MAX) return renderFoot(); // from 1 to 4 buttons
     setFoot(on);
   });
   $('hubFoot').addEventListener('click', (e) => {
@@ -347,7 +347,7 @@
     const r = e.target.closest && e.target.closest('.hfoot.on'); if (!footDrag || !r) return; e.preventDefault();
     const on = CX.hubFootOf(S.features.hub), from = on.indexOf(footDrag), to = on.indexOf(r.dataset.id); footDrag = null;
     if (from < 0 || to < 0 || from === to) return renderFoot();
-    on.splice(to, 0, on.splice(from, 1)[0]); setFoot(on); // déposé sur un bouton : il prend sa place
+    on.splice(to, 0, on.splice(from, 1)[0]); setFoot(on); // dropped on a button: it takes its place
   });
   $('hubCAdd').addEventListener('click', () => {
     const label = $('hubCName').value.trim(), url = $('hubCUrl').value.trim();
@@ -356,7 +356,7 @@
     S.features.hub.custom.push({ label: label.slice(0, 30), url }); $('hubCName').value = ''; $('hubCUrl').value = ''; changed(); renderHub();
   });
 
-  /* ---------- décompiler un .cext en ZIP ---------- */
+  /* ---------- unpack a .cext into a ZIP ---------- */
   function downloadZip(theme, name) {
     const files = CX.Zip.themeToFiles(theme);
     if (!files.length) return status(CXU.tr('Aucune image à exporter dans ce thème'), true);
@@ -384,7 +384,7 @@
   $('dSoundFile').addEventListener('change', async () => { const f = $('dSoundFile').files[0]; if (f) { T().defeat.soundUrl = await readFile(f); changed(); status(CXU.tr('Son chargé (pense à enregistrer)')); } });
   $('dSoundClear').addEventListener('click', () => { T().defeat.soundUrl = ''; $('dSoundFile').value = ''; changed(); });
 
-  // 12 emplacements de pions
+  // 12 piece slots
   const NAMES = { K: CXU.tr('Roi'), Q: CXU.tr('Dame'), R: CXU.tr('Tour'), B: CXU.tr('Fou'), N: CXU.tr('Cavalier'), P: CXU.tr('Pion') };
   CX.PIECE_KEYS.forEach((k) => {
     const d = document.createElement('div'); d.className = 'slot'; d.dataset.k = k;
@@ -397,7 +397,7 @@
   });
 
   /* ---------- import / export .cext ---------- */
-  /* ---------- bibliothèque de thèmes ---------- */
+  /* ---------- theme library ---------- */
   const uid = () => 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const hasImages = (t) => !!(t.background.imageUrl || t.board.boardBgImage || CX.PIECE_KEYS.some((k) => t.pieces[k]));
   const themeOf = (name, parsed) => ({ id: uid(), name, created: Date.now(), background: parsed.background || '', boardBackground: parsed.boardBackground || '', pieces: Object.assign({}, parsed.pieces) });
@@ -423,7 +423,7 @@
   }
   $('input-import').addEventListener('change', (e) => { if (e.target.files.length) importFiles([...e.target.files]); e.target.value = ''; });
 
-  /* mini-échiquier 4×4 : coin du plateau du thème + 16 pièces du thème (ou d'origine) */
+  /* 4×4 mini board: corner of the theme's board + 16 pieces of the theme (or the originals) */
   const MINI = [['bR', 'bN', 'bB', 'bQ'], ['bP', 'bP', 'bP', 'bP'], ['wP', 'wP', 'wP', 'wP'], ['wR', 'wN', 'wB', 'wQ']];
   const defaultBoardUrl = () => CX.boardImageOf({ theme: { board: { mode: 'colors', lightSquareColor: '#ebecd0', darkSquareColor: '#739552' } } });
   function miniHTML(t) {
@@ -436,7 +436,7 @@
   const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function renderLibrary() {
     const g = $('libGrid'); g.innerHTML = '';
-    // thème actuel pas encore dans la bibliothèque (anciens imports, images ajoutées à la main…)
+    // current theme not yet in the library (old imports, images added by hand…)
     if (!S.activeThemeId && hasImages(S.theme)) {
       const cur = { background: S.theme.background.imageUrl, boardBackground: S.theme.board.boardBgImage, pieces: S.theme.pieces };
       const d = document.createElement('div'); d.className = 'tcard current active';
@@ -464,7 +464,7 @@
     L.push(t); S.activeThemeId = t.id; S.activeThemeName = t.name; libDirty = true; renderLibrary(); changed(); status(CXU.tr('✓ « {name} » ajouté à la bibliothèque', { name: t.name }));
   }
   $('btn-lib-addcurrent').addEventListener('click', addCurrent);
-  /* nouveau thème vide : fond, plateau et pièces du site, à remplir puis à ajouter à la bibliothèque */
+  /* new empty theme: the site's background, board and pieces, to fill in and then add to the library */
   $('btn-lib-new').addEventListener('click', () => {
     if (hasImages(S.theme) && !S.activeThemeId && !confirm(CXU.tr('Le thème actuel n\'est pas dans la bibliothèque : il sera remplacé par un thème vide. Continuer ?'))) return;
     const n = prompt(CXU.tr('Nom du nouveau thème :'), CXU.tr('Nouveau thème')); if (n === null) return;
@@ -474,7 +474,7 @@
     syncForm(); renderLibrary(); changed();
     status(CXU.tr('✨ Thème vide « {name} » : choisis un fond, un plateau et des pièces (PNG, JPG, WebP ou SVG), puis « 💾 Ajouter le thème actuel ».', { name: S.activeThemeName }));
   });
-  /* l'interrupteur : appliqué tout de suite (enregistré seul, sans le reste des modifications en cours) ; le site suit sans recharger */
+  /* the switch: applied right away (saved alone, without the rest of the pending changes); the site follows without reloading */
   function paintThemeOn() { const on = S.theme.enabled !== false; $('themeOn').checked = on; $('themeOffHint').hidden = on; $('libCard').classList.toggle('off', !on); }
   $('themeOn').addEventListener('change', () => {
     const on = $('themeOn').checked; S.theme.enabled = on; paintThemeOn(); renderPreview();
@@ -499,11 +499,11 @@
   ['dragleave', 'drop'].forEach((ev) => document.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
   document.addEventListener('drop', (e) => { if (e.dataTransfer.files.length) importFiles([...e.dataTransfer.files]); });
 
-  /* ---------- aperçu : vrai plateau (même DOM que chess.com) + vrai moteur ---------- */
+  /* ---------- preview: real board (same DOM as chess.com) + real engine ---------- */
   const board = $('pboard');
   const css = document.createElement('style'); document.head.appendChild(css);
   const baseCss = document.createElement('style');
-  const defaultBoard = (() => { // vert chess.com pour l'aperçu quand "celui du site"
+  const defaultBoard = (() => { // chess.com green for the preview when "site's own"
     const s = { theme: { board: { mode: 'colors', lightSquareColor: '#ebecd0', darkSquareColor: '#739552' } } };
     return CX.boardImageOf(s);
   })();
@@ -516,7 +516,7 @@
 
   function renderPreview() {
     css.textContent = CX.buildThemeCSS(S, { page: false });
-    const st = $('stage').style, b = S.theme.enabled === false ? { type: 'none' } : S.theme.background; // thème désactivé : l'aperçu aussi
+    const st = $('stage').style, b = S.theme.enabled === false ? { type: 'none' } : S.theme.background; // theme switched off: the preview too
     st.backgroundImage = b.type === 'image' && b.imageUrl ? `url("${b.imageUrl}")` : b.type === 'gradient' ? b.gradient : 'none';
     st.backgroundColor = b.type === 'color' ? b.color : '#312e2b';
   }
@@ -532,7 +532,7 @@
     el.className = `piece ${code} square-${xy(sqn)}`;
     board.appendChild(el); at[sqn] = el;
   }
-  function loadPos(map) { // map : { e4: 'wp', ... } — remplace la position sans déclencher d'animation
+  function loadPos(map) { // map: { e4: 'wp', ... } — replaces the position without triggering an animation
     board.querySelectorAll('.piece').forEach((e) => e.remove()); at = {};
     for (const k in map) place(k, map[k]);
     if (fxOf()) fxOf().snapshot();
@@ -557,7 +557,7 @@
   $('p-check').addEventListener('click', () => demo({ e1: 'wk', d1: 'wq', e8: 'bk', a7: 'bp', b7: 'bp', c7: 'bp', d7: 'bp', e7: 'bp', g7: 'bp', h7: 'bp', a2: 'wp', b2: 'wp', c2: 'wp', d2: 'wp', f2: 'wp', g2: 'wp', h2: 'wp' }, ['d1', 'h5']));
   $('p-matew').addEventListener('click', () => demo({ g1: 'wk', a1: 'wr', g8: 'bk', f7: 'bp', g7: 'bp', h7: 'bp', f2: 'wp', g2: 'wp', h2: 'wp', c4: 'wn' }, ['a1', 'a8']));
   $('p-matel').addEventListener('click', () => demo({ g1: 'wk', f2: 'wp', g2: 'wp', h2: 'wp', a8: 'br', g8: 'bk', f7: 'bp', g7: 'bp', h7: 'bp', c4: 'wn' }, ['a8', 'a1']));
-  /* ---- démos ciblées : une pièce précise qui bouge / qui est prise (pour les menus et le réglage par pièce) ---- */
+  /* ---- targeted demos: a specific piece that moves / gets captured (for the menus and the per-piece setting) ---- */
   const MV = { p: ['e2', 'wp', 'e4'], n: ['c3', 'wn', 'd5'], b: ['c1', 'wb', 'f4'], r: ['h1', 'wr', 'h5'], q: ['d1', 'wq', 'g4'], k: ['e1', null, 'e2'] };
   function demoMove(letter) {
     const [from, code, to] = MV[letter] || MV.n;
@@ -575,12 +575,12 @@
   $('pv-capture').addEventListener('click', () => demoCapture('n'));
   $('pv-check').addEventListener('click', () => clickDemo('p-check'));
   $('pv-mate').addEventListener('click', () => clickDemo('p-matew'));
-  // un changement de menu se joue tout de suite sur l'aperçu
+  // a menu change plays right away on the preview
   [['moveStyle', 'pv-move'], ['captureStyle', 'pv-capture'], ['checkStyle', 'pv-check'], ['mateStyle', 'pv-mate']].forEach(([sel, btn]) =>
     $(sel).addEventListener('change', () => { if ($(sel).value !== 'none') playLater(() => clickDemo(btn)); }));
   $('winnerJump').addEventListener('change', (e) => { if (e.target.checked) playLater(() => clickDemo('p-matew')); });
   $('loserSlump').addEventListener('change', (e) => { if (e.target.checked) playLater(() => clickDemo('p-matew')); });
-  // réglage par pièce : la démo joue avec CETTE pièce
+  // per-piece setting: the demo plays with THIS piece
   PP.forEach(([l]) => {
     $('pp-' + l + '-move').addEventListener('change', () => playLater(() => demoMove(l)));
     $('pp-' + l + '-capture').addEventListener('change', () => playLater(() => demoCapture(l)));
@@ -591,10 +591,10 @@
   $('p-win').addEventListener('click', win); $('btn-celeb').addEventListener('click', win);
   $('p-lose').addEventListener('click', lose); $('btn-defeat').addEventListener('click', lose);
 
-  /* ---------- maquette du bouton Lichess (onglet Outils) + compteur ---------- */
+  /* ---------- mock-up of the Lichess button (Tools tab) + counter ---------- */
   let simExhausted = false, usedToday = 0, lqLog = [];
   const lqCfg = () => S.features.autoLichessAnalysis.lichessQuota;
-  function lqState() { // jour / semaine (réels, ou simulés par le curseur : n points aujourd'hui) -> { day, week, level, text }
+  function lqState() { // day / week (real, or simulated by the slider: n points today) -> { day, week, level, text }
     const c = lqCfg(), w = c.weekly, sim = +$('lqSim').value > 0;
     const u = CX.lichessUsage(sim ? Array.from({ length: +$('lqSim').value }, () => ({ t: Date.now(), c: 1 })) : lqLog, c);
     let level = null;
@@ -607,11 +607,11 @@
     const Lc = S.features.autoLichessAnalysis, q = Lc.quota;
     const ex = simExhausted || (q.enabled && usedToday >= 1);
     const cls = ex && q.enabled ? (q.style === 'gray' ? ' gray' : ' red') : '';
-    const loc = Lc.method === 'local', st = lqState(), lc = st.level && !loc ? ' lq-' + st.level : ''; // revue 100 % locale : pas de compteur Lichess sur le bouton
+    const loc = Lc.method === 'local', st = lqState(), lc = st.level && !loc ? ' lq-' + st.level : ''; // 100% local review: no Lichess counter on the button
     if (loc) st.text = '';
     const sfx = st.text ? ' · ' + st.text : '';
     const hl = ex && q.enabled ? ' hl' : '';
-    const mode = Lc.mode, site = Lc.method === 'site' || Lc.method === 'local', rvLabel = '🔬 ' + CXU.tr('Revue'); // la revue de l'extension, avec Lichess ou 100 % locale
+    const mode = Lc.mode, site = Lc.method === 'site' || Lc.method === 'local', rvLabel = '🔬 ' + CXU.tr('Revue'); // the extension review, with Lichess or 100% local
     let h = CXU.tr('<div class="mock-head">Vous avez gagné !</div>');
     if (mode === 'floating') h += `<div class="cc-row block"><div class="cc-btn${cls}">Game Review</div></div><div class="cc-fab${lc}${ex && q.enabled ? ' ring' : ''}" title="Bouton rond Lichess">${site ? '🔬' : '♞'}${st.text ? `<small>${st.text}</small>` : ''}</div>`;
     else if (mode === 'replace') h += `<div class="cc-row block"><div class="cc-btn lichess${lc}${hl}">${site ? rvLabel : '♞ Analyse Lichess'}${sfx}</div></div>`;
@@ -646,7 +646,7 @@
   $('qReset').addEventListener('click', () => { if (hasChrome) chrome.storage.local.set({ chessQuota: { date: todayKey(), ids: [] } }); simExhausted = false; usedToday = 0; $('qUsed').textContent = 0; renderMock(); });
   $('qSim').addEventListener('click', () => { simExhausted = !simExhausted; $('qSim').textContent = simExhausted ? CXU.tr('👁️ Arrêter la simulation') : CXU.tr('👁️ Simuler « utilisé »'); renderMock(); });
 
-  /* ---------- page « 👋 Bienvenue » : les tuiles mènent aux onglets ; la page Analyse ; la visite guidée ---------- */
+  /* ---------- "👋 Welcome" page: the tiles lead to the tabs; the Analysis page; the guided tour ---------- */
   const openAnalyse = () => { if (hasChrome && chrome.tabs) chrome.tabs.create({ url: chrome.runtime.getURL('analyse/analyse.html') }); else window.open('../analyse/analyse.html'); };
   document.querySelectorAll('.feat [data-go]').forEach((b) => b.addEventListener('click', () => { if (b.dataset.go === 'analyse') return openAnalyse(); openTab(b.dataset.go); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
   $('btn-open-analyse').addEventListener('click', openAnalyse);
@@ -667,14 +667,14 @@
       st('.nav[data-tab="tab-hub"]', '🧭 Le hub', 'Un bouton « ♟ Hub » sur chess.com : tes liens, ta séance du jour, ton Elo. Chaque réglage a son « ? ».', goTab('tab-hub')),
       st('#btn-open-analyse', '📈 Progresser', 'La page Analyse : ton plan selon ton niveau, ta séance du jour, tes erreurs en exercices. Elle a aussi sa visite guidée.', goTab('tab-info')),
       st('#btn-tour-tab', '🎓 Une aide par onglet', 'Sur chaque onglet, ce bouton explique ce que tu as sous les yeux.'),
-      // la dernière étape montre la page à sa place définitive : « ℹ️ Info », en bas du menu
+      // the last step shows the page in its final place: "ℹ️ Info", at the bottom of the menu
       st(() => document.querySelector('.nav[data-tab="tab-info"]'), '🏁 C\'est parti !', 'La visite guidée reste ici, dans « ℹ️ Info », en bas du menu. Bonnes parties !', () => { welcomeMode(false); goTab('tab-info')(); })
     ], { labels: { next: CXU.tr('Suivant →'), prev: CXU.tr('← Précédent'), skip: CXU.tr('Passer'), done: CXU.tr('C\'est parti !') },
-      // finie ou passée : la page redevient « ℹ️ Info » ; finie (« C'est parti ! ») : direction le thème
+      // finished or skipped: the page becomes "ℹ️ Info" again; finished ("Let's go!"): off to the theme
       onEnd: (done) => { welcomeMode(false); $('btn-tour-tab').classList.remove('new'); markTour({ studio: Date.now(), welcome: 0 }); if (done) openTab('tab-theme'); } });
   }
   $('btn-tour').addEventListener('click', startTour);
-  /* une visite par onglet : le bouton « 🎓 Visite guidée » de l'en-tête explique l'onglet ouvert (sur « 👋 Bienvenue » : la grande visite) */
+  /* one tour per tab: the header's "🎓 Guided tour" button explains the open tab (on "👋 Welcome": the full tour) */
   const cardOf = (id) => () => { const e = $(id); return e && e.closest('.card'); };
   const TAB_TOURS = {
     'tab-theme': [['#libCard .switch', '🔌 Thème activé', 'Allume ou éteins ton thème d\'un clic. Éteint, chess.com et Lichess gardent leur look d\'origine.'],
@@ -719,12 +719,12 @@
     CX.Tour.run(steps, { labels: { next: CXU.tr('Suivant →'), prev: CXU.tr('← Précédent'), skip: CXU.tr('Passer'), done: CXU.tr('C\'est parti !') } });
   }
   $('btn-tour-tab').addEventListener('click', () => { $('btn-tour-tab').classList.remove('new'); markTour({ btn: Date.now() }); const a = document.querySelector('.tab.active'); tabTour(a ? a.id : 'tab-info'); });
-  /* hub : « ? » ouvre l'aide du réglage ; survoler un réglage éclaire sa partie dans l'aperçu ; le petit écran montre la position */
+  /* hub: "?" opens the setting's help; hovering a setting lights up its part in the preview; the small screen shows the position */
   document.querySelectorAll('.qm[data-help]').forEach((q) => { q.title = CXU.tr('Afficher l\'aide'); q.addEventListener('click', (e) => { e.preventDefault(); const h = $(q.dataset.help); h.hidden = !h.hidden; q.classList.toggle('on', !h.hidden); }); });
   const hubLight = (sel, on) => { const r = $('hubPreview').shadowRoot; if (!r || !sel || sel === 'pill') return; r.querySelectorAll(sel).forEach((x) => x.classList.toggle('cxhl', on)); };
   document.querySelectorAll('#tab-hub [data-hubhl]').forEach((el) => { ['mouseenter', 'focusin'].forEach((t) => el.addEventListener(t, () => hubLight(el.dataset.hubhl, true))); ['mouseleave', 'focusout'].forEach((t) => el.addEventListener(t, () => hubLight(el.dataset.hubhl, false))); });
   const paintMini = () => { $('hubMini').className = 'miniscreen ' + (S.features.hub.position || 'top-right'); };
-  /* les longues explications, rangées sous « ⓘ En savoir plus » : les titres et les réglages d'abord */
+  /* the long explanations, folded under "ⓘ Read more": titles and settings first */
   document.querySelectorAll('.tab:not(#tab-info) .card p.hint').forEach((p) => {
     if (p.id || p.closest('details') || p.textContent.trim().length < 170) return;
     const d = document.createElement('details'); d.className = 'hintd'; d.innerHTML = '<summary></summary>'; d.firstChild.textContent = CXU.tr('ⓘ En savoir plus'); p.replaceWith(d); d.appendChild(p);
@@ -736,18 +736,18 @@
     S = CX.migrate(res.chessSettings); L = Array.isArray(res.chessThemes) ? res.chessThemes : [];
     hubUser = (res.chessAnalysisProfile && res.chessAnalysisProfile.platform !== 'lichess' && res.chessAnalysisProfile.username) || '';
   } else {
-    try { S = CX.migrate(JSON.parse(localStorage.getItem('chessSettings'))); L = JSON.parse(localStorage.getItem('chessThemes')) || []; } catch (e) { /* défaut */ }
+    try { S = CX.migrate(JSON.parse(localStorage.getItem('chessSettings'))); L = JSON.parse(localStorage.getItem('chessThemes')) || []; } catch (e) { /* default */ }
   }
   CX.FX.attach(() => S, { live: () => true, force: true });
   savedJSON = JSON.stringify(S); savedLibJSON = JSON.stringify(L);
   syncForm(); renderLibrary(); reset(); renderPreview(); loadUsed(); updateDirty(); setMockClock(30); paintMini();
-  if (location.hash === '#tour') { history.replaceState(null, '', location.pathname + '#bienvenue'); setTimeout(startTour, 400); } // depuis la page d'installation
+  if (location.hash === '#tour') { history.replaceState(null, '', location.pathname + '#bienvenue'); setTimeout(startTour, 400); } // from the installation page
   if (hasChrome) chrome.storage.local.get('cxTour', (r) => {
     const t = (r && r.cxTour) || {};
-    if (t.welcome) { // posé à l'installation ; vu une fois, c'est fini (la prochaine ouverture montre « ℹ️ Info »)
+    if (t.welcome) { // set at installation; seen once, it is over (the next opening shows "ℹ️ Info")
       welcomeMode(true); if (!hashInfo && !lastTab) openTab('tab-info', true);
       chrome.storage.local.set({ cxTour: Object.assign({}, t, { welcome: 0 }) });
     }
-    $('btn-tour-tab').classList.toggle('new', !(t.studio || t.btn)); // un petit point vert tant que la visite n'a jamais été ouverte
+    $('btn-tour-tab').classList.toggle('new', !(t.studio || t.btn)); // a small green dot until the tour has been opened once
   });
 })();

@@ -1,4 +1,4 @@
-// Page de revue sur ta vraie partie (évaluations Lichess réelles), plusieurs tailles d'écran.
+// Review page on your real game (real Lichess evaluations), several screen sizes.
 const { chromium } = require('playwright'); const { launch } = require('./browser'); const path = require('path'), fs = require('fs');
 const os = require('os');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out'), TAG = path.join(OUT, 'review');
@@ -15,25 +15,25 @@ const short = (s, n = 300) => String(s).replace(/\s+/g, ' ').slice(0, n);
   const t0 = Date.now();
   await p.goto(`chrome-extension://${id}/review/review.html?id=UgIXtZYh&o=w&wn=LusoWall&wr=794&bn=ali8-10&br=747`);
   const until = async (fn, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (await p.evaluate(fn)) return true; await p.waitForTimeout(250); } return false; };
-  console.log('résumé affiché :', await until(() => !document.getElementById('summaryPane').hidden, 20000), Date.now() - t0, 'ms');
+  console.log('summary displayed:', await until(() => !document.getElementById('summaryPane').hidden, 20000), Date.now() - t0, 'ms');
   await p.waitForTimeout(900);
   await p.screenshot({ path: `${TAG}-bilan.png` });
-  // défilement : 40 coups suivants au clavier, 20 au bouton
+  // scrolling: 40 next moves with the keyboard, 20 with the button
   await p.mouse.move(5, 5);
   const m0 = await p.evaluate(() => ({ win: window.scrollY, doc: document.documentElement.scrollHeight, view: innerHeight, tab: document.querySelector('.tabb.on').dataset.tab }));
   let maxY = 0, scrolled = 0, prevS = 0;
   for (let i = 0; i < 40; i++) { await p.keyboard.press('ArrowRight'); const s = await p.evaluate(() => [window.scrollY, document.getElementById('panes').scrollTop]); maxY = Math.max(maxY, s[0]); if (s[1] !== prevS) scrolled++; prevS = s[1]; }
   for (let i = 0; i < 20; i++) { await p.click('#c-next'); const s = await p.evaluate(() => [window.scrollY, document.getElementById('panes').scrollTop]); maxY = Math.max(maxY, s[0]); }
   const vis = await p.evaluate(() => { const on = document.querySelector('#movelist .mv.on'), r = on.getBoundingClientRect(), b = document.getElementById('panes').getBoundingClientRect(), bd = document.getElementById('board').getBoundingClientRect(); return { cur: on.dataset.p, moveVisible: r.top >= b.top && r.bottom <= b.bottom, boardTop: bd.top | 0, boardBottom: bd.bottom | 0, view: innerHeight, tab: document.querySelector('.tabb.on').dataset.tab }; });
-  console.log('avant', JSON.stringify(m0), ' | page déplacée au max de', maxY, 'px | panneau a défilé', scrolled, 'fois |', JSON.stringify(vis));
-  await p.screenshot({ path: `${TAG}-coups.png` });
-  // moteur local : attente de la fin
+  console.log('before', JSON.stringify(m0), ' | page moved at most by', maxY, 'px | panel scrolled', scrolled, 'times |', JSON.stringify(vis));
+  await p.screenshot({ path: `${TAG}-moves.png` });
+  // local engine: waiting for the end
   const eng = await until(() => /coups clés vérifiés à \d+$/.test(document.getElementById('engStatus').textContent), 200000);
-  console.log('moteur local terminé :', eng, Math.round((Date.now() - t0) / 1000), 's |', await p.evaluate(() => document.getElementById('engStatus').textContent));
+  console.log('local engine finished:', eng, Math.round((Date.now() - t0) / 1000), 's |', await p.evaluate(() => document.getElementById('engStatus').textContent));
   await p.click('.tabb[data-tab="summary"]'); await p.waitForTimeout(400);
-  const sum = await p.evaluate(() => [...document.querySelectorAll('#summary .rw')].map((r) => { const k = r.children; return `${k[0].textContent}:${k[1].textContent}/${k[3].textContent}`; }).join(' ') + ' | précision ' + [...document.querySelectorAll('#summary .accv')].map((v) => v.textContent).join('/'));
-  console.log('revue finale :', sum);
-  console.log('chess.com    : Brillant:0/0 Excellent:1/2 Théorique:3/2 Meilleur:11/7 Très bien:9/6 Bon:0/3 Imprécision:3/2 Erreur:2/9 Manqué:8/2 Gaffe:1/4 | précision 51.9/46.1');
+  const sum = await p.evaluate(() => [...document.querySelectorAll('#summary .rw')].map((r) => { const k = r.children; return `${k[0].textContent}:${k[1].textContent}/${k[3].textContent}`; }).join(' ') + ' | accuracy ' + [...document.querySelectorAll('#summary .accv')].map((v) => v.textContent).join('/'));
+  console.log('final review :', sum);
+  console.log('chess.com    : Brilliant:0/0 Great:1/2 Book:3/2 Best:11/7 Excellent:9/6 Good:0/3 Inaccuracy:3/2 Mistake:2/9 Miss:8/2 Blunder:1/4 | accuracy 51.9/46.1');
   const cls = await p.evaluate(() => [...document.querySelectorAll('#movelist .mv')].length);
   await p.screenshot({ path: `${TAG}-final.png` });
   for (const [w, h, name] of [[1920, 1080, 'fhd'], [1280, 680, 'small'], [1366, 600, 'short'], [420, 800, 'phone']]) {
@@ -42,6 +42,6 @@ const short = (s, n = 300) => String(s).replace(/\s+/g, ' ').slice(0, n);
     console.log(name.padEnd(6), JSON.stringify(r));
     await p.screenshot({ path: `${TAG}-${name}.png` });
   }
-  console.log('erreurs :', errs.length ? errs : 'aucune');
+  console.log('errors:', errs.length ? errs : 'none');
   await ctx.close();
 })().catch((e) => { console.error(short(e, 900)); process.exit(1); });

@@ -1,4 +1,4 @@
-/* Textes ajoutés en v2.9. Chaque clé : { fr, en, … } ; une langue absente retombe sur l'anglais. */
+/* Texts added in v2.9. Each key: { fr, en, … }; a missing language falls back to English. */
 (function (root) {
   'use strict';
   const A = root.CXA; if (!A || !A.extend) return;
@@ -10,7 +10,7 @@
     popUnavail: { fr: 'Profil indisponible (hors ligne ou pseudo introuvable)', en: 'Profile unavailable (offline or username not found)' },
     popSwitch: { fr: 'Clique pour changer de cadence', en: 'Click to switch rating type' },
     popLast: { fr: 'sur les {n} dernières parties', en: 'over the last {n} games' },
-    /* ---- bienvenue (1er lancement) ---- */
+    /* ---- welcome (first launch) ---- */
     wlTitle: { fr: 'Bienvenue dans Chess Theme Studio', en: 'Welcome to Chess Theme Studio', es: 'Bienvenido a Chess Theme Studio', de: 'Willkommen bei Chess Theme Studio', pt: 'Bem-vindo ao Chess Theme Studio', it: 'Benvenuto in Chess Theme Studio' },
     wlSub: { fr: "Deux questions rapides pour personnaliser l'extension.", en: 'Two quick questions to personalise the extension.' },
     wlUser: { fr: 'Ton pseudo Chess.com', en: 'Your Chess.com username', es: 'Tu usuario de Chess.com', de: 'Dein Chess.com-Benutzername', pt: 'Seu usuário do Chess.com', it: 'Il tuo nome utente Chess.com' },
@@ -30,8 +30,8 @@
     mdLocalFast: { fr: 'Analyse locale rapide (≤ {n} parties)', en: 'Local analysis, fast (≤ {n} games)' },
     mdLocalDeep: { fr: 'Analyse locale poussée (≤ {n} parties)', en: 'Local analysis, deep (≤ {n} games)' },
     nPartial: { fr: 'Analyse annulée : bilan sur les parties déjà analysées', en: 'Run cancelled: report based on the games analysed so far' },
-    /* ---- analyse rapide (v2.9) ---- */
-    /* ---- plateau interactif / apprendre de ses erreurs ---- */
+    /* ---- quick analysis (v2.9) ---- */
+    /* ---- interactive board / learning from your mistakes ---- */
     mkTitle: { fr: 'Apprendre de tes erreurs', en: 'Learn from your mistakes', es: 'Aprende de tus errores', de: 'Aus Fehlern lernen', pt: 'Aprenda com seus erros', it: 'Impara dai tuoi errori' },
     mkHint: { fr: 'Ouvre une position, trouve toi-même le meilleur coup, puis entraîne-toi avec des problèmes et des vidéos.', en: 'Open a position, find the best move yourself, then train with puzzles and videos.' },
     mkMore: { fr: 'Voir plus', en: 'Show more' },
@@ -50,7 +50,7 @@
     bdPuz: { fr: 'Problèmes sur ce thème', en: 'Puzzles on this theme' }
   });
 
-  /* ---- v2.11 : cadence à analyser + analyse Lichess plus robuste ---- */
+  /* ---- v2.11: time control to analyse + more robust Lichess analysis ---- */
   A.extend({
     tcTitle: { fr: 'Cadence à analyser', en: 'Time control to analyse', es: 'Ritmo a analizar', de: 'Bedenkzeit zum Analysieren', pt: 'Ritmo a analisar', it: 'Cadenza da analizzare' },
     tcHint: { fr: 'Seules les parties de ces cadences sont analysées (Lichess et analyse locale). Tout coché = toutes les parties.', en: 'Only games with these time controls are analysed (Lichess and local analysis). Everything ticked = all games.' },
@@ -58,7 +58,7 @@
     stFetchN: { fr: 'Récupération des parties : {a}/{b}…', en: 'Fetching games: {a}/{b}…', es: 'Obteniendo partidas: {a}/{b}…', de: 'Partien werden geladen: {a}/{b}…', pt: 'Buscando partidas: {a}/{b}…', it: 'Recupero partite: {a}/{b}…' },
   });
 
-  /* ---- v2.12 : analyse locale en 4 niveaux (plus d'analyse Lichess ni de quota), épinglage, accueil ---- */
+  /* ---- v2.12: local analysis in 4 levels (no more Lichess analysis or quota), pinning, welcome ---- */
   A.extend({
     mLocalSub: { fr: "sur ta machine (aucune limite) · jusqu'à 5000 parties", en: 'on your machine (no limit) · up to 5000 games', es: 'en tu equipo (sin límite) · hasta 5000 partidas', de: 'auf deinem Rechner (ohne Limit) · bis zu 5000 Partien', pt: 'no seu computador (sem limite) · até 5000 partidas', it: 'sul tuo computer (nessun limite) · fino a 5000 partite' },
     lvFast: { fr: '🏃 Rapide · profondeur 8', en: '🏃 Fast · depth 8', es: '🏃 Rápido · profundidad 8', de: '🏃 Schnell · Tiefe 8', pt: '🏃 Rápido · profundidade 8', it: '🏃 Veloce · profondità 8' },
@@ -70,7 +70,7 @@
     mdLocalMax: { fr: 'Analyse locale poussée au maximum (≤ {n} parties)', en: 'Local analysis, pushed to the max (≤ {n} games)' },
     mLocalNote: { fr: "Plus le niveau est haut, plus l'analyse est précise et plus elle prend du temps. Tu peux annuler à tout moment : les parties déjà analysées donnent quand même un bilan.", en: 'The higher the level, the more accurate the analysis and the longer it takes. You can cancel at any time: games already analysed still give a report.' },
     tcHint: { fr: 'Seules les parties de ces cadences sont analysées. Tout coché = toutes les parties.', en: 'Only games with these time controls are analysed. Everything ticked = all games.', es: 'Solo se analizan las partidas con estos ritmos. Todo marcado = todas las partidas.', de: 'Nur Partien mit diesen Bedenkzeiten werden analysiert. Alles angehakt = alle Partien.', pt: 'Só são analisadas as partidas com estes ritmos. Tudo marcado = todas as partidas.', it: 'Vengono analizzate solo le partite con queste cadenze. Tutto spuntato = tutte le partite.' },
-    /* ---- accueil : épinglage + réglages ---- */
+    /* ---- welcome: pinning + settings ---- */
     wlDone: { fr: "C'est prêt ! Ouvre les réglages pour choisir ton thème et tes animations.", en: 'All set! Open the settings to pick your theme and animations.', es: '¡Todo listo! Abre los ajustes para elegir tu tema y tus animaciones.', de: 'Fertig! Öffne die Einstellungen, um Theme und Animationen zu wählen.', pt: 'Tudo pronto! Abra as configurações para escolher seu tema e animações.', it: 'Tutto pronto! Apri le impostazioni per scegliere tema e animazioni.' },
     wlOpenSettings: { fr: 'Ouvrir les réglages', en: 'Open the settings', es: 'Abrir los ajustes', de: 'Einstellungen öffnen', pt: 'Abrir as configurações', it: 'Apri le impostazioni' },
     wlPinTitle: { fr: "📌 Épingle l'extension", en: '📌 Pin the extension', es: '📌 Fija la extensión', de: '📌 Erweiterung anheften', pt: '📌 Fixe a extensão', it: '📌 Fissa l’estensione' },

@@ -1,5 +1,5 @@
-/* Catalogue des liens du hub (cochés par défaut : ChessCard, le Discord, OpenChess et ChessTempo) + construction du panneau (même code sur le site et dans l'aperçu des options).
-   rec : lien conseillé, marqué « Recommandé » dans les options ; price / pnote : son prix (CX.HUB_PRICES) et le détail. */
+/* Catalogue of the hub's links (ticked by default: ChessCard, the Discord, OpenChess and ChessTempo) + building of the panel (same code on the site and in the options preview).
+   rec: recommended link, marked "Recommended" in the options; price / pnote: its price (CX.HUB_PRICES) and the details. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -50,8 +50,8 @@
     { id: 'discord', group: 'community', label: 'Discord', url: 'https://discord.gg/CTRkENTbw', desc: 'rejoindre le serveur Discord (lien d\'invitation)', price: 'free' }
   ];
 
-  /* prix des liens, marqués dans les options : vert gratuit, jaune la version gratuite suffit largement, orange la version gratuite
-     est trop limitée (ex. 3 problèmes par jour), rouge payant. pnote : le détail, au survol du badge */
+  /* link prices, marked in the options: green free, yellow the free version is plenty, orange the free version
+     is too limited (e.g. 3 puzzles per day), red paid. pnote: the details, when hovering the badge */
   CX.HUB_PRICES = {
     free: { label: 'Gratuit', tip: 'Entièrement gratuit' },
     enough: { label: 'Gratuit suffisant', tip: 'Version payante en plus, mais la version gratuite suffit largement' },
@@ -59,8 +59,8 @@
     paid: { label: 'Payant', tip: 'Payant' }
   };
 
-  /* boutons du bas du panneau : de 1 à 4, au choix et dans l'ordre (réglage hub.foot) — les réglages (Studio) et les onglets de la
-     page Analyse ; le bouton « 📋 PGN » s'y ajoute sur une partie terminée quand la copie du PGN est activée */
+  /* buttons at the bottom of the panel: 1 to 4, chosen and in order (hub.foot setting) — the settings (Studio) and the tabs of the
+     Analysis page; the "📋 PGN" button is added on a finished game when PGN copying is on */
   CX.HUB_FOOT = [
     { id: 'open', icon: '♟', label: 'Ouvertures' },
     { id: 'ana', icon: '🔬', label: 'Analyse de parties' },
@@ -70,7 +70,7 @@
   ];
   CX.HUB_FOOT_DEF = ['open', 'revues', 'prog', 'studio'];
   CX.HUB_FOOT_MAX = 4;
-  /* les boutons choisis, valides, sans doublon, 4 au plus ; aucun (ou réglage abîmé) = ceux par défaut */
+  /* the chosen buttons, valid, without duplicates, 4 at most; none (or a broken setting) = the default ones */
   CX.hubFootOf = function (hub) {
     const ids = CX.HUB_FOOT.map((b) => b.id), f = Array.isArray(hub && hub.foot) ? hub.foot.filter((x, i, a) => ids.includes(x) && a.indexOf(x) === i).slice(0, CX.HUB_FOOT_MAX) : [];
     return f.length ? f : CX.HUB_FOOT_DEF.slice();
@@ -80,10 +80,10 @@
   const okUrl = (u) => /^https?:\/\//i.test(String(u || ''));
   CX.hubOk = okUrl;
 
-  /* {user} dans une adresse = ton pseudo chess.com (page Analyse) ; sans pseudo, le lien n'est pas proposé */
+  /* {user} in an address = your chess.com username (Analysis page); without a username, the link is not offered */
   const withUser = (url, user) => (url.includes('{user}') ? (user ? url.replace('{user}', encodeURIComponent(String(user).toLowerCase())) : null) : url);
   CX.hubUserUrl = withUser;
-  /* liens actifs groupés : [{ key, title, links:[{label,url,desc}] }] */
+  /* active links, grouped: [{ key, title, links:[{label,url,desc}] }] */
   CX.hubGroups = function (hub, user) {
     const out = [];
     CX.HUB_GROUPS.forEach(([key, title]) => {
@@ -128,17 +128,17 @@ a.l,button.l{transition:transform .15s,border-color .15s,background .15s}a.l:hov
 }
 `;
 
-  /* HTML du panneau. extra : { summary: 'texte', pgn: true } */
+  /* Panel HTML. extra: { summary: 'text', pgn: true } */
   CX.hubPanelHTML = function (hub, extra) {
     extra = extra || {};
     const gs = CX.hubGroups(hub, extra.user);
     let h = '';
-    // en haut, ce qu'il y a à faire aujourd'hui : la séance du jour (sorties du livre + positions du jour, avec la série de jours), puis
-    // les positions du jour seules (répétition espacée de tes erreurs, page Analyse) ; les boutons n'apparaissent que s'il y a quelque chose à revoir
+    // at the top, what there is to do today: the daily session (book exits + positions of the day, with the day streak), then
+    // the positions of the day alone (spaced repetition of your mistakes, Analysis page); the buttons only appear if there is something to review
     h += '<div class="today">';
     if (extra.session > 0) h += '<button class="l drill" data-act="session">📅 ' + esc(tr('Séance du jour')) + (extra.streak > 0 ? ' <i class="stk" title="' + esc((+extra.streak) + ' ' + tr("jours d'affilée")) + '">🔥 ' + (+extra.streak) + '</i>' : '') + ' <b>' + (+extra.session) + '</b></button>';
     if (extra.drill > 0) h += '<button class="l drill" data-act="drill">🧠 ' + esc(tr('Positions du jour')) + ' <b>' + (+extra.drill) + '</b></button>';
-    h += '</div>'; // en colonnes : côte à côte
+    h += '</div>'; // in columns: side by side
     if (extra.rating) h += extra.rating;
     if (extra.summary) h += `<div class="sum">${extra.summary}</div>`;
     h += '<div class="cols">' + gs.map((g) => `<div class="grp${g.key === 'custom' ? ' mine' : ''}"><div class="g">${esc(g.title)}</div>${g.links.map((l) => `<a class="l" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.label)}${l.desc ? `<small>${esc(l.desc)}</small>` : ''}</a>`).join('')}</div>`).join('') + '</div>';

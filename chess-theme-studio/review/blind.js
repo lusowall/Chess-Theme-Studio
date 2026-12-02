@@ -1,18 +1,18 @@
-/* Analyse à l'aveugle : tu notes toi-même tes coups dans la revue, sans voir le moteur (gaffe, erreur, manqué, imprécision, ou
-   excellent, brillant ; sans étiquette = un coup normal), puis tu révèles et tu compares.
-   Seuls tes coups comptent, hors théorie et coups forcés. Les coups marquants sont ceux que le moteur classe gaffe, erreur, manqué,
-   imprécision, excellent ou brillant : la bonne étiquette rapporte 1 point, la bonne famille (mauvais coup ou très bon coup) ½ point.
-   Une fausse alerte (un coup normal que tu as marqué) enlève ½ point. Note sur 100 = points / coups marquants.
-   Fonction pure score(moves, labels, me), utilisable dans Node (tests). */
+/* Blind analysis: you label your own moves in the review, without seeing the engine (blunder, mistake, miss, inaccuracy, or
+   great, brilliant; no label = a normal move), then you reveal and compare.
+   Only your moves count, outside theory and forced moves. The notable moves are those the engine rates blunder, mistake, miss,
+   inaccuracy, great or brilliant: the right label is worth 1 point, the right family (bad move or very good move) ½ point.
+   A false alarm (a normal move you labelled) takes away ½ point. Score out of 100 = points / notable moves.
+   Pure function score(moves, labels, me), usable in Node (tests). */
 (function (root) {
   'use strict';
-  // tes étiquettes, du meilleur au pire ; 'ok' = rien à signaler (la valeur sans étiquette)
+  // your labels, from best to worst; 'ok' = nothing to report (the value without a label)
   const LABELS = ['brilliant', 'great', 'ok', 'inaccuracy', 'mistake', 'miss', 'blunder'];
   const GLYPH = { brilliant: '!!', great: '!', ok: '✓', inaccuracy: '?!', mistake: '?', miss: '✗', blunder: '??' };
   const SKIP = ['book', 'forced'];
   const norm = (cls) => (cls === 'superBrilliant' ? 'brilliant' : ['best', 'excellent', 'good'].includes(cls) ? 'ok' : cls);
   const FAM = (l) => (l === 'brilliant' || l === 'great' ? 'top' : ['inaccuracy', 'mistake', 'miss', 'blunder'].includes(l) ? 'bad' : 'ok');
-  /* moves : RES.moves (classés) ; labels : { demi-coup: étiquette } ; me : 'w' | 'b' */
+  /* moves: RES.moves (classified); labels: { ply: label }; me: 'w' | 'b' */
   function score(moves, labels, me) {
     labels = labels || {};
     let n = 0, hit = 0, fa = 0, mine = 0;
@@ -29,7 +29,7 @@
     const note = n ? Math.max(0, Math.min(100, Math.round(100 * (hit - 0.5 * fa) / n))) : Math.max(0, 100 - 20 * fa);
     return { n, hit, fa, note, mine, labeled: Object.keys(labels).filter((k) => labels[k] && labels[k] !== 'ok').length, rows };
   }
-  /* un coup à toi, à noter (pas de la théorie, pas forcé) */
+  /* a move of yours, to label (not theory, not forced) */
   const counts = (m, me) => !!m && m.color === me && !SKIP.includes(m.cls);
 
   if (root.CXA) root.CXA.extend({

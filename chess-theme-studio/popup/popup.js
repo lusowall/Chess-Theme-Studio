@@ -1,8 +1,8 @@
-/* Popup : 3 boutons, dans la langue choisie. */
+/* Popup: 3 buttons, in the chosen language. */
 (function () {
   'use strict';
   const A = globalThis.CXA, T = A.t, $ = (id) => document.getElementById(id);
-  A.extend({ popReviews: { fr: 'Historique', en: 'History' }, popTour: { fr: 'Visite guidée', en: 'Guided tour' } }); // même nom que l'onglet de la page Analyse qu'il ouvre
+  A.extend({ popReviews: { fr: 'Historique', en: 'History' }, popTour: { fr: 'Visite guidée', en: 'Guided tour' } }); // same name as the Analysis page tab it opens
   chrome.storage.local.get('chessAnalysisProfile', (r) => {
     A.setLang(((r || {}).chessAnalysisProfile || {}).uiLang);
     document.documentElement.lang = A.getLang();

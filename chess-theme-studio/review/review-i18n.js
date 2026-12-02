@@ -1,4 +1,4 @@
-/* Textes de la page de revue (fr + en ; les autres langues retombent sur l'anglais). */
+/* Review page texts (fr + en; the other languages fall back to English). */
 (function (root) {
   'use strict';
   const A = root.CXA; if (!A || !A.extend) return;
@@ -53,15 +53,15 @@
     cd_miss: ['L\'adversaire venait de se tromper et le coup laisse filer l\'occasion, ou un mat forcé est perdu.', 'Your opponent had just erred and the move lets the chance slip, or a forced checkmate is lost.'], cd_blunder: ['Perte de plus de 20 %.', 'Loses more than 20%.'],
     cd_forced: ['Un seul coup légal.', 'Only one legal move.'],
     cd_book: ['Coup connu de la théorie d\'ouverture (d\'après chess.com, ou la liste d\'ouvertures de Lichess).', 'Known opening theory (from chess.com, or the Lichess opening list).'],
-    /* v2.15 : bibliothèque, profondeur réglable */
+    /* v2.15: library, adjustable depth */
     rvLibAll: ['Tout l\'historique ({n}) : dossiers, filtres, et le bilan dans « Progression »', 'The whole history ({n}): folders, filters, and the report in “Progress”'],
     rvD10: ['10 · rapide', '10 · fast'], rvD12: ['12 · normal', '12 · normal'], rvD14: ['14 · précis', '14 · precise'], rvD16: ['16 · très précis', '16 · very precise'], rvD18: ['18 · maximum', '18 · maximum'],
-    /* v2.15 : exploration libre, flèches */
+    /* v2.15: free exploration, arrows */
     rvKeys: ['← → : coup par coup · joue un coup sur l\'échiquier pour explorer une autre suite · clic droit (glissé) : flèches et cercles.', '← →: step through the moves · play a move on the board to explore another line · right-click (drag): arrows and circles.'],
     rvXTag: ['Exploration', 'Exploring'], rvXStart: ['Exploration : joue un coup sur l\'échiquier', 'Exploring: play a move on the board'],
     rvXCheck: ['{m} : le moteur vérifie…', '{m}: the engine is checking…'], rvXNext: ['À jouer maintenant : {m}', 'Best now: {m}'],
     rvXBack: ['↩ Revenir à la partie', '↩ Back to the game'],
-    /* v2.16 : un seul calcul pour la revue, « réessayer » et l'exploration ; vérification plus profonde des coups clés */
+    /* v2.16: a single computation for the review, "retry" and exploration; deeper check of the key moves */
     rvEngProg: ['Stockfish, profondeur {d} : {a}/{b} coups', 'Stockfish, depth {d}: {a}/{b} moves'],
     rvVerifProg: ['Vérification à la profondeur {d} : {a}/{b} coups clés', 'Checking at depth {d}: {a}/{b} key moves'],
     rvEngDoneD: ['Stockfish · profondeur {d} · {n} coups clés vérifiés à {v}', 'Stockfish · depth {d} · {n} key moves checked at {v}'],
@@ -73,7 +73,7 @@
     rvPuzAll: ['Tous les problèmes « {t} »', 'All “{t}” puzzles'],
     rvPuzNone: ['Aucune erreur à travailler dans cette partie : bien joué !', 'No mistake to work on in this game: well played!'],
     rvPuzMine: ['♟ Ma position sur Lichess', '♟ My position on Lichess'],
-    /* v2.19 : série d'erreurs reprise, théorie, problèmes par type d'erreur, arrêts de la lecture automatique */
+    /* v2.19: resumed mistake series, theory, puzzles per mistake type, autoplay stops */
     rvPracticeResume: ['▶ Reprendre mes erreurs ({a}/{b})', '▶ Resume my mistakes ({a}/{b})'],
     rvThBtnMine: ['📖 Tu es sorti de la théorie : {m}', '📖 You left the theory: {m}'],
     rvThBtnOpp: ['📖 Ton adversaire est sorti de la théorie : {m}', '📖 Your opponent left the theory: {m}'],
@@ -93,7 +93,7 @@
     rvStopsT: ['Où la lecture automatique s\'arrête', 'Where autoplay stops'],
     rvStopsHead: ['La lecture automatique s\'arrête sur :', 'Autoplay stops on:'],
     rvStopsDef: ['Par défaut', 'Default'], rvStopsHint: ['Gardé pour toutes les revues.', 'Kept for all reviews.'],
-    // v2.20 : jouer la position contre le moteur, PGN annoté
+    // v2.20: play the position against the engine, annotated PGN
     rvVsBtn: ['♟ Jouer d\'ici contre le moteur', '♟ Play from here against the engine'],
     rvVsTag: ['contre le moteur', 'vs the engine'], rvVsYour: ['À toi ({c}) : joue ton coup', 'Your move ({c})'], rvVsThink: ['Le moteur réfléchit…', 'The engine is thinking…'],
     rvVsStart: ['Partie depuis cette position : tu as les {c}. Pas d\'évaluation ni de flèche pendant la partie.', 'Game from this position: you have {c}. No evaluation or arrow during the game.'],

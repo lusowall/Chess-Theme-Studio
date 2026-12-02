@@ -1,5 +1,5 @@
-/* Page Analyse & statistiques : ouvertures, analyse de parties (met l'historique à jour), historique (revues.js), progression (progression.js).
-   Interface en 11 langues (lib/i18n.js). */
+/* Analysis & statistics page: openings, game analysis (updates the history), history (revues.js), progress (progression.js).
+   Interface in 11 languages (lib/i18n.js). */
 (function () {
   'use strict';
   const CX = globalThis.CX, A = globalThis.CXA, T = A.t;
@@ -47,14 +47,14 @@
     document.title = 'Chess Theme Studio — ' + T('title');
   }
 
-  /* ================================================================ réseau : analyse/updater.js (le même code que l'analyse automatique) */
+  /* ================================================================ network: analyse/updater.js (the same code as the automatic analysis) */
   const UP = globalThis.CXUp, fetchJson = UP.fetchJson, TC_KEYS = UP.TC_KEYS;
-  /* cadences : null = toutes ; sinon liste parmi bullet / blitz / rapid / long (= classique + correspondance) */
+  /* time controls: null = all; otherwise a list among bullet / blitz / rapid / long (= classical + correspondence) */
   const tcFilter = () => UP.tcFilter(profile.tc);
   const loadGames = (platform, user, max, opts, onProgress) => UP.loadGames(platform, user, max, Object.assign({ msg: T }, opts), onProgress);
-  /* tous tes comptes (le principal + ceux ajoutés) : les n dernières parties de chacun, les plus récentes d'abord */
+  /* all your accounts (the main one + the added ones): the last n games of each, most recent first */
   const accounts = () => CX.Lib.accountsOf(profile);
-  // un compte introuvable (ou un site qui ne répond pas) ne bloque pas les autres : erreur seulement si aucun compte ne répond
+  // an account that cannot be found (or a site that does not answer) does not block the others: error only if no account answers
   async function loadAllGames(n, opts, onProgress) {
     let out = [], err = null, okN = 0;
     for (const a of accounts()) { try { out = out.concat(await loadGames(a.platform, a.username, n, opts, onProgress)); okN++; } catch (e) { err = err || new Error(a.username + ' : ' + e.message); } }
@@ -69,7 +69,7 @@
     } catch (e) { return null; }
   }
 
-  /* ================================================================ profil / langues */
+  /* ================================================================ profile / languages */
   const reviewDepth = () => CX.localDepth((S.features.autoLichessAnalysis || {}).review);
   function fillSelects() {
     const ui = $('p-ui'), vl = $('p-lang');
@@ -83,7 +83,7 @@
     const r = await store.get(['chessSettings', 'chessAnalysisProfile']);
     S = CX.migrate(r.chessSettings);
     if (r.chessAnalysisProfile) profile = Object.assign(profile, r.chessAnalysisProfile);
-    if (!A.UI_LANGS.includes(profile.uiLang)) profile.uiLang = 'en';   // défaut : anglais
+    if (!A.UI_LANGS.includes(profile.uiLang)) profile.uiLang = 'en';   // default: English
     A.setLang(profile.uiLang); applyI18n(); fillSelects();
     $('p-platform').value = profile.platform; $('p-user').value = profile.username; $('p-lang').value = profile.langPref; $('p-ui').value = profile.uiLang;
     profile.tc = Array.isArray(profile.tc) && profile.tc.some((k) => TC_KEYS.includes(k)) ? profile.tc.filter((k) => TC_KEYS.includes(k)) : TC_KEYS.slice();
@@ -94,7 +94,7 @@
   async function saveTc() { await store.set({ chessAnalysisProfile: profile }); paintTc(); schedulePreview(); }
   document.querySelectorAll('#tc-chips input').forEach((i) => i.addEventListener('change', () => {
     const on = [...document.querySelectorAll('#tc-chips input')].filter((x) => x.checked).map((x) => x.value);
-    profile.tc = on.length ? on : [i.value];   // au moins une cadence reste cochée
+    profile.tc = on.length ? on : [i.value];   // at least one time control stays ticked
     saveTc();
   }));
   $('tc-all').addEventListener('click', () => { profile.tc = TC_KEYS.slice(); saveTc(); });
@@ -109,9 +109,9 @@
     await store.set({ chessAnalysisProfile: profile });
     if (uiChanged) return location.reload();
     pv.games = null; schedulePreview();
-    say('p-msg', T('pSaved') + (profile.country ? ' (' + profile.country + ')' : '')); profOpen = false; paintProfile(); loadCachedOpenings(); renderRating(true); // enregistré : le profil se replie
+    say('p-msg', T('pSaved') + (profile.country ? ' (' + profile.country + ')' : '')); profOpen = false; paintProfile(); loadCachedOpenings(); renderRating(true); // saved: the profile folds
   });
-  /* autres comptes : leurs parties vont aussi dans l'historique, la Progression (filtre « Compte ») et l'analyse automatique */
+  /* other accounts: their games also go into the history, Progress ("Account" filter) and the automatic analysis */
   A.extend({
     acTitle: { fr: 'Autres comptes', en: 'Other accounts' }, acAdd: { fr: '+ Ajouter le compte', en: '+ Add the account' }, acPh: { fr: 'autre pseudo', en: 'other username' }, acDel: { fr: 'Retirer ce compte', en: 'Remove this account' },
     acHint: { fr: 'Ses parties vont aussi dans l\'historique, la Progression (filtre « Compte ») et l\'analyse automatique ; « Nombre de parties » compte pour chaque compte.', en: 'Its games also go into the history, Progress (“Account” filter) and the automatic analysis; “Number of games” counts for each account.' },
@@ -119,8 +119,8 @@
     pEdit: { fr: '✎ Modifier le profil', en: '✎ Edit profile' }, pFold: { fr: '▲ Réduire', en: '▲ Collapse' }, pMore: { fr: '+ {n} compte(s)', en: '+ {n} account(s)' },
     eLiLogin: { fr: "Lichess ne donne plus les parties d'un joueur sans être connecté : connecte-toi sur lichess.org dans ce navigateur, puis réessaie.", en: "Lichess no longer gives a player's games without being logged in: log in to lichess.org in this browser, then try again." }
   });
-  /* profil replié sur une ligne dès que le pseudo est connu (« ✎ Modifier le profil » le rouvre) : le haut de la page n'est plus
-     le même formulaire pour tous les onglets, l'onglet ouvert depuis le hub se voit tout de suite */
+  /* profile folded into one line as soon as the username is known ("✎ Edit profile" opens it again): the top of the page is no
+     longer the same form for every tab, the tab opened from the hub shows right away */
   let profOpen = false;
   function paintProfile() {
     const has = !!profile.username, mini = has && !profOpen, ex = (profile.accounts || []).length;
@@ -148,7 +148,7 @@
   });
   const needUser = () => { if (!profile.username) { profOpen = true; paintProfile(); say('p-msg', T('pNeed'), true); $('p-user').focus(); return false; } return true; };
 
-  /* ================================================================ onglets */
+  /* ================================================================ tabs */
   const TABS = ['open', 'ana', 'revues', 'prog'];
   const superOn = () => !!(S.features.autoLichessAnalysis.review || {}).superBrilliant;
   const progCtx = { get S() { return S; }, get profile() { return profile; }, get superOn() { return superOn(); }, fillVideos: (...a) => fillVideos(...a), toast };
@@ -166,7 +166,7 @@
   document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   $('btn-studio').addEventListener('click', () => chrome.runtime.openOptionsPage());
 
-  /* ================================================================ vidéos (langue du pays, niveau selon l'elo ; anglais si rien) */
+  /* ================================================================ videos (country's language, level from the rating; English otherwise) */
   const ytCache = new Map();
   async function ytFetch(q) {
     if (ytCache.has(q)) return ytCache.get(q);
@@ -174,7 +174,7 @@
     try {
       const r = await fetch('https://www.youtube.com/results?sp=EgIQAQ%253D%253D&search_query=' + encodeURIComponent(q), { credentials: 'include' });
       if (r.ok) v = A.parseYouTube(await r.text()).slice(0, 3);
-    } catch (e) { /* bloqué (consentement…) : on retombe sur les liens */ }
+    } catch (e) { /* blocked (consent…): fall back to the links */ }
     if (v.length) ytCache.set(q, v);
     return v;
   }
@@ -193,10 +193,10 @@
     }
   }
 
-  /* ================================================================ ouvertures (clic sur une variante : vidéos + livres) */
+  /* ================================================================ openings (click on a variation: videos + books) */
   const cacheKey = () => profile.platform + ':' + profile.username.toLowerCase();
   function renderOpenings() {
-    // l'arbre d'ouvertures, sous le tableau : les parties de la cadence choisie, avec les vidéos de la page
+    // the opening tree, under the table: the games of the chosen time control, with the page's videos
     if (globalThis.CXTree) { const tcF = $('o-tc').value; globalThis.CXTree.show($('o-tree'), tcF === 'all' ? openGames : openGames.filter((g) => g.timeClass === tcF), S, { fillVideos, elo: openElo, country: profile.country }); }
     const ag = A.aggregateOpenings(openGames, { color: $('o-color').value, timeClass: $('o-tc').value });
     if (!ag.rows.length) {
@@ -232,7 +232,7 @@
     const btn = $('o-load'); btn.disabled = true; say('o-status', T('oLoadingN', { a: 0, b: $('o-count').value }));
     try {
       const games = await loadGames(profile.platform, profile.username, +$('o-count').value, { clocks: false }, (a, b) => say('o-status', T('oLoadingN', { a, b })));
-      openGames = games.map((g) => ({ opening: g.opening, color: g.color, result: g.result, timeClass: g.timeClass, mv: globalThis.CXTree.firstMoves(g) })); // mv : premiers coups (arbre)
+      openGames = games.map((g) => ({ opening: g.opening, color: g.color, result: g.result, timeClass: g.timeClass, mv: globalThis.CXTree.firstMoves(g) })); // mv: first moves (tree)
       const rs = games.map((g) => g.rating).filter(Boolean).sort((a, b) => a - b); openElo = rs.length ? rs[Math.floor(rs.length / 2)] : null;
       await store.set({ chessOpeningsCache: { key: cacheKey(), t: Date.now(), games: openGames, elo: openElo } });
       say('o-status', T('oLoaded', { n: games.length }));
@@ -241,7 +241,7 @@
   });
   ['o-color', 'o-tc'].forEach((id) => $(id).addEventListener('change', renderOpenings));
 
-  /* ================================================================ barre de progression */
+  /* ================================================================ progress bar */
   let pg = null;
   const fmtDur = (ms) => { const s = Math.round(ms / 1000); if (s < 10) return T('durLess'); if (s < 60) return T('durS', { n: s }); return T('durM', { m: Math.floor(s / 60), s: String(s % 60).padStart(2, '0') }); };
   function pgStart(title, total) {
@@ -257,19 +257,19 @@
     else $('pg-eta').textContent = T('pgLeft', { t: fmtDur((Date.now() - pg.t0) / (pg.done - pg.base) * (pg.total - pg.done)) });
   }
   const pgStep = (t) => { $('pg-step').textContent = t || ''; };
-  const pgTick = (fast) => { pg.done++; if (fast) pg.base++; pgPaint(); }; // une partie déjà à jour ne compte pas dans l'estimation du temps
+  const pgTick = (fast) => { pg.done++; if (fast) pg.base++; pgPaint(); }; // a game already up to date does not count in the time estimate
   function pgStop() { if (pg) { clearInterval(pg.ticker); pgPaint(); } }
   $('pg-cancel').addEventListener('click', () => { if (running) { running.cancelled = true; $('pg-cancel').disabled = true; pgStep(T('stCancel')); } });
   const showError = (m) => { $('a-error').textContent = m; $('a-error').hidden = false; };
   const cancelled = () => !!(running && running.cancelled);
 
-  /* ================================================================ analyse de parties : met l'historique à jour
-     Une partie déjà dans l'historique est reprise telle quelle si elle a été analysée au moins aussi profond ; sinon elle est refaite
-     à la profondeur demandée (même clé : son nom et son dossier sont gardés). Même calcul que la revue (shared/engine.js) : pour chaque
-     position, les 2 meilleurs coups et le coup joué dans la même recherche ; puis les coups qui comptent, 4 coups plus profond. */
+  /* ================================================================ game analysis: updates the history
+     A game already in the history is reused as is if it was analysed at least as deep; otherwise it is redone
+     at the requested depth (same key: its name and folder are kept). Same computation as the review (shared/engine.js): for each
+     position, the 2 best moves and the played move in the same search; then the moves that matter, 4 plies deeper. */
   const LIB = CX.Lib;
-  /* vitesse de ta machine : secondes par position (tous les moteurs ensemble, vérification comprise), mesurée à chaque mise à jour.
-     Avant la première mesure : valeurs relevées sur 16 cœurs (6 moteurs), ramenées au nombre de moteurs de cette machine. */
+  /* speed of your machine: seconds per position (all engines together, checking included), measured at each update.
+     Before the first measurement: values measured on 16 cores (6 engines), scaled to this machine's number of engines. */
   const SPEED0 = { 10: 0.21, 12: 0.36, 14: 0.6, 16: 1, 18: 1.75 };
   async function speedOf(D) { const s = (await store.get(['cxSpeed'])).cxSpeed || {}; return s[D] || (SPEED0[D] || 0.6) * 6 / CX.workerCount(); }
   const planOf = (games, D) => UP.planOf(games, D);
@@ -277,7 +277,7 @@
     pgStart(T('upProg', { n, d: D }), n); pgStep(T('stFetch'));
     let games = pre || await loadAllGames(n, { tc: tcFilter() }, (a, b) => pgStep(T('stFetchN', { a, b })));
     if (!games.length) throw new Error(T('eNoGames'));
-    games = games.slice(0, n * accounts().length); pg.total = games.length; pgPaint(); // n par compte
+    games = games.slice(0, n * accounts().length); pg.total = games.length; pgPaint(); // n per account
     let gi = 0, gop = '';
     const out = await UP.run(games, D, { pool: CX.EnginePool(), superOn: superOn(), cancelled,
       onGame: (i, b, g) => { gi = i; gop = g.opening || T('unkOpening'); pgStep(T('stGame', { a: i + 1, b, o: gop })); },
@@ -297,7 +297,7 @@
       showTab(b.dataset.go);
     };
   }
-  /* ---------------- aperçu : ce que la mise à jour va faire, avant de la lancer (la liste des parties est gardée 3 min) */
+  /* ---------------- preview: what the update is going to do, before starting it (the game list is kept for 3 min) */
   const nGames = () => Math.max(1, Math.min(5000, Math.round(+$('a-n').value) || 20)), depthWanted = () => +$('a-depth').value || reviewDepth();
   const pvKey = (n) => [accounts().map((a) => a.id).join(','), n, (tcFilter() || []).join(',')].join('|');
   let pv = { key: '', at: 0, games: null }, pvT = 0, pvTok = 0;
@@ -337,8 +337,8 @@
   }
   $('a-go').addEventListener('click', start);
 
-  /* ================================================================ analyse automatique (service worker + document hors écran offscreen/)
-     réglage cxAuto = { on, mode: 'play' | 'idle' } ; état cxAutoState (écrit par le service worker) */
+  /* ================================================================ automatic analysis (service worker + offscreen document offscreen/)
+     setting cxAuto = { on, mode: 'play' | 'idle' }; state cxAutoState (written by the service worker) */
   A.extend({
     auTitle: { fr: '🤖 Analyse automatique de tes nouvelles parties', en: '🤖 Automatic analysis of your new games' },
     auOn: { fr: 'Analyser automatiquement mes parties terminées', en: 'Automatically analyse my finished games' },
@@ -363,7 +363,7 @@
     if (s.running) stat = T('auRunning', { t: ago(s.at) });
     else if (!s.done) stat = T('auNever');
     else {
-      // erreur « clé:valeur » (eNotFound, eHttp:500…) : le message de la page, traduit
+      // "key:value" error (eNotFound, eHttp:500…): the page's message, translated
       const ek = String(s.error || '').split(':'), err = T(ek[0], { m: ek.slice(1).join(':') });
       const a = s.error ? (s.error === 'nouser' ? T('auNoUser') : T('auErr', { m: err })) : s.stopped === 'live' ? T('auStopped') : s.stopped ? T('auStoppedUser') : s.added ? T('auAdded', { n: s.added }) : T('auNone');
       stat = T('auLast', { t: ago(s.done), a }) + (s.total ? ' · ' + T('auTotal', { n: s.total }) : '');
@@ -372,7 +372,7 @@
       + `<select id="au-mode"${cfg.on ? '' : ' disabled'}><option value="play"${cfg.mode !== 'idle' ? ' selected' : ''}>${esc(T('auModePlay'))}</option><option value="idle"${cfg.mode === 'idle' ? ' selected' : ''}>${esc(T('auModeIdle'))}</option></select>`
       + `<div class="grow"></div>${s.running ? `<button id="au-stop">${esc(T('auStop'))}</button>` : `<button id="au-now">${esc(T('auNow'))}</button>`}</div>`
       + `<p class="autost muted" id="au-st">${esc(why ? T('auWhy_' + why) : stat)}</p><p class="hint">${esc(T('auHint', { n: 10, d: depthWanted() }))}</p>`;
-    // une analyse automatique vient de finir avec de nouvelles parties : l'historique et l'aperçu les montrent
+    // an automatic analysis just finished with new games: the history and the preview show them
     if (autoWas && !s.running && s.added && globalThis.CXRevues) { globalThis.CXRevues.refresh(); schedulePreview(); }
     autoWas = !!s.running;
   }
@@ -387,7 +387,7 @@
   });
   chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && (c.cxAutoState || c.cxAuto)) renderAuto(); });
 
-  /* ================================================================ carte Elo (pseudo, elo, courbe) : clic = change de cadence */
+  /* ================================================================ Elo card (username, elo, curve): click = change time control */
   async function renderRating(force) {
     const box = $('rating-card'); if (!box) return;
     if (!profile.username) { box.innerHTML = ''; return; }
@@ -400,17 +400,17 @@
     const res = await CXR.get(); if (!res || !res.platform) return;
     await store.set({ chessPopupKind: CXR.next(res.platform, res.kind) }); renderRating();
   });
-  /* l'entraîneur s'ouvre par-dessus la page : Échap ou un clic à côté le ferme */
+  /* the trainer opens on top of the page: Esc or a click outside closes it */
   $('trainer').addEventListener('click', (e) => { if (e.target.id === 'trainer') { const c = $('trainer-box').querySelector('[data-t="close"]'); if (c) c.click(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('trainer').hidden) { const c = $('trainer-box').querySelector('[data-t="close"]'); if (c) c.click(); } });
-  // #hist : ancien onglet des bilans ; #drill : les positions du jour, #session : la séance du jour (boutons du hub), dans la Progression
+  // #hist: former reports tab; #drill: the positions of the day, #session: the daily session (hub buttons), in Progress
   const tabOf = (h) => {
     const t = (h || '').slice(1);
     if (t === 'drill') { globalThis.CXProg.wantDrill(); return 'prog'; }
     if (t === 'session') { globalThis.CXProg.wantSession(); return 'prog'; }
     return t === 'hist' ? 'revues' : t;
   };
-  // l'onglet demandé (#revues depuis « Historique » du hub…) s'ouvre d'abord, même si une partie du chargement échoue
+  // the requested tab (#revues from the hub's "History"…) opens first, even if part of the loading fails
   loadAll().catch((e) => console.error('[CTS] profil', e)).then(() => { const t = tabOf(location.hash); showTab(TABS.includes(t) ? t : 'open'); renderRating(); renderAuto(); });
   window.addEventListener('hashchange', () => { const t = tabOf(location.hash); if (TABS.includes(t)) showTab(t); });
 })();

@@ -1,11 +1,11 @@
-// Contrôle des traductions : toute l'extension en anglais (réglages, page Analyse et ses onglets, Progression remplie, revue et analyse à
-// l'aveugle, hub, popup, pause obligatoire), puis les lignes visibles qui ont encore l'air françaises (accents, petits mots).
-// Usage : node tools/i18n-scan.js [--fr] [dossier de l'extension]   (--fr : l'interface en français, on cherche l'anglais resté)
+// Translation check: the whole extension in English (settings, Analysis page and its tabs, filled-in Progress, review and blind
+// analysis, hub, popup, mandatory break), then the visible lines that still look French (accents, small words).
+// Usage: node tools/i18n-scan.js [--fr] [extension folder]   (--fr: the interface in French, look for leftover English)
 const { launch } = require('../tests/browser'); const path = require('path');
 const ARGS = process.argv.slice(2), TO_FR = ARGS.includes('--fr'), EXT = path.resolve(ARGS.filter((a) => a !== '--fr')[0] || path.join(__dirname, '..', '..', 'chess-theme-studio'));
 const DEV = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'a3', 'Nf6', 'Nc3', 'O-O', 'd3', 'd6'];
 const FR = /[éèêàùçôîûœ]|(^|[\s(«])(de|du|des|le|la|les|une?|pour|avec|sans|tes|ton|ta|tu|est|sur|dans|parties?|coups?|aucune?|réglages?|jamais|toujours|encore|ici|voir|plus)(?=[\s).,:;!?»]|$)/i;
-// noms propres et mots qui ont des accents en anglais aussi (ouvertures, sites…)
+// proper nouns and words that have accents in English too (openings, sites…)
 const EN = /(^|[\s(“])(the|and|your|you|with|without|games?|moves?|engine|settings|click|open|show|hide|there|this|from|into|best|missed|blunders?|mistakes?)(?=[\s).,:;!?”]|$)/i;
 const OK = /Réti|Grünfeld|Nimzo|Caro-Kann|Sämisch|Göring|Chess Theme Studio|Français|Español|Português|Русский|Türkçe|Deutsch|Italiano|Polski|हिन्दी|Bahasa|LusoWall|opp\d|•/;
 (async () => {
@@ -40,7 +40,7 @@ const OK = /Réti|Grünfeld|Nimzo|Caro-Kann|Sämisch|Göring|Chess Theme Studio|
   for (const t of ['open', 'ana', 'revues', 'prog']) {
     await an.goto(`chrome-extension://${id}/analyse/analyse.html#${t}`); await an.reload(); await an.waitForTimeout(t === 'prog' ? 9000 : 1500);
     await an.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); document.querySelectorAll('.psec.shut').forEach((s) => s.classList.remove('shut')); });
-    await scan(an, 'analyse #' + t);
+    await scan(an, 'analysis #' + t);
   }
   const op = await ctx.newPage(); await op.goto(`chrome-extension://${id}/options/options.html`); await op.waitForTimeout(1200);
   for (const tab of await op.evaluate(() => [...document.querySelectorAll('.nav[data-tab]')].map((b) => b.dataset.tab))) {
@@ -48,16 +48,16 @@ const OK = /Réti|Grünfeld|Nimzo|Caro-Kann|Sämisch|Göring|Chess Theme Studio|
   }
   const rv = await ctx.newPage();
   await rv.goto(`chrome-extension://${id}/review/review.html?demo=1`); await rv.waitForTimeout(2500);
-  await rv.evaluate(() => { document.querySelector('.tabb[data-tab="summary"]').click(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); }); await rv.waitForTimeout(400); await scan(rv, 'revue (démo)');
-  await rv.goto(`chrome-extension://${id}/review/review.html?saved=${encodeURIComponent('mv:s0')}`); await rv.waitForTimeout(2500); await scan(rv, 'revue : question à l\'aveugle');
+  await rv.evaluate(() => { document.querySelector('.tabb[data-tab="summary"]').click(); document.querySelectorAll('details').forEach((d) => { d.open = true; }); }); await rv.waitForTimeout(400); await scan(rv, 'review (demo)');
+  await rv.goto(`chrome-extension://${id}/review/review.html?saved=${encodeURIComponent('mv:s0')}`); await rv.waitForTimeout(2500); await scan(rv, 'review: blind question');
   await rv.evaluate(() => { const b = document.querySelector('#blindAsk [data-bl="go"]'); if (b) b.click(); }); await rv.waitForTimeout(300);
   for (let k = 0; k < 9; k++) { await rv.keyboard.press('ArrowRight'); await rv.waitForTimeout(40); }
-  await scan(rv, 'revue : annotation'); await rv.evaluate(() => { const b = document.querySelector('[data-bl="reveal"]'); if (b) b.click(); }); await rv.waitForTimeout(500);
-  await rv.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; })); await scan(rv, 'revue : résultat');
+  await scan(rv, 'review: annotation'); await rv.evaluate(() => { const b = document.querySelector('[data-bl="reveal"]'); if (b) b.click(); }); await rv.waitForTimeout(500);
+  await rv.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; })); await scan(rv, 'review: result');
   const pp = await ctx.newPage(); await pp.goto(`chrome-extension://${id}/popup/popup.html`); await pp.waitForTimeout(500); await scan(pp, 'popup');
   const cc = await ctx.newPage(); await cc.goto('https://www.chess.com/home'); await cc.waitForTimeout(2500);
-  await cc.evaluate(() => { const h = document.getElementById('cx-hub'); if (h) h.shadowRoot.querySelector('[data-act="toggle"]').click(); }); await cc.waitForTimeout(500); await scan(cc, 'chess.com : hub et bandeau de pause');
-  await cc.goto('https://www.chess.com/play/online'); await cc.waitForTimeout(2500); await scan(cc, 'chess.com : page de jeu bloquée');
+  await cc.evaluate(() => { const h = document.getElementById('cx-hub'); if (h) h.shadowRoot.querySelector('[data-act="toggle"]').click(); }); await cc.waitForTimeout(500); await scan(cc, 'chess.com: hub and pause banner');
+  await cc.goto('https://www.chess.com/play/online'); await cc.waitForTimeout(2500); await scan(cc, 'chess.com: locked game page');
   console.log(JSON.stringify(out, null, 1));
   await ctx.close();
 })().catch((e) => { console.error(e); process.exit(1); });

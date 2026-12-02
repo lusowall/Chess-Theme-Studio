@@ -1,10 +1,10 @@
-/* Horloge stylisée : effets qui s'intensifient en zeitnot. Pilotée par 3 attributs posés sur l'élément de l'horloge :
-   data-cx-clock (style), data-cx-level (1..4) et la variable CSS --cx-i (0 = seuil atteint … 1 = temps écoulé). Le rendu est du CSS pur. */
+/* Styled clock: effects that grow in time trouble. Driven by 3 attributes set on the clock element:
+   data-cx-clock (style), data-cx-level (1..4) and the CSS variable --cx-i (0 = threshold reached … 1 = time out). Pure CSS rendering. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
 
-  function parse(text) { // "9:55", "0:09.8", "1:02:03" -> secondes
+  function parse(text) { // "9:55", "0:09.8", "1:02:03" -> seconds
     const m = /(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d))?/.exec(String(text || ''));
     if (!m) return null;
     return (m[1] ? +m[1] * 3600 : 0) + +m[2] * 60 + +m[3] + (m[4] ? +m[4] / 10 : 0);
@@ -49,10 +49,10 @@ ${c.bar ? `[data-cx-clock]{background-image:linear-gradient(var(--cx-c),var(--cx
       const o = audio.createOscillator(), g = audio.createGain();
       o.type = 'square'; o.frequency.value = 1400; g.gain.setValueAtTime(0.04, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.05);
       o.connect(g); g.connect(audio.destination); o.start(); o.stop(audio.currentTime + 0.06);
-    } catch (e) { /* audio bloqué */ }
+    } catch (e) { /* audio blocked */ }
   }
 
-  /* applique l'état de zeitnot à un élément d'horloge. sec : secondes restantes, active : l'horloge tourne-t-elle ? */
+  /* applies the time-trouble state to a clock element. sec: seconds left, active: is the clock running? */
   function update(el, sec, cfg, active) {
     if (sec == null || !active || sec > cfg.threshold) {
       ['data-cx-clock', 'data-cx-level'].forEach((a) => el.removeAttribute(a));
@@ -65,7 +65,7 @@ ${c.bar ? `[data-cx-clock]{background-image:linear-gradient(var(--cx-c),var(--cx
     if (cfg.tick && sec <= 10 && Math.floor(sec) !== el._cxLast) { el._cxLast = Math.floor(sec); tick(); }
   }
 
-  /* chess.com : .clock-component ; "mienne" = .clock-bottom ; active = .clock-player-turn (si aucune horloge ne porte cette classe, on les considère toutes actives) */
+  /* chess.com: .clock-component; "mine" = .clock-bottom; active = .clock-player-turn (if no clock carries this class, all are considered active) */
   function pick(cfg) {
     const all = [...document.querySelectorAll('.clock-component')];
     if (cfg.scope === 'both') return all;

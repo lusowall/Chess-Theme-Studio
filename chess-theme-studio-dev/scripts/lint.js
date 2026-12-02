@@ -28,7 +28,7 @@ for (const h of fl.filter((f) => f.endsWith('.html'))) for (const x of read(h).m
 console.log('HTML keys', hk.size, 'missing fr', [...hk].filter((k) => D.fr[k] == null), 'missing en', [...hk].filter((k) => D.en[k] == null));
 const A = ctx.CXA; A.setLang('en');
 const PAGES = ['shared/tours.js', 'welcome/welcome.js', 'review/review.js', 'analyse/analyse.js', 'analyse/revues.js', 'analyse/progression.js', 'analyse/trainer.js', 'analyse/drill.js', 'analyse/backup-ui.js', 'analyse/tree.js', 'shared/puzzles.js', 'analyse/board.js', 'analyse/endgames.js', 'review/story.js', 'review/blind.js', 'content/lichess-problems.js', 'popup/popup.js', 'welcome/welcome.js', 'analyse/lib/core.js'];
-// textes ajoutés par les pages elles-mêmes (A.extend) : la page Analyse charge revues.js avant analyse.js, les deux partagent leurs textes
+// texts added by the pages themselves (A.extend): the Analysis page loads revues.js before analyse.js, the two share their texts
 const added = new Set(PAGES.flatMap((file) => [...read(path.join(R, file)).matchAll(/A\.extend\(\{([\s\S]*?)\}\);/g)].flatMap((b) => [...b[1].matchAll(/(\w+):\s*\{\s*fr:/g)].map((x) => x[1]))));
 for (const file of PAGES) {
   const src = read(path.join(R, file));

@@ -1,15 +1,15 @@
-/* Plateau interactif : « trouve le meilleur coup ». Dépend de ChessLib (vendor/chess.js) et, pour les pièces par défaut, de CX_DEFAULT_PIECES.
-   o : { fen, color (camp en bas), bestUci, bestSan?, playedUci?, playedSan?, T, light, dark, img? (image du plateau du thème), pieces,
-         solution?: [uci…] (problème en plusieurs coups : les coups de l'adversaire se jouent tout seuls ; un mat au dernier coup est toujours bon),
-         judge?: async (uci) => { ok, msg } (un autre coup que la solution : le moteur dit s'il est aussi bon),
-         accept?: (uci, step, fen) => { msg } | null (à un de tes coups, un autre coup accepté tout de suite, ex. un autre coup du livre : réussi, la suite s'arrête),
-         judgeAlt?: async (uci, fen, expected) => { ok, msg } (à un de tes coups, sinon : le moteur dit s'il est aussi bon ; oui = réussi, la suite s'arrête),
-         lastMove?: { from, to } (le coup qui vient d'être joué), links?: [{ label, url }], onResult?: ({ solved, clean, shown }) => void,
-         play?: { goal: 'win' | 'hold' | 'mate', moves, ok?, half?, engine: { move: async (fen) => uci, eval: async (fen) => { cp | mate } (vue des Blancs) },
+/* Interactive board: "find the best move". Depends on ChessLib (vendor/chess.js) and, for the default pieces, on CX_DEFAULT_PIECES.
+   o: { fen, color (side at the bottom), bestUci, bestSan?, playedUci?, playedSan?, T, light, dark, img? (theme board image), pieces,
+         solution?: [uci…] (multi-move puzzle: the opponent's moves play by themselves; a mate on the last move is always good),
+         judge?: async (uci) => { ok, msg } (a move other than the solution: the engine says whether it is as good),
+         accept?: (uci, step, fen) => { msg } | null (on one of your moves, another move accepted right away, e.g. another book move: solved, the line stops),
+         judgeAlt?: async (uci, fen, expected) => { ok, msg } (on one of your moves, otherwise: the engine says whether it is as good; yes = solved, the line stops),
+         lastMove?: { from, to } (the move just played), links?: [{ label, url }], onResult?: ({ solved, clean, shown }) => void,
+         play?: { goal: 'win' | 'hold' | 'mate', moves, ok?, half?, engine: { move: async (fen) => uci, eval: async (fen) => { cp | mate } (from White's side) },
                   judge?: async (game, pn) => { res: 'clean' | 'solved' | 'fail', txt } | null, done?: (game) => bool }
-           (jouer la position contre le moteur : tes `moves` coups, puis le moteur juge — win : garder +3, hold : tenir à −1,5 ou mieux,
-            mate : mater avant la fin ; ok / half : les seuils de réussite, en centipions de ton côté ; judge : un autre juge (la tablebase des
-            finales), null = les seuils ; done : objectif atteint avant la fin, ex. pion promu) } */
+           (play the position against the engine: your `moves` moves, then the engine judges — win: keep +3, hold: hold at −1.5 or better,
+            mate: mate before the end; ok / half: the success thresholds, in centipawns from your side; judge: another judge (the endgame
+            tablebase), null = the thresholds; done: goal reached before the end, e.g. pawn promoted) } */
 (function (root) {
   'use strict';
   const FILES = 'abcdefgh';
@@ -21,15 +21,15 @@
     const seq = o.solution && o.solution.length ? o.solution.slice() : o.bestUci ? [o.bestUci] : [];
     let game = new Chess(start), step = 0, sel = null, hint = null, sol = null, last = o.lastMove || null, bad = null, solved = false, busy = false, msg = '', msgCls = '', wrong = null, wrongT = 0;
     let errors = 0, hinted = false, shown = false, reported = false;
-    // le moteur réfléchit : pend = le coup que le moteur juge, montré joué (la pièce reste sur sa case d'arrivée) ; spin = la case du sablier
+    // the engine is thinking: pend = the move being judged, shown as played (the piece stays on its target square); spin = the spinner's square
     let pend = null, spin = null;
-    const P = o.play || null; let pn = 0; // contre le moteur : tes coups joués
+    const P = o.play || null; let pn = 0; // against the engine: your moves played
     const pieceUrl = (p) => { const k = p.color + p.type.toUpperCase(); return (o.pieces && o.pieces[k]) || (root.CX_DEFAULT_PIECES && root.CX_DEFAULT_PIECES[k]) || ''; };
     const light = o.light || '#f0d9b5', dark = o.dark || '#b58863';
     const sanAt = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch (e) { return uci; } };
     const bestSan = o.bestSan || (seq[0] ? sanAt(start, seq[0]) : '');
     const links = o.links || [{ label: '♟ ' + T('bdLichess'), url: `https://lichess.org/analysis/${start.replace(/ /g, '_')}?color=${flip ? 'black' : 'white'}` }];
-    const report = () => { if (reported || !o.onResult) return; reported = true; try { o.onResult({ solved: !shown, clean: !shown && !errors && !hinted, shown }); } catch (e) { /* rien */ } };
+    const report = () => { if (reported || !o.onResult) return; reported = true; try { o.onResult({ solved: !shown, clean: !shown && !errors && !hinted, shown }); } catch (e) { /* nothing */ } };
 
     function legalFrom(s) { return game.moves({ square: s, verbose: true }); }
     function paint() {
@@ -44,7 +44,7 @@
         const cls = ['sq', isDark ? 'dk' : 'lt'];
         if (s === sel) cls.push('sel'); if (hint === s) cls.push('hint'); if (pend ? s === pend.from || s === pend.to : last && (s === last.from || s === last.to)) cls.push('last');
         if (sol && (s === sol.from || s === sol.to)) cls.push('sol'); if (bad === s) cls.push('bad'); if (targets.includes(s)) cls.push(p ? 'cap' : 'tgt');
-        // coup raté : la pièce va sur la case visée, croix rouge, l'échiquier tremble, puis elle revient
+        // missed move: the piece goes to the target square, red cross, the board shakes, then it comes back
         const ghost = wrong && wrong.to === s ? `<i class="pc wpc" style="background-image:url('${wrong.url}');--dx:${(FILES.indexOf(wrong.from[0]) - FILES.indexOf(wrong.to[0])) * (flip ? -1 : 1)};--dy:${(+wrong.to[1] - +wrong.from[1]) * (flip ? -1 : 1)}"></i><span class="xbad">✕</span>` : '';
         h += `<div class="${cls.join(' ')}" data-s="${s}">${p ? `<i class="pc${wrong && wrong.from === s ? ' gone' : ''}" style="background-image:url('${pieceUrl(p)}')"></i>` : ''}${ghost}${spin === s ? '<span class="bdg ld"><i class="spinb"></i></span>' : ''}${f === 0 ? `<b class="rk">${rank + 1}</b>` : ''}${r === 7 ? `<b class="fl">${FILES[file]}</b>` : ''}</div>`;
       }
@@ -52,7 +52,7 @@
         ${links.map((l) => `<a class="btn" target="_blank" rel="noopener" href="${esc(l.url)}">${esc(l.label)}</a>`).join('')}</div>
         ${o.playedSan ? `<div class="cxb-played">${esc(T('bdPlayed', { m: o.playedSan }))}</div>` : ''}`;
       el.innerHTML = h;
-      el.dataset.fen = game.fen(); // la position affichée (lecture seule : tests, débogage)
+      el.dataset.fen = game.fen(); // the displayed position (read-only: tests, debugging)
     }
     const finish = (text) => { solved = true; sel = hint = null; msg = text; msgCls = 'ok'; report(); };
     function reset() { pn = 0; game = new Chess(start); step = 0; sel = hint = sol = bad = null; pend = spin = null; last = o.lastMove || null; solved = busy = false; msg = msgCls = ''; paint(); }
@@ -62,7 +62,7 @@
       const pc = game.get(from); wrong = { from, to, url: pc ? pieceUrl(pc) : '' };
       clearTimeout(wrongT); wrongT = setTimeout(() => { bad = null; wrong = null; if (el.isConnected) paint(); }, 1000);
     }
-    /* coup accepté : au suivant de la suite (la réponse de l'adversaire se joue toute seule), ou c'est fini */
+    /* accepted move: on to the next one of the line (the opponent's reply plays by itself), or it is over */
     function play(uci) { const m = game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); last = { from: m.from, to: m.to }; step++; return m; }
     function accepted(uci, text) {
       sel = hint = null; play(uci);
@@ -70,7 +70,7 @@
       msg = T('bdGood'); msgCls = 'ok'; busy = true; paint();
       setTimeout(() => { if (!el.isConnected) return; play(seq[step]); busy = false; if (step >= seq.length) finish(T('bdDone')); else { msg = T('bdNext'); msgCls = ''; } paint(); }, 450);
     }
-    /* ---- contre le moteur : n'importe quel coup légal, le moteur répond ; après tes P.moves coups (ou à la fin de la partie), il juge */
+    /* ---- against the engine: any legal move, the engine replies; after your P.moves moves (or at the end of the game), it judges */
     const s0 = o.color === 'b' ? -1 : 1, cpMine = (e) => (!e ? 0 : e.mate != null && e.mate !== 0 ? (e.mate > 0 ? 1000 : -1000) * s0 : (e.cp || 0) * s0);
     const fmtCp = (cp) => (Math.abs(cp) >= 1000 ? T('bdMate') : (cp > 0 ? '+' : cp < 0 ? '−' : '') + Math.abs(cp / 100).toFixed(1));
     async function endPlay() {
@@ -85,7 +85,7 @@
         busy = false; if (!el.isConnected) return;
         if (v) { res = v.res; txt = v.txt; } else {
           const ok = P.ok != null ? P.ok : P.goal === 'hold' ? -150 : 300, half = P.half != null ? P.half : P.goal === 'hold' ? -300 : P.goal === 'mate' ? 600 : 100;
-          // mater : pas de mat à temps, mais encore gagnant = presque ; sinon les seuils (garder l'avantage, tenir)
+          // mate goal: no mate in time but still winning = almost; otherwise the thresholds (keep the advantage, hold)
           res = P.goal === 'mate' ? (cp >= half ? 'solved' : 'fail') : cp >= ok ? 'clean' : cp >= half ? 'solved' : 'fail';
           txt = T(P.goal === 'mate' && res === 'solved' ? 'bdPlayNoMate' : res === 'clean' ? 'bdPlayWin' : res === 'solved' ? 'bdPlayHalf' : 'bdPlayLost', { e: fmtCp(cp), n: pn });
         }
@@ -96,14 +96,14 @@
     async function attemptPlay(from, to) {
       const mv = legalFrom(from).find((m) => m.to === to); if (!mv || busy || solved) return;
       sel = hint = null; play(from + to + (mv.promotion ? 'q' : '')); pn++;
-      const reached = () => !!(P.done && P.done(game)); // objectif atteint (pion promu, pion adverse pris) : jugé tout de suite
+      const reached = () => !!(P.done && P.done(game)); // goal reached (pawn promoted, opponent's pawn taken): judged right away
       if (game.isGameOver() || reached()) return endPlay();
       busy = true; msg = T('bdThink'); msgCls = ''; spin = to; paint();
       const fen = game.fen(); let u = null;
       try { u = await P.engine.move(fen); } catch (e) { u = null; }
-      if (!el.isConnected || game.fen() !== fen) return; // recommencé entre-temps
+      if (!el.isConnected || game.fen() !== fen) return; // restarted in the meantime
       busy = false; spin = null;
-      if (u) { try { play(u); } catch (e) { /* coup refusé : on juge la position telle quelle */ } }
+      if (u) { try { play(u); } catch (e) { /* move refused: judge the position as it is */ } }
       if (!u || game.isGameOver() || pn >= P.moves || reached()) return endPlay();
       msg = T('bdPlayLeft', { n: P.moves - pn }); msgCls = ''; paint();
     }
@@ -114,27 +114,27 @@
       const exp = seq[step] || '', uci = from + to + (mv.promotion ? (exp.slice(0, 4) === from + to && exp[4] ? exp[4] : 'q') : '');
       const mates = (() => { const c = new Chess(game.fen()); c.move({ from, to, promotion: uci[4] || undefined }); return c.isCheckmate(); })();
       if (exp && uci.slice(0, 4) === exp.slice(0, 4)) accepted(exp);
-      else if (mates && step === seq.length - 1) accepted(uci);   // un autre mat est aussi bon (comme sur Lichess)
+      else if (mates && step === seq.length - 1) accepted(uci);   // another mate is just as good (like on Lichess)
       else if (step === 0 && o.playedUci && uci.slice(0, 4) === o.playedUci.slice(0, 4)) wrongMove(from, to, T('bdSame', { m: o.playedSan || '' }));
-      else if (o.accept && step % 2 === 0 && (alt = o.accept(uci, step, game.fen()))) { sel = hint = null; play(uci); finish(alt.msg); } // un autre bon coup (ouvertures : un autre coup du livre) : réussi, la série s'arrête là
-      else if (o.judgeAlt && step % 2 === 0) { // un coup hors du livre : réussi s'il vaut la théorie pour le moteur
+      else if (o.accept && step % 2 === 0 && (alt = o.accept(uci, step, game.fen()))) { sel = hint = null; play(uci); finish(alt.msg); } // another good move (openings: another book move): solved, the set stops there
+      else if (o.judgeAlt && step % 2 === 0) { // an out-of-book move: solved if it is worth the theory for the engine
         busy = true; sel = null; msg = T('bdCheck'); msgCls = ''; pend = pendOf(from, to, uci); spin = to; paint();
         const f0 = game.fen(); let r = null; try { r = await o.judgeAlt(uci, f0, exp); } catch (e) { r = null; }
-        if (game.fen() !== f0) return; // recommencé entre-temps (reset a tout remis)
+        if (game.fen() !== f0) return; // restarted in the meantime (reset put everything back)
         busy = false; pend = spin = null; if (!el.isConnected) return;
         if (r && r.ok) { sel = hint = null; play(uci); finish(r.msg || T('bdAlt', { m: sanAt(f0, uci), b: sanAt(f0, exp) })); }
         else wrongMove(from, to, (r && r.msg) || T('bdWrong'));
       } else if (o.judge && seq.length === 1) {
         busy = true; sel = null; msg = T('bdCheck'); msgCls = ''; pend = pendOf(from, to, uci); spin = to; paint();
         const f1 = game.fen(); let r = null; try { r = await o.judge(uci); } catch (e) { r = null; }
-        if (game.fen() !== f1) return; // recommencé entre-temps
+        if (game.fen() !== f1) return; // restarted in the meantime
         busy = false; pend = spin = null; if (!el.isConnected) return;
         if (r && r.ok) accepted(uci, r.msg || T('bdAlt', { m: sanAt(start, uci), b: bestSan }));
         else wrongMove(from, to, (r && r.msg) || T('bdWrong'));
       } else wrongMove(from, to, T('bdWrong'));
       paint();
     }
-    /* solution : le coup attendu, puis le reste de la suite, coup par coup ; à la fin, toute la suite en notation */
+    /* solution: the expected move, then the rest of the line, move by move; at the end, the whole line in notation */
     const solText = () => {
       if (seq.length < 2) return T('bdSolIs', { m: bestSan });
       const c = new Chess(start), out = [];
@@ -150,13 +150,13 @@
       };
       run();
     }
-    /* ---- flèches et cercles au clic droit, comme sur Lichess et dans la revue : glisser = flèche, clic = cercle ;
-       Maj = rouge, Alt = bleu, Ctrl = jaune ; le même dessin une 2e fois l'efface, un clic gauche efface tout ---- */
+    /* ---- arrows and circles with right click, like on Lichess and in the review: drag = arrow, click = circle;
+       Shift = red, Alt = blue, Ctrl = yellow; the same drawing a second time erases it, a left click erases everything ---- */
     const DRAW_COL = { g: '#15781b', r: '#b52a2a', b: '#1f5bc4', y: '#e68f00' };
     let drawn = { fen: '', arrows: [], circles: [] }, rd = null;
     const sqXY = (s) => [(flip ? 7 - FILES.indexOf(s[0]) : FILES.indexOf(s[0])) + 0.5, (flip ? +s[1] - 1 : 8 - +s[1]) + 0.5];
     function drawSvg() {
-      if (drawn.fen !== game.fen()) drawn = { fen: game.fen(), arrows: [], circles: [] }; // nouvelle position : les dessins s'effacent
+      if (drawn.fen !== game.fen()) drawn = { fen: game.fen(), arrows: [], circles: [] }; // new position: the drawings are cleared
       const items = drawn.arrows.slice(); if (rd && rd.to !== rd.from) items.push(Object.assign({ temp: true }, rd));
       let h = drawn.circles.map((c) => { const [x, y] = sqXY(c.sq); return `<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="${DRAW_COL[c.color]}" stroke-width=".085" opacity=".85"/>`; }).join('');
       items.forEach((a) => {
@@ -178,7 +178,7 @@
       if (!again) list.push(to === d.from ? { sq: to, color: d.color } : { from: d.from, to, color: d.color });
       paintDraw();
     }
-    el.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.cxb')) e.preventDefault(); }); // le clic droit sert à dessiner
+    el.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.cxb')) e.preventDefault(); }); // right click is for drawing
     el.addEventListener('pointerdown', (e) => {
       const q = e.target.closest ? e.target.closest('.cxb .sq') : null; if (!q) return;
       if (e.button === 2) { e.preventDefault(); rd = { from: q.dataset.s, to: q.dataset.s, color: e.shiftKey ? 'r' : e.altKey ? 'b' : e.ctrlKey || e.metaKey ? 'y' : 'g' }; window.addEventListener('pointermove', drawMove); window.addEventListener('pointerup', drawUp); }
@@ -186,7 +186,7 @@
     });
     let suppressClick = false;
     el.onclick = (e) => {
-      if (suppressClick) return;   // le « clic » qui suit un glisser-déposer n'en est pas un
+      if (suppressClick) return;   // the "click" that follows a drag and drop is not one
       const b = e.target.closest('[data-b]');
       if (b) {
         if (b.dataset.b === 'reset') return reset();
@@ -203,7 +203,7 @@
       paint();
     };
 
-    /* ---- glisser-déposer : on attrape une pièce du camp qui joue et on la lâche sur sa case d'arrivée (le clic-clic marche toujours) ---- */
+    /* ---- drag and drop: grab a piece of the side to move and drop it on its target square (click-click still works) ---- */
     let drag = null;
     const sqAt = (x, y) => { const n = document.elementFromPoint(x, y), q = n && n.closest ? n.closest('.sq') : null; return q && el.contains(q) ? q : null; };
     function dragEnd() {
@@ -215,7 +215,7 @@
     function dragMove(e) {
       if (!drag || e.pointerId !== drag.id || !el.isConnected) return;
       if (!drag.started) {
-        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;   // en dessous : c'est un simple clic
+        if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return;   // below that: it is a plain click
         drag.started = true; sel = drag.from; hint = null; if (msgCls === 'ko') msg = msgCls = ''; paint();
         const src = el.querySelector('.sq[data-s="' + drag.from + '"]'), pc = src && src.querySelector('.pc');
         if (!src) return dragEnd();
@@ -233,18 +233,18 @@
       if (!drag || e.pointerId !== drag.id) return;
       const d = drag, q = e.type === 'pointerup' ? sqAt(e.clientX, e.clientY) : null;
       dragEnd(); drag = null;
-      if (!d.started) return;   // simple clic : géré par onclick
+      if (!d.started) return;   // plain click: handled by onclick
       suppressClick = true; setTimeout(() => { suppressClick = false; }, 60);
       const to = q && q.dataset.s;
       if (to && to !== d.from && legalFrom(d.from).some((m) => m.to === to)) return attempt(d.from, to);
-      sel = to === d.from ? d.from : null;   // lâchée sur sa case : elle reste sélectionnée ; ailleurs : la pièce revient
+      sel = to === d.from ? d.from : null;   // dropped on its own square: it stays selected; elsewhere: the piece goes back
       paint();
     }
     el.onpointerdown = (e) => {
       if (solved || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
       const q = e.target.closest ? e.target.closest('.sq') : null; if (!q) return;
       const p = game.get(q.dataset.s); if (!p || p.color !== game.turn()) return;
-      try { e.target.releasePointerCapture(e.pointerId); } catch (err) { /* pas de capture implicite : rien à faire */ }
+      try { e.target.releasePointerCapture(e.pointerId); } catch (err) { /* no implicit capture: nothing to do */ }
       drag = { from: q.dataset.s, x: e.clientX, y: e.clientY, id: e.pointerId, started: false, ghost: null, size: 0 };
       window.addEventListener('pointermove', dragMove); window.addEventListener('pointerup', dragUp); window.addEventListener('pointercancel', dragUp);
     };

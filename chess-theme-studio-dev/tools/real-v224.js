@@ -1,8 +1,8 @@
-// Vérification réelle de la v2.24 (réseau) : les finales essentielles contre la vraie tablebase de Lichess (tablebase.lichess.ovh).
-// 1) chaque position de la liste : gagnante (mat / gain) ou nulle (tenir) sur la tablebase, budget suffisant pour un mat parfait ;
-// 2) dans la page Analyse : des finales jouées jusqu'au bout — tablebase pour nos coups (ou Stockfish au-delà de 7 pièces),
-//    l'adversaire de l'extension en face — avec le verdict et la carte cxEgDrill attendus.
-// Usage : node tools/real-v224.js [dossier de l'extension]
+// Real check of v2.24 (network): the essential endgames against Lichess's real tablebase (tablebase.lichess.ovh).
+// 1) each position of the list: winning (mate / win) or drawn (hold) on the tablebase, enough budget for a perfect mate;
+// 2) in the Analysis page: endgames played to the end — tablebase for our moves (or Stockfish beyond 7 pieces),
+//    the extension's opponent across the board — with the expected verdict and cxEgDrill card.
+// Usage: node tools/real-v224.js [extension folder]
 const { launch } = require('../tests/browser'); const path = require('path'), fs = require('fs');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
@@ -20,16 +20,16 @@ async function tbq(fen) {
 }
 
 (async () => {
-  // ---- 1) les positions
+  // ---- 1) the positions
   for (const x of E.LIST) {
-    if (E.pieces(x.fen) > 7) { ok(x.id === 'kp-break', `${x.id} : plus de 7 pièces (Stockfish la joue et la juge)`, E.pieces(x.fen)); continue; }
+    if (E.pieces(x.fen) > 7) { ok(x.id === 'kp-break', `${x.id}: more than 7 pieces (Stockfish plays and judges it)`, E.pieces(x.fen)); continue; }
     const t = await tbq(x.fen), c = E.catOf(t.category), good = (t.moves || []).filter((m) => E.flip(E.catOf(m.category)) === (x.goal === 'hold' ? 'draw' : 'win')).map((m) => m.san);
-    ok(c === (x.goal === 'hold' ? 'draw' : 'win'), `${x.id} : ${x.goal === 'hold' ? 'nulle' : 'gagnante'} sur la tablebase, bons coups ${good.join(' ')} sur ${(t.moves || []).length}`, { cat: t.category, dtm: t.dtm });
-    if (x.goal === 'mate') ok(Math.ceil(Math.abs(t.dtm) / 2) <= x.moves, `${x.id} : mat parfait en ${Math.ceil(Math.abs(t.dtm) / 2)} coups, budget ${x.moves}`);
+    ok(c === (x.goal === 'hold' ? 'draw' : 'win'), `${x.id}: ${x.goal === 'hold' ? 'drawn' : 'winning'} on the tablebase, good moves ${good.join(' ')} out of ${(t.moves || []).length}`, { cat: t.category, dtm: t.dtm });
+    if (x.goal === 'mate') ok(Math.ceil(Math.abs(t.dtm) / 2) <= x.moves, `${x.id}: perfect mate in ${Math.ceil(Math.abs(t.dtm) / 2)} moves, budget ${x.moves}`);
     await sleep(300);
   }
 
-  // ---- 2) jouées dans la page
+  // ---- 2) played in the page
   const ctx = await launch(EXT, { width: 1400, height: 950 });
   const id = new URL(ctx.serviceWorkers()[0].url()).host, errs = [];
   const an = await ctx.newPage(); an.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
@@ -38,8 +38,8 @@ async function tbq(fen) {
   await an.goto(`chrome-extension://${id}/analyse/analyse.html#prog`); await an.reload();
   for (let i = 0; i < 40 && !(await an.$('#pg-eg')); i++) await an.waitForTimeout(250);
   const card = await an.evaluate(() => { const c = document.getElementById('pg-eg'); return c && { n: c.querySelectorAll('.egi').length, groups: c.querySelectorAll('.egg').length, go: (c.querySelector('[data-p="eg"]') || {}).textContent }; });
-  ok(card && card.n === E.LIST.length && card.groups === 3, 'Progression sans partie : la carte « Finales essentielles » avec ses 11 finales en 3 groupes', card);
-  // Stockfish de la page pour nos coups au-delà de 7 pièces
+  ok(card && card.n === E.LIST.length && card.groups === 3, 'Progress without games: the "Essential endgames" card with its 11 endgames in 3 groups', card);
+  // the page's Stockfish for our moves beyond 7 pieces
   await an.evaluate(() => { window.__sf = CX.Engine(); return window.__sf.init(); });
   const sfBest = (fen) => an.evaluate(async (f) => (await window.__sf.analyse(f, 18, 1))[0].uci, fen);
 
@@ -66,34 +66,34 @@ async function tbq(fen) {
   const cardOf = (eid) => an.evaluate((x) => new Promise((r) => chrome.storage.local.get('cxEgDrill', (o) => r((o.cxEgDrill || {})['eg:' + x] || null))), eid);
 
   let r = await playItem('mate-2r');
-  ok(/mat/i.test(r.txt) && /\bok\b/.test(r.cls) && r.n <= 8 && /clean/.test(r.dot), `Mat avec deux tours : mat en ${r.n} coups contre la défense de la tablebase`, r);
-  let c = await cardOf('mate-2r'); ok(c && c.b === 1 && c.ok === 1, 'carte cxEgDrill : boîte 1, réussie du premier coup', c);
+  ok(/mat/i.test(r.txt) && /\bok\b/.test(r.cls) && r.n <= 8 && /clean/.test(r.dot), `Mate with two rooks: mate in ${r.n} moves against the tablebase's defence`, r);
+  let c = await cardOf('mate-2r'); ok(c && c.b === 1 && c.ok === 1, 'cxEgDrill card: box 1, solved on the first try', c);
   await an.screenshot({ path: path.join(OUT, 'real-v224-mate.png') }); await closeTrainer();
 
   r = await playItem('kp-hold');
-  ok(/Tenu/.test(r.txt) && /clean/.test(r.dot) && r.n === 10, `Roi et pion, défendre : tenu ${r.n} coups (tablebase)`, r);
+  ok(/Tenu/.test(r.txt) && /clean/.test(r.dot) && r.n === 10, `King and pawn, defend: held ${r.n} moves (tablebase)`, r);
   await closeTrainer();
 
-  r = await playItem('kp-rook', { first: 'd7d8' }); // Rd8 ? perd (seul Rc8 fait nulle)
-  ok(/Perdu/.test(r.txt) && /\bko\b/.test(r.cls) && /shown/.test(r.dot), `Pion de la tour, mauvais premier coup (Rd8) : perdu, la tablebase trouve le gain (${r.n} coups)`, r);
-  c = await cardOf('kp-rook'); ok(c && c.b === 1 && c.ok === 0 && c.due - Date.now() < 864e5 + 6e4, 'carte : revient demain', c);
+  r = await playItem('kp-rook', { first: 'd7d8' }); // Kd8? loses (only Kc8 draws)
+  ok(/Perdu/.test(r.txt) && /\bko\b/.test(r.cls) && /shown/.test(r.dot), `Rook pawn, bad first move (Kd8): lost, the tablebase finds the win (${r.n} moves)`, r);
+  c = await cardOf('kp-rook'); ok(c && c.b === 1 && c.ok === 0 && c.due - Date.now() < 864e5 + 6e4, 'card: comes back tomorrow', c);
   await closeTrainer();
 
   r = await playItem('kp-win');
-  ok(/promu/.test(r.txt) && /clean/.test(r.dot), `Roi et pion, l'opposition : pion promu en ${r.n} coups, jugé gagnant`, r);
+  ok(/promu/.test(r.txt) && /clean/.test(r.dot), `King and pawn, the opposition: pawn promoted in ${r.n} moves, judged winning`, r);
   await closeTrainer();
 
   r = await playItem('kp-break');
-  ok(/promu/.test(r.txt) && /clean/.test(r.dot) && r.moves[0] === 'b5b6', `La percée : ${r.moves.slice(0, 3).join(' ')}… pion promu en ${r.n} coups (Stockfish puis tablebase)`, r);
+  ok(/promu/.test(r.txt) && /clean/.test(r.dot) && r.moves[0] === 'b5b6', `The breakthrough: ${r.moves.slice(0, 3).join(' ')}… pawn promoted in ${r.n} moves (Stockfish then tablebase)`, r);
   await closeTrainer();
 
   r = await playItem('r-philidor');
-  ok(/Tenu/.test(r.txt) && /clean/.test(r.dot), `Philidor : tenu ${r.n} coups contre la tablebase + Stockfish`, r);
+  ok(/Tenu/.test(r.txt) && /clean/.test(r.dot), `Philidor: held ${r.n} moves against the tablebase + Stockfish`, r);
   await closeTrainer();
 
   const after = await an.evaluate(() => { const c = document.getElementById('pg-eg'); return { tag: c.querySelector('.tag').textContent, states: [...c.querySelectorAll('.egi')].map((b) => b.className.replace('egi ', '')) }; });
-  ok(after.states.filter((s) => s === 'wait').length >= 4 && after.states.filter((s) => s === 'new').length <= 7, 'la carte suit : finales réussies plus tard, ratée demain', after);
-  ok(errs.length === 0, 'aucune erreur de page', errs);
+  ok(after.states.filter((s) => s === 'wait').length >= 4 && after.states.filter((s) => s === 'new').length <= 7, 'the card follows: endgames solved later, failed tomorrow', after);
+  ok(errs.length === 0, 'no page error', errs);
   await an.evaluate(() => window.__sf && window.__sf.close());
   await ctx.close();
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

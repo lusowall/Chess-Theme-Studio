@@ -1,7 +1,7 @@
-/* Page de revue « à la chess.com » : reçoit l'analyse de Lichess (ou lance Stockfish en local), reclasse chaque coup
-   (brillant, excellent, théorique, meilleur, très bien, bon, imprécision, erreur, manqué, gaffe) et affiche le tout.
-   En plus : réessayer un coup raté, expliquer une erreur, lecture automatique, historique des revues, jouer une position contre le
-   moteur, PGN annoté. Les flèches du meilleur coup sont revérifiées 4 coups plus profond quand on s'arrête sur un coup ou une position. */
+/* "chess.com style" review page: receives Lichess's analysis (or runs Stockfish locally), reclassifies every move
+   (brilliant, great, book, best, excellent, good, inaccuracy, mistake, miss, blunder) and shows it all.
+   Also: retry a missed move, explain a mistake, autoplay, review history, play a position against the
+   engine, annotated PGN. The best-move arrows are rechecked 4 plies deeper when you stop on a move or a position. */
 (function () {
   'use strict';
   const A = globalThis.CXA, R = globalThis.CXReview, CX = globalThis.CX, Chess = globalThis.ChessLib.Chess;
@@ -15,23 +15,23 @@
   const localKey = (params.get('local') || '').replace(/[^\w-]/g, '').slice(0, 40), savedKey = (params.get('saved') || '').slice(0, 60), wantHistory = params.get('history') === '1';
   const me = params.get('o') === 'b' ? 'b' : 'w';
   const PLAYERS = { w: { name: params.get('wn') || '', rating: +params.get('wr') || 0 }, b: { name: params.get('bn') || '', rating: +params.get('br') || 0 } };
-  const ccParam = /^(live|daily)\/\d{4,15}$/.test(params.get('cc') || '') ? params.get('cc') : null; // partie chess.com d'origine (bibliothèque)
-  // ce que chess.com dit de la partie (cadence, vainqueur, date) : pour ranger la revue dans l'historique et le filtrer
+  const ccParam = /^(live|daily)\/\d{4,15}$/.test(params.get('cc') || '') ? params.get('cc') : null; // original chess.com game (library)
+  // what chess.com says about the game (time control, winner, date): to file the review in the history and filter it
   const INFO = { tc: CX.Lib.tcOf(params.get('tc')), w: /^(white|black|draw)$/.test(params.get('gw') || '') ? params.get('gw') : null, t: Math.max(0, Math.min(4e12, +params.get('gt') || 0)) };
-  const startPly = Math.max(0, Math.min(1000, Math.round(+params.get('p') || 0))); // ouvrir la revue sur ce coup (depuis la page Analyse)
+  const startPly = Math.max(0, Math.min(1000, Math.round(+params.get('p') || 0))); // open the review on this move (from the Analysis page)
 
   let S = CX.migrate(null), G = null, RES = null, input = null, cur = 0, flip = me === 'b', showArrow = (() => { try { return localStorage.getItem('cxArrow') !== '0'; } catch (e) { return true; } })(), ready = false, localRunning = false, pollStop = false, gen = 0, tab = 'moves', accShown = false;
   let mode = null, retry = null, preview = null, explainOn = false, explainTok = 0, autoT = 0, saveKey = gameId ? 'li:' + gameId : '', meColor = me;
-  let blind = null, blindAsked = false, BLIND_ST = {}, libLevel = null, openedSrc = null; // analyse à l'aveugle : { labels, pending } ; cxBlind ; ton niveau d'après l'historique ; d'où vient la revue rouverte (null : analysée ici)
-  let explore = null, xsel = null, theoryOn = false, THEORY = null, THEORY_E = null, THEORY_AT = null; // exploration libre : { base (coup de la partie d'où l'on part), line: [coups joués], idx (coups affichés) }
+  let blind = null, blindAsked = false, BLIND_ST = {}, libLevel = null, openedSrc = null; // blind analysis: { labels, pending }; cxBlind; your level from the history; where the reopened review comes from (null: analysed here)
+  let explore = null, xsel = null, theoryOn = false, THEORY = null, THEORY_E = null, THEORY_AT = null; // free exploration: { base (the game move it starts from), line: [moves played], idx (moves shown) }
   const EXPL = {};
   const reviewCfg = () => Object.assign({ superBrilliant: false, engine: true, closeTab: true }, (S.features.autoLichessAnalysis || {}).review);
   const MV = () => (RES ? RES.moves : G.rp);
   const BAD = ['inaccuracy', 'mistake', 'miss', 'blunder'];
   const NOTABLE = ['superBrilliant', 'brilliant', 'great', 'inaccuracy', 'mistake', 'miss', 'blunder'];
-  const PLAYED_BEST = ['best', 'book', 'brilliant', 'superBrilliant', 'great', 'forced']; // le coup joué était le bon : pas de flèche
+  const PLAYED_BEST = ['best', 'book', 'brilliant', 'superBrilliant', 'great', 'forced']; // the played move was the right one: no arrow
   const playerName = (c) => (G.players && G.players[c] && G.players[c].name) || (c === meColor ? T('rvYou') : T('rvOpp'));
-  const improvable = (m) => m && m.bestUci && !PLAYED_BEST.includes(m.cls); // un meilleur coup existait : flèche, réessayer, expliquer
+  const improvable = (m) => m && m.bestUci && !PLAYED_BEST.includes(m.cls); // a better move existed: arrow, retry, explain
 
   /* ------------------------------------------------------------ utilitaires */
   function replay(sans) {
@@ -44,7 +44,7 @@
     return out;
   }
   const sanOf = (fen, uci) => { try { return new Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch (e) { return uci; } };
-  /* suite de coups (UCI ou SAN) jouée depuis fen : [{ san, no, color, fen, from, to }] */
+  /* line of moves (UCI or SAN) played from fen: [{ san, no, color, fen, from, to }] */
   function lineFrom(fen, moves, max) {
     const c = new Chess(fen), out = [];
     for (const mv of (moves || []).slice(0, max || 8)) {
@@ -76,7 +76,7 @@
   const xFen = () => (explore.idx ? explore.line[explore.idx - 1].fen : baseFen(explore.base));
   const shownFen = () => (mode === 'retry' ? retry.game.fen() : mode === 'preview' ? preview.fen : mode === 'explore' ? xFen() : mode === 'vs' ? vs.game.fen() : baseFen(cur));
 
-  /* ------------------------------------------------------------ rendu */
+  /* ------------------------------------------------------------ rendering */
   function arrowSvg(uci, color) {
     const c = (s) => [(flip ? 7 - FILES.indexOf(s[0]) : FILES.indexOf(s[0])) + .5, (flip ? +s[1] - 1 : 8 - +s[1]) + .5];
     const [x1, y1] = c(uci.slice(0, 2)), [x2, y2] = c(uci.slice(2, 4)), dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, hd = .42, bx = x2 - ux * hd, by = y2 - uy * hd;
@@ -92,11 +92,11 @@
     } else if (mode === 'preview') {
       last = preview.last; col = '#5c8bb0';
     } else if (mode === 'vs') {
-      last = vs.last; col = '#d9a441'; // contre le moteur : ni classe, ni flèche, ni évaluation
+      last = vs.last; col = '#d9a441'; // against the engine: no class, no arrow, no evaluation
     } else if (mode === 'explore') {
       const x = explore.idx ? explore.line[explore.idx - 1] : null;
       if (x) { last = x; col = x.cls ? R.COLORS[x.cls] : '#5c8bb0'; badge = x.cls || null; }
-      const nx = bestNow(fen); if (showArrow && nx) { arrowUci = nx; arrowCol = '#4a8fe0'; } // le meilleur coup à jouer maintenant, en bleu
+      const nx = bestNow(fen); if (showArrow && nx) { arrowUci = nx; arrowCol = '#4a8fe0'; } // the best move to play now, in blue
     } else if (cur) {
       last = MV()[cur - 1];
       if (RES && !blind) { col = R.COLORS[last.cls]; badge = last.cls; if (showArrow && improvable(last)) arrowUci = last.bestUci; }
@@ -113,7 +113,7 @@
       const isTo = last && last.to === sq, isFrom = last && last.from === sq, cls = ['sq', dark ? 'dk' : 'lt'];
       if (selSq === sq) cls.push('sel'); if (targets.includes(sq)) cls.push(p ? 'cap' : 'tgt');
       if (mode === 'retry') { if (retry.hint === sq) cls.push('hint'); if (retry.bad === sq) cls.push('bad'); }
-      // mauvais coup (réessayer) : la pièce part sur la case visée, marquée d'une croix rouge, puis revient
+      // bad move (retry): the piece goes to the target square, marked with a red cross, then comes back
       const ghost = wrong && wrong.to === sq ? `<i class="pc wpc" style="background-image:url('${wrong.url}');--dx:${(FILES.indexOf(wrong.from[0]) - FILES.indexOf(wrong.to[0])) * (flip ? -1 : 1)};--dy:${(+wrong.to[1] - +wrong.from[1]) * (flip ? -1 : 1)}"></i><span class="xbad">✕</span>` : '';
       h += `<div class="${cls.join(' ')}" data-s="${sq}">${isTo || isFrom ? `<i class="tint" style="--c:${col}"></i>` : ''}`
         + (p ? `<i class="pc${wrong && wrong.from === sq ? ' gone' : ''}" style="background-image:url('${pieceUrl(p)}')"></i>` : '') + ghost
@@ -121,7 +121,7 @@
         + (isTo && badge ? (badge === 'loading' ? '<span class="bdg ld"><i class="spinb"></i></span>' : `<span class="bdg">${R.icon(badge, '100%')}</span>`) : '') + '</div>';
     }
     $('board').innerHTML = h + (arrowUci ? arrowSvg(arrowUci, arrowCol) : '') + drawSvg() + '</div>';
-    // barre d'évaluation
+    // evaluation bar
     const e = mode === 'vs' || blind ? null : mode === 'explore' ? xEval() : RES ? RES.evals[cur] : null, ep = e ? R.ep(e, 'w') : .5, bar = $('evalbar');
     bar.classList.toggle('off', mode === 'vs' || !!blind);
     $('evalFill').style.height = (ep * 100).toFixed(1) + '%';
@@ -129,14 +129,14 @@
     const whiteEnd = ep >= .5;
     bar.classList.toggle('blk', !whiteEnd);
     const sp = $('evalTxt'); sp.textContent = e ? fmtEval(e) : '';
-    const atBottom = flip ? !whiteEnd : whiteEnd; // le chiffre se place du côté du camp qui est mieux
+    const atBottom = flip ? !whiteEnd : whiteEnd; // the figure sits on the side of the better side
     sp.style.bottom = atBottom ? '3px' : 'auto'; sp.style.top = atBottom ? 'auto' : '3px';
     renderBars(); renderComment(); renderExplain(); markMoveList(); if (RES && !blind) renderGraph();
     deepenShown();
   }
   const PIECES_START = { q: 1, r: 2, b: 2, n: 2, p: 8 }, PIECE_VALUE = { q: 9, r: 5, b: 3, n: 3, p: 1 };
   const balanceOf = (fen, color) => { let s = 0; for (const ch of fen.split(' ')[0]) if (/[a-z]/i.test(ch)) s += ((ch === ch.toUpperCase()) === (color === 'w') ? 1 : -1) * (PIECE_VALUE[ch.toLowerCase()] || 0); return s; };
-  /* pièces prises par chaque camp + avantage matériel, d'après la position affichée */
+  /* pieces captured by each side + material advantage, from the displayed position */
   function material(fen) {
     const left = { w: {}, b: {} }, out = { w: '', b: '' }; let diff = 0;
     for (const ch of fen.split(' ')[0]) if (/[a-z]/i.test(ch)) { const side = left[ch === ch.toUpperCase() ? 'w' : 'b'], t = ch.toLowerCase(); side[t] = (side[t] || 0) + 1; }
@@ -154,8 +154,8 @@
     const bottom = flip ? 'b' : 'w', top = bottom === 'w' ? 'b' : 'w';
     $('pbarTop').innerHTML = who(top) + acc(top); $('pbarBot').innerHTML = who(bottom) + acc(bottom);
   }
-  /* la flèche verte vient du calcul de la revue ; pour les coups que la revue ne vérifie pas (bon, très bien…) ou pas encore, une vérification
-     4 coups plus profond quand tu restes sur le coup : si le moteur trouve mieux, la flèche et la classe changent */
+  /* the green arrow comes from the review's computation; for moves the review does not check (good, excellent…) or not yet, a check
+     4 plies deeper when you stay on the move: if the engine finds better, the arrow and the class change */
   const DEEP = new Set(); let deepT = 0;
   function deepenShown() {
     clearTimeout(deepT);
@@ -203,7 +203,7 @@
   }
   function markMoveList() {
     document.querySelectorAll('#movelist .mv').forEach((b) => b.classList.toggle('on', +b.dataset.p === cur));
-    // on fait défiler le panneau, jamais la page : scrollIntoView déplacerait aussi la fenêtre, loin du plateau
+    // scroll the panel, never the page: scrollIntoView would also move the window, far from the board
     const on = document.querySelector('#movelist .mv.on'); if (!on || !on.offsetParent) return;
     const box = $('panes'), r = on.getBoundingClientRect(), br = box.getBoundingClientRect();
     if (r.top < br.top + 6) box.scrollTop -= br.top + 6 - r.top; else if (r.bottom > br.bottom - 6) box.scrollTop += r.bottom - br.bottom + 6;
@@ -219,11 +219,11 @@
       h += `<div class="rw" title="${esc(T('cd_' + k))}"><div class="lb2">${esc(T('cl_' + k))}</div>${num(a)}<div class="ic">${R.icon(k, 20)}</div>${num(b)}</div>`;
     });
     $('summary').innerHTML = h + '</div>';
-    // le chiffre ne s'anime qu'à la première apparition, pas à chaque mise à jour du moteur local
+    // the figure only animates on its first appearance, not at every local engine update
     document.querySelectorAll('#summary .accv').forEach((v) => { const to = v.dataset.acc === '' ? null : +v.dataset.acc; if (accShown) v.textContent = to == null ? '–' : to.toFixed(1); else countUp(v, to); });
     accShown = true;
   }
-  /* barre d'action (au-dessus des onglets) : rejouer / reprendre mes erreurs, problèmes Lichess, sortie de la théorie */
+  /* action bar (above the tabs): replay / resume my mistakes, Lichess puzzles, leaving the theory */
   function renderActs() {
     const bar = $('actbar'); if (!RES || isDemo) { bar.hidden = true; return; }
     const n = myMistakes().length, pb = $('btn-practice'), pr = practiceState();
@@ -231,7 +231,7 @@
     const pz = $('btn-puzzles'); pz.hidden = !myErrors().length; pz.textContent = T('rvPuzBtn');
     const th = theoryExit(), tb = $('btn-theory'); tb.hidden = !th;
     if (th) tb.textContent = T(th.mine ? 'rvThBtnMine' : 'rvThBtnOpp', { m: (Math.floor(th.ply / 2) + 1) + (th.m.color === 'w' ? '.' : '…') + th.m.san });
-    const vb = $('btn-vs'); vb.hidden = false; vb.textContent = T('rvVsBtn'); // jouer la position affichée contre le moteur
+    const vb = $('btn-vs'); vb.hidden = false; vb.textContent = T('rvVsBtn'); // play the displayed position against the engine
     bar.hidden = pb.hidden && pz.hidden && tb.hidden && vb.hidden;
   }
   function renderGraph() {
@@ -247,8 +247,8 @@
     document.querySelector('.momtitle').hidden = !list.length;
     $('moments').innerHTML = list.map((m) => `<button class="chip" data-p="${m.ply + 1}">${R.icon(m.cls, 18)}<span>${Math.floor(m.ply / 2) + 1}${m.color === 'w' ? '.' : '…'} ${esc(m.san)}</span></button>`).join('');
   }
-  /* « Le récit de ta partie » (story.js), en tête du bilan : ouverture, théorie, avantage, tournant, fin, pendule, précision.
-     Replié par défaut (une ligne) ; ouvert ou fermé, ton choix est gardé (localStorage cxStoryOpen) */
+  /* "The story of your game" (story.js), at the top of the summary: opening, theory, advantage, turning point, end, clock, accuracy.
+     Folded by default (one line); open or closed, your choice is kept (localStorage cxStoryOpen) */
   const storyOpen = () => { try { return localStorage.getItem('cxStoryOpen') === '1'; } catch (e) { return false; } };
   function renderStory() {
     const box = $('story'); if (!box) return;
@@ -259,14 +259,14 @@
       lines = globalThis.CXStory.build({ me: meColor, moves: RES.moves, ep: (e) => R.ep(e, meColor), fmt: fmtEval, opening: G.opening || '', theory: theoryExit(),
         winner: INFO.w === 'white' || INFO.w === 'black' ? INFO.w : G.winner || null, status: INFO.w === 'draw' ? 'draw' : G.status || '', flag: INFO.flag || G.flag || null,
         clk, tc: CX.Lib.tcParse(G.tcs || INFO.tcs), acc: RES.accuracy }, T);
-    } catch (e) { lines = []; } // le récit ne doit jamais empêcher la revue de s'afficher
+    } catch (e) { lines = []; } // the story must never prevent the review from showing
     box.hidden = !lines.length;
     box.innerHTML = lines.length ? `<details class="stdet"${storyOpen() ? ' open' : ''}><summary class="sttl">${esc(T('stTitle'))}</summary><p>${lines.map(esc).join(' ')}</p></details>` : '';
     const d = box.querySelector('details');
     if (d) d.addEventListener('toggle', () => { try { localStorage.setItem('cxStoryOpen', d.open ? '1' : '0'); } catch (e) { /* simple confort */ } });
   }
   function renderAll() {
-    // 1re fois que les résultats sont prêts : proposer l'analyse à l'aveugle, sinon la partie compte comme vue (on ne la reproposera pas)
+    // first time the results are ready: offer the blind analysis, otherwise the game counts as seen (it will not be offered again)
     if (RES && !blindAsked && !mode) {
       blindAsked = true;
       if (blindWanted()) { blind = { labels: {}, pending: true }; $('blindNever').checked = false; $('blindAsk').hidden = false; }
@@ -275,9 +275,9 @@
     if (blind) return renderBlind();
     renderSummary(); renderBlindRes(); renderStory(); renderActs(); renderMoments(); renderMoveList(); renderBoard(); $('tabs').hidden = false; setTab(tab);
   }
-  /* ------------------------------------------------------------ analyse à l'aveugle (blind.js) : tu notes tes coups sans rien voir du
-     moteur, puis tu révèles. Proposée à la 1re ouverture d'une partie : réglage review.blindAsk = oui / non / d'office (null) à partir de
-     CX.Level.BLIND_MIN (1000, échelle chess.com rapide). cxBlind = { clé: { st: 'seen' | 'done', at, note, hit, n, fa, labels } } */
+  /* ------------------------------------------------------------ blind analysis (blind.js): you label your moves without seeing anything
+     from the engine, then you reveal. Offered the first time a game opens: setting review.blindAsk = yes / no / by default (null) from
+     CX.Level.BLIND_MIN (1000, chess.com rapid scale). cxBlind = { key: { st: 'seen' | 'done', at, note, hit, n, fa, labels } } */
   const BL = globalThis.CXBlind;
   const mvLabel = (m) => `${Math.floor(m.ply / 2) + 1}${m.color === 'w' ? '.' : '…'}${m.san}`;
   function myLevel() {
@@ -285,9 +285,9 @@
     return (r ? Lv.toCc(r, G && G.cc ? 'chesscom' : gameId ? 'lichess' : 'chesscom', INFO.tc || (G && G.tc)) : null) || libLevel;
   }
   function blindWanted() {
-    if (isDemo || !saveKey || !RES || !BL || !hasChrome || BLIND_ST[saveKey]) return false; // déjà vue, ou déjà annotée
-    // rouverte depuis l'historique : seulement une partie analysée en arrière-plan et jamais ouverte (analyse de parties, analyse automatique) ;
-    // une revue déjà affichée (src 'review', ou d'avant la v2.26 sans marque « vue ») ne repose pas la question
+    if (isDemo || !saveKey || !RES || !BL || !hasChrome || BLIND_ST[saveKey]) return false; // already seen, or already labelled
+    // reopened from the history: only a game analysed in the background and never opened (game analysis, automatic analysis);
+    // a review already shown (src 'review', or from before v2.26 without a "seen" mark) does not ask again
     if (openedSrc && !['bulk', 'auto'].includes(openedSrc)) return false;
     if (!RES.moves.some((m) => BL.counts(m, meColor))) return false;
     const v = reviewCfg().blindAsk;
@@ -297,7 +297,7 @@
     BLIND_ST[saveKey] = rec; if (!hasChrome) return;
     chrome.storage.local.get('cxBlind', (x) => {
       const o = (x && x.cxBlind) || {}; o[saveKey] = rec;
-      const ks = Object.keys(o); if (ks.length > 600) ks.sort((a, b) => (o[a].at || 0) - (o[b].at || 0)).slice(0, ks.length - 600).forEach((k) => { delete o[k]; }); // les 600 dernières
+      const ks = Object.keys(o); if (ks.length > 600) ks.sort((a, b) => (o[a].at || 0) - (o[b].at || 0)).slice(0, ks.length - 600).forEach((k) => { delete o[k]; }); // the last 600
       chrome.storage.local.set({ cxBlind: o });
     });
   }
@@ -321,7 +321,7 @@
       + `<div class="c-acts"><button class="sbtn primary" data-bl="reveal">${esc(T('blReveal'))}</button><button class="sbtn" data-bl="skip">${esc(T('blGiveUp'))}</button></div></div>`;
   }
   function blindLeave() { blind = null; document.body.classList.remove('blind'); accShown = false; tab = 'summary'; renderAll(); $('panes').scrollTop = 0; }
-  async function blindNever() { // « Ne plus me le proposer » : le réglage du Studio, tout de suite
+  async function blindNever() { // "Don't ask again": the Studio setting, right away
     if (!$('blindNever').checked || !hasChrome) return;
     const r = await new Promise((x) => chrome.storage.local.get('chessSettings', x)), s2 = CX.migrate(r.chessSettings);
     s2.features.autoLichessAnalysis.review.blindAsk = false; S.features.autoLichessAnalysis.review.blindAsk = false;
@@ -336,14 +336,14 @@
       if (l === 'ok') delete blind.labels[m.ply]; else blind.labels[m.ply] = l;
       renderMoveList(); renderComment(); markMoveList(); return;
     }
-    if (a === 'reveal') { // la note : tes étiquettes contre le classement du moteur
+    if (a === 'reveal') { // the score: your labels against the engine's classification
       const r = BL.score(RES.moves, blind.labels, meColor);
       blindMark({ st: 'done', at: Date.now(), note: r.note, hit: r.hit, n: r.n, fa: r.fa, labels: Object.assign({}, blind.labels) });
-      blindJust = true; blindLeave(); // juste révélé : le résultat s'ouvre une fois
+      blindJust = true; blindLeave(); // just revealed: the result opens once
     }
   }
-  /* le résultat, en tête du bilan (recalculé avec le classement du moment : la revue peut encore s'affiner). Repliable comme le récit :
-     replié, la note reste sur sa ligne ; ouvert ou fermé, ton choix est gardé (localStorage cxBlindOpen), sauf juste après « Révéler » (ouvert) */
+  /* the result, at the top of the summary (recomputed with the current classification: the review may still refine). Foldable like the story:
+     folded, the score stays on its line; open or closed, your choice is kept (localStorage cxBlindOpen), except right after "Reveal" (open) */
   let blindJust = false;
   const blindOpen = () => { try { return localStorage.getItem('cxBlindOpen') === '1'; } catch (e) { return false; } };
   function renderBlindRes() {
@@ -365,7 +365,7 @@
     $('summaryPane').hidden = t !== 'summary' || !RES; $('movelist').hidden = t !== 'moves';
     if (t === 'moves') markMoveList(); else $('panes').scrollTop = 0;
   }
-  /* step = navigation coup par coup : on affiche la liste pour voir où on en est */
+  /* step = move-by-move navigation: show the list to see where we are */
   function go(p, step, fromAuto) {
     if (!G) return;
     if (!fromAuto) stopAuto();
@@ -378,7 +378,7 @@
   }
 
   /* ------------------------------------------------------------ lecture automatique */
-  /* arrêts : par défaut sur « Excellent » et mieux (excellent, brillant, super brillant) et sur « Erreur » et pire (erreur, manqué, gaffe) */
+  /* stops: by default on "Great" and better (great, brilliant, super brilliant) and on "Mistake" and worse (mistake, miss, blunder) */
   const STOP_DEF = ['superBrilliant', 'brilliant', 'great', 'mistake', 'miss', 'blunder'];
   let STOPS = (() => { try { const v = JSON.parse(localStorage.getItem('cxAutoStop')); return Array.isArray(v) ? v : STOP_DEF.slice(); } catch (e) { return STOP_DEF.slice(); } })();
   function stopAuto() { if (!autoT) return; clearInterval(autoT); autoT = 0; paintPlay(); }
@@ -389,7 +389,7 @@
     autoT = setInterval(() => {
       if (cur >= G.rp.length) return stopAuto();
       go(cur + 1, true, true);
-      const m = RES && RES.moves[cur - 1]; if (m && STOPS.includes(m.cls)) stopAuto(); // pause sur ce coup : ⏵ pour continuer
+      const m = RES && RES.moves[cur - 1]; if (m && STOPS.includes(m.cls)) stopAuto(); // pause on this move: ⏵ to continue
     }, 1100);
     paintPlay();
   }
@@ -400,9 +400,9 @@
   function keepStops() { try { localStorage.setItem('cxAutoStop', JSON.stringify(STOPS)); } catch (e) { /* simple confort */ } }
   function paintPlay() { const b = $('c-play'); b.classList.toggle('on', !!autoT); b.textContent = autoT ? '⏸' : '⏵'; }
 
-  /* ------------------------------------------------------------ moteur local (Stockfish WASM) : shared/engine.js, le même que l'analyse de parties */
+  /* ------------------------------------------------------------ local engine (Stockfish WASM): shared/engine.js, the same as the game analysis */
   const Engine = CX.Engine, linesFor = CX.linesFor;
-  /* moteur à la demande (réessayer, expliquer, explorer) : une file d'attente, un seul calcul à la fois */
+  /* engine on demand (retry, explain, explore): a queue, one computation at a time */
   let TE = null, teQueue = Promise.resolve();
   function withEngine(fn) {
     const run = teQueue.then(async () => { if (!TE) { const e = Engine(); await e.init(); TE = e; } return fn(TE); });
@@ -411,13 +411,13 @@
   }
   const reviewDepth = () => CX.localDepth(reviewCfg());
 
-  /* ------------------------------------------------------------ analyse des positions : UNE source pour la revue, « réessayer » et l'exploration
-     Pour une position, les 2 meilleurs coups et le coup à juger sont évalués DANS LA MÊME RECHERCHE, à la même profondeur
-     (searchmoves pour un coup hors des 2 lignes). La perte d'un coup = meilleur coup − ce coup, lus ensemble : rien ne compare
-     deux calculs différents ou deux profondeurs différentes, donc un même coup reçoit le même verdict partout. */
+  /* ------------------------------------------------------------ position analysis: ONE source for the review, "retry" and exploration
+     For a position, the 2 best moves and the move to judge are evaluated IN THE SAME SEARCH, at the same depth
+     (searchmoves for a move outside the 2 lines). A move's loss = best move − this move, read together: nothing compares
+     two different computations or two different depths, so the same move gets the same verdict everywhere. */
   const PA = new Map(); // fen -> { depth, lines: [{ uci, ep, cp, mate, pv }], moves: { uci: { ep, cp, mate } } }
   const turnOf = (fen) => fen.split(' ')[1];
-  function rememberEng(fen, e) { // données déjà calculées (revue enregistrée) -> PA
+  function rememberEng(fen, e) { // data already computed (saved review) -> PA
     if (!e || !e.lines || !e.lines.length) return;
     const have = PA.get(fen), depth = e.depth || 0; if (have && have.depth > depth) return;
     const moves = {}; if (e.played && e.played.uci) moves[e.played.uci] = { ep: e.played.ep, cp: e.played.cp, mate: e.played.mate };
@@ -428,7 +428,7 @@
     const run = async (en) => { const v = { depth, lines: linesFor(await en.analyse(fen, depth, 2), turnOf(fen)), moves: {} }; if (v.lines.length) PA.set(fen, v); return v; };
     return eng ? run(eng) : withEngine(run);
   }
-  /* valeur d'un coup dans la position fen, à la profondeur de cette position : { best, ep, cp, mate } (ep du camp qui joue) */
+  /* value of a move in position fen, at that position's depth: { best, ep, cp, mate } (ep of the side to move) */
   async function moveValue(fen, uci, depth, eng) {
     const pa = await posLines(fen, depth, eng), best = pa.lines[0] || null, known = pa.lines.find((x) => x.uci === uci) || pa.moves[uci];
     if (known) return { best, ep: known.ep, cp: known.cp, mate: known.mate };
@@ -436,20 +436,20 @@
     const v = eng ? await run(eng) : await withEngine(run);
     return v ? { best, ep: v.ep, cp: v.cp, mate: v.mate } : { best, ep: best ? best.ep : 0.5, cp: null, mate: null };
   }
-  /* ce que la classification lit pour le coup joué depuis fen : les lignes, le coup joué, la profondeur */
+  /* what the classification reads for the move played from fen: the lines, the played move, the depth */
   function engOf(fen, uci) {
     const pa = PA.get(fen); if (!pa || !pa.lines.length) return null;
     const l = pa.lines.find((x) => x.uci === uci) || pa.moves[uci];
     return { lines: pa.lines, played: l ? { uci, ep: l.ep, cp: l.cp == null ? null : l.cp, mate: l.mate == null ? null : l.mate } : null, depth: pa.depth };
   }
   const evalOfLine = CX.evalOfLine;
-  /* une position de la partie (i = demi-coup) : 2 lignes + le coup joué ; l'évaluation affichée vient du même calcul que le verdict */
+  /* a game position (i = ply): 2 lines + the played move; the displayed evaluation comes from the same computation as the verdict */
   async function analysePly(i, depth, eng) {
     const fen = baseFen(i), uci = G.rp[i] && G.rp[i].uci, pa = await posLines(fen, depth, eng);
     if (uci) { await moveValue(fen, uci, depth, eng); input.eng[i] = engOf(fen, uci); }
     if (pa.lines[0]) input.evals[i] = evalOfLine(pa.lines[0]);
   }
-  /* plusieurs positions avec plusieurs moteurs (la moitié des cœurs, 6 au plus) ; onProg(fait, total) */
+  /* several positions with several engines (half of the cores, 6 at most); onProg(done, total) */
   async function pooled(list, depth, onProg) {
     const k = Math.max(1, Math.min(CX.workerCount(), list.length)), pool = [], my = gen;
     let next = 0, done = 0;
@@ -459,8 +459,8 @@
     } finally { pool.forEach((p) => p.close()); }
   }
 
-  /* chaque coup au même calcul que l'exploration, à la profondeur de la revue (ce qui manque ou a été calculé moins profond :
-     analyse de Lichess, ancienne revue, analyse groupée rapide), puis une vérification plus profonde des coups qui comptent */
+  /* every move with the same computation as exploration, at the review's depth (what is missing or was computed less deeply:
+     Lichess analysis, old review, fast batch analysis), then a deeper check of the moves that matter */
   async function refine() {
     const status = (t) => { $('engStatus').textContent = t || ''; };
     if (isDemo) return;
@@ -470,12 +470,12 @@
       const todo = R.engineCandidates(RES, input).filter((i) => { const e = input.eng[i]; return !(e && e.played && (e.depth || 0) >= D); });
       if (todo.length) {
         status(T('rvEngProg', { a: 0, b: todo.length, d: D }));
-        await pooled(todo, D, (a, b) => { if (my !== gen) return; status(T('rvEngProg', { a, b, d: D })); if (a % 16 === 0) refresh(); if (a % 16 === 0) saveReview(); }); // gardé au fil de l'eau
+        await pooled(todo, D, (a, b) => { if (my !== gen) return; status(T('rvEngProg', { a, b, d: D })); if (a % 16 === 0) refresh(); if (a % 16 === 0) saveReview(); }); // kept as we go
         if (my !== gen) return;
         input.depth = Math.max(input.depth || 0, D);
         refresh();
       }
-      // vérification : erreurs, gaffes, coups manqués, imprécisions, brillants et excellents, 4 coups plus profond
+      // check: mistakes, blunders, missed moves, inaccuracies, brilliant and great moves, 4 plies deeper
       const key = RES.moves.filter((m) => KEY_CLS.includes(m.cls) && !((input.eng[m.ply] && input.eng[m.ply].depth) >= DV)).map((m) => m.ply);
       if (key.length) {
         await pooled(key, DV, (a, b) => { if (my === gen) status(T('rvVerifProg', { a, b, d: DV })); });
@@ -488,41 +488,41 @@
     } catch (e) { status(T('rvEngFail')); }
   }
   const KEY_CLS = ['inaccuracy', 'mistake', 'miss', 'blunder', 'brilliant', 'superBrilliant', 'great'];
-  /* la revue a changé (moteur plus profond) : on la recalcule, sauf pendant « Rejouer mes erreurs » (en sortant, alors : go et quitter) */
+  /* the review changed (deeper engine): recompute it, except during "Replay my mistakes" (then on leaving: go and quit) */
   let resDirty = false;
   function refresh() { if (mode === 'retry') { resDirty = true; return; } resDirty = false; recompute(); }
   function recompute() { resDirty = false; const o = reviewCfg(); RES = R.classify(input, { superBrilliant: o.superBrilliant || isDemo, mateMax: 12 }); THEORY_AT = null; if (!practice) loadPractice(); renderAll(); }
 
-  /* ------------------------------------------------------------ réessayer le coup */
-  /* la série « Rejouer mes erreurs » en cours : { list (demi-coups), k (la position où tu en es) } ; gardée pour cette revue (onglet) */
+  /* ------------------------------------------------------------ retry the move */
+  /* the "Replay my mistakes" series in progress: { list (plies), k (the position you are at) }; kept for this review (tab) */
   let practice = null;
   const pKey = () => 'cxPractice:' + (saveKey || gameId || 'demo');
   function savePractice() { try { if (practice) sessionStorage.setItem(pKey(), JSON.stringify(practice)); else sessionStorage.removeItem(pKey()); } catch (e) { /* simple confort */ } renderActs(); }
   function loadPractice() { try { const v = JSON.parse(sessionStorage.getItem(pKey()) || 'null'); practice = v && Array.isArray(v.list) && v.list.length && v.k >= 0 ? v : null; } catch (e) { practice = null; } }
-  /* la liste peut changer quand le moteur met la revue à niveau : on garde les erreurs qui en sont encore */
+  /* the list may change when the engine upgrades the review: keep the mistakes that still are mistakes */
   function practiceState() {
     if (!practice) return null;
     const errs = myMistakes(), before = practice.list[practice.k];
     practice.list = practice.list.filter((p) => errs.includes(p));
     const k = practice.list.indexOf(before); if (k >= 0) practice.k = k;
-    if (!practice.list.length || practice.k >= practice.list.length) { practice = null; try { sessionStorage.removeItem(pKey()); } catch (e) { /* rien */ } }
+    if (!practice.list.length || practice.k >= practice.list.length) { practice = null; try { sessionStorage.removeItem(pKey()); } catch (e) { /* nothing */ } }
     return practice;
   }
-  /* on quitte « réessayer » (bouton, Échap, navigation) : la série reprendra à la position suivante si celle-ci est faite */
+  /* leaving "retry" (button, Esc, navigation): the series will resume at the next position if this one is done */
   function leaveRetry() {
     if (!retry || !retry.list || !practice) return;
     practice.k = retry.done ? retry.k + 1 : retry.k;
     if (practice.k >= practice.list.length) practice = null;
     savePractice();
   }
-  let TR = null, trP = null; // moteur réservé à « réessayer » : il répond tout de suite, sans attendre l'exploration ou l'explication
+  let TR = null, trP = null; // engine reserved for "retry": it answers right away, without waiting for exploration or explanation
   const retryEngine = () => trP || (trP = (async () => { const e = Engine(); await e.init(); TR = e; return e; })().catch((err) => { trP = null; throw err; }));
-  /* pendant que tu réfléchis : les 5 meilleurs coups de la position, à la même profondeur (un coup parmi eux est jugé instantanément) */
+  /* while you think: the 5 best moves of the position, at the same depth (a move among them is judged instantly) */
   function prefetch(fen) {
     const pa = PA.get(fen); if (!pa || pa.pre) return; pa.pre = true;
     withEngine(async (en) => { const ls = linesFor(await en.analyse(fen, pa.depth, 5), turnOf(fen)); ls.forEach((l) => { if (!pa.lines.some((x) => x.uci === l.uci) && !pa.moves[l.uci]) pa.moves[l.uci] = { ep: l.ep, cp: l.cp, mate: l.mate }; }); }).catch(() => {});
   }
-  /* le meilleur coup de la position à retrouver : le calcul le plus profond fait jusqu'ici (la vérification a pu en trouver un meilleur) */
+  /* the best move of the position to find: the deepest computation done so far (the check may have found a better one) */
   const retryBest = () => { const m = retry.m, pa = PA.get(m.fenBefore), top = pa && pa.lines[0]; return top && top.uci !== m.uci && (pa.depth || 0) >= (m.depth || 0) ? top.uci : m.bestUci; };
   function startRetry(i, list) {
     const m = RES && RES.moves[i]; if (!improvable(m)) return;
@@ -550,7 +550,7 @@
     const bu = retryBest(), promo = mv.promotion ? (bu.slice(0, 4) === from + to && bu[4] ? bu[4] : 'q') : '';
     const uci = from + to + promo, san = sanOf(m.fenBefore, uci);
     const win = (cls, msg) => { retry.game.move({ from, to, promotion: promo || undefined }); retry.last = { from, to }; retry.sel = retry.hint = null; retry.done = true; retry.solvedCls = cls; retry.msg = msg; retry.msgCls = 'ok'; };
-    // raté : la pièce va sur la case visée, croix rouge, l'échiquier tremble, puis elle revient (bien visible, même en jouant vite)
+    // missed: the piece goes to the target square, red cross, the board shakes, then it comes back (clearly visible, even when playing fast)
     const lose = (msg) => {
       const pc = retry.game.get(from), r = retry;
       retry.bad = to; retry.wrong = { from, to, url: pc ? pieceUrl(pc) : '' }; retry.sel = null; retry.msg = msg; retry.msgCls = 'ko';
@@ -559,12 +559,12 @@
     if (uci.slice(0, 4) === bu.slice(0, 4)) win('best', T('rvTryBest', { m: san }));
     else if (uci.slice(0, 4) === m.uci.slice(0, 4)) lose(T('rvTrySame'));
     else {
-      // un autre coup peut être aussi bon : même calcul que la revue et l'exploration (même position, même profondeur, même recherche)
+      // another move may be just as good: same computation as the review and exploration (same position, same depth, same search)
       const r = retry, quick = PA.get(m.fenBefore), hit = quick && (quick.lines.find((l) => l.uci === uci) || quick.moves[uci]);
-      // le moteur doit calculer : le coup est joué tout de suite sur l'échiquier, avec un logo gris de chargement
+      // the engine must compute: the move is played on the board right away, with a grey loading logo
       if (!hit) { retry.busy = true; retry.sel = null; retry.msg = T('rvTryCheck'); retry.msgCls = ''; retry.game.move({ from, to, promotion: promo || undefined }); retry.last = { from, to }; retry.checking = true; renderBoard(); }
       let v = null; try { v = hit ? await moveValue(m.fenBefore, uci, depthAt(m.fenBefore)) : await moveValue(m.fenBefore, uci, depthAt(m.fenBefore), await retryEngine()); } catch (e) { v = null; }
-      if (retry !== r) return; // on a quitté entre-temps
+      if (retry !== r) return; // we left in the meantime
       retry.busy = false;
       if (retry.checking) { retry.game.undo(); retry.checking = false; retry.last = null; }
       const loss = v && v.best ? Math.max(0, v.best.ep - v.ep) : 1;
@@ -584,13 +584,13 @@
     else if (act === 'quit') { leaveRetry(); mode = null; cur = retry.i + 1; retry = null; if (resDirty) return recompute(); }
     renderBoard();
   }
-  /* ------------------------------------------------------------ jouer sur l'échiquier : clic-clic ou glisser-déposer
-     « réessayer » : le coup est jugé ; sinon : exploration libre à partir de la position affichée (comme sur Lichess ou chess.com) */
+  /* ------------------------------------------------------------ playing on the board: click-click or drag and drop
+     "retry": the move is judged; otherwise: free exploration from the displayed position (like on Lichess or chess.com) */
   const moveGame = () => (mode === 'retry' ? (retry.done || retry.busy ? null : retry.game) : mode === 'vs' ? (vs.think || vs.over || vs.game.turn() !== vs.color ? null : vs.game) : G && mode !== 'preview' ? new Chess(shownFen()) : null);
-  /* série reprise après rechargement de la revue : startRetry crée une nouvelle série, on garde donc la position où tu en étais */
+  /* series resumed after reloading the review: startRetry creates a new series, so keep the position you were at */
   function playOn(from, to) { if (mode === 'retry') attempt(from, to); else if (mode === 'vs') vsMove(from, to); else { xsel = null; exploreMove(from, to); } }
   function squareClick(sq) {
-    if (blind) return; // à l'aveugle : pas d'exploration (le moteur répondrait)
+    if (blind) return; // blind: no exploration (the engine would answer)
     const g = moveGame(); if (!g) return;
     const sel = mode === 'retry' ? retry.sel : xsel, p = g.get(sq);
     if (sel && sel !== sq && g.moves({ square: sel, verbose: true }).some((m) => m.to === sq)) { playOn(sel, sq); return; }
@@ -603,7 +603,7 @@
   function dragMove(e) {
     if (!drag || e.pointerId !== drag.id) return;
     if (!drag.ghost) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return; // en dessous : simple clic
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return; // below: single click
       const src = document.querySelector(`#board .sq[data-s="${drag.from}"] .pc`); if (!src) return;
       const size = src.getBoundingClientRect().width, g = document.createElement('div');
       g.className = 'dragpiece'; g.style.width = g.style.height = size + 'px'; g.style.backgroundImage = src.style.backgroundImage;
@@ -616,7 +616,7 @@
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag; drag = null;
     window.removeEventListener('pointermove', dragMove); window.removeEventListener('pointerup', dragUp); window.removeEventListener('pointercancel', dragUp);
-    if (!d.ghost) return; // simple clic : géré par le clic
+    if (!d.ghost) return; // plain click: handled by the click
     d.ghost.remove(); d.dragged = true; suppressClick = Date.now();
     const to = e.type === 'pointerup' ? sqAt(e.clientX, e.clientY) : null;
     if (to && to !== d.from && d.game.moves({ square: d.from, verbose: true }).some((m) => m.to === to)) playOn(d.from, to);
@@ -624,10 +624,10 @@
   }
   let suppressClick = 0;
 
-  /* ------------------------------------------------------------ exploration libre (variantes) : même calcul que la revue (voir PA) */
-  const bestNow = (fen) => { const pa = PA.get(fen); return pa && pa.lines[0] ? pa.lines[0].uci : null; }; // flèche bleue
+  /* ------------------------------------------------------------ free exploration (variations): same computation as the review (see PA) */
+  const bestNow = (fen) => { const pa = PA.get(fen); return pa && pa.lines[0] ? pa.lines[0].uci : null; }; // blue arrow
   const xEval = () => { const x = explore.idx ? explore.line[explore.idx - 1] : null, pa = PA.get(xFen()); return x ? x.ev : pa && pa.lines[0] ? evalOfLine(pa.lines[0]) : (RES ? RES.evals[explore.base] : null); };
-  /* profondeur d'une position : celle de la revue, ou plus si la revue l'a vérifiée plus profond (même verdict que la revue) */
+  /* depth of a position: the review's, or more if the review checked it deeper (same verdict as the review) */
   const depthAt = (fen) => Math.max(reviewDepth(), (PA.get(fen) || {}).depth || 0);
   function showBestNow(fen) {
     if (new Chess(fen).isGameOver()) return;
@@ -639,7 +639,7 @@
   function exploreMove(from, to) {
     const fen = shownFen(), c = new Chess(fen), mv = c.moves({ square: from, verbose: true }).find((m) => m.to === to); if (!mv) return;
     const uci = from + to + (mv.promotion ? 'q' : '');
-    // le coup de la partie depuis une position de la partie (au début d'une exploration aussi) : on reprend simplement la partie
+    // the game's move from a game position (also at the start of an exploration): simply go back to the game
     const base = mode === 'explore' ? (explore.idx === 0 ? explore.base : -1) : cur;
     if (base >= 0 && base < G.rp.length && G.rp[base].uci === uci) { go(base + 1); return; }
     const m = c.move({ from, to, promotion: mv.promotion ? 'q' : undefined }), parts = c.fen().split(' ');
@@ -649,7 +649,7 @@
     explore.line.push(x); explore.idx = explore.line.length;
     renderBoard(); judge(x);
   }
-  /* classe du coup exploré : la même règle que la revue, sur le même calcul (meilleur coup et ce coup dans une seule recherche) */
+  /* class of the explored move: the same rule as the review, on the same computation (best move and this move in a single search) */
   async function judge(x) {
     try {
       const v = await moveValue(x.prevFen, x.uci, depthAt(x.prevFen)), loss = v.best ? Math.max(0, v.best.ep - v.ep) : 0;
@@ -675,14 +675,14 @@
     el.innerHTML = `${x && x.cls ? R.icon(x.cls, 32) : '<span class="tryic">🧭</span>'}<div class="c-main"><div class="t">${esc(head)}</div>${sub.length ? `<div class="s">${esc(sub.join(' · '))}</div>` : ''}<div class="xline"><span class="xtag">${esc(T('rvXTag'))}</span> ${line}</div><div class="c-acts"><button class="sbtn main" data-act="xback">${esc(T('rvXBack'))}</button></div></div>${chip}`;
   }
 
-  /* ------------------------------------------------------------ flèches et cercles (clic droit, comme sur Lichess) */
-  // clic droit glissé = flèche, clic droit sur une case = cercle ; Maj = rouge, Alt = bleu, Ctrl = jaune ; un clic gauche efface
+  /* ------------------------------------------------------------ arrows and circles (right click, like on Lichess) */
+  // right-click drag = arrow, right click on a square = circle; Shift = red, Alt = blue, Ctrl = yellow; a left click erases
   const DRAW_COL = { g: '#15781b', r: '#b52a2a', b: '#1f5bc4', y: '#e68f00' };
   let drawn = { fen: '', arrows: [], circles: [] }, rdrag = null;
   const hasDrawing = () => drawn.arrows.length + drawn.circles.length > 0;
   const sqXY = (s) => [(flip ? 7 - FILES.indexOf(s[0]) : FILES.indexOf(s[0])) + .5, (flip ? +s[1] - 1 : 8 - +s[1]) + .5];
   function drawSvg() {
-    if (drawn.fen !== shownFen()) drawn = { fen: shownFen(), arrows: [], circles: [] }; // nouvelle position : les dessins s'effacent
+    if (drawn.fen !== shownFen()) drawn = { fen: shownFen(), arrows: [], circles: [] }; // new position: the drawings are cleared
     const items = drawn.arrows.slice(); if (rdrag && rdrag.to !== rdrag.from) items.push(Object.assign({ temp: true }, rdrag));
     let h = drawn.circles.map((c) => { const [x, y] = sqXY(c.sq); return `<circle cx="${x}" cy="${y}" r=".44" fill="none" stroke="${DRAW_COL[c.color]}" stroke-width=".085" opacity=".85"/>`; }).join('');
     items.forEach((a) => {
@@ -702,7 +702,7 @@
     const list = to === d.from ? drawn.circles : drawn.arrows, same = (x) => (to === d.from ? x.sq === to : x.from === d.from && x.to === to);
     const i = list.findIndex(same), again = i >= 0 && list[i].color === d.color;
     if (i >= 0) list.splice(i, 1);
-    if (!again) list.push(to === d.from ? { sq: to, color: d.color } : { from: d.from, to, color: d.color }); // le même dessin une 2e fois l'efface
+    if (!again) list.push(to === d.from ? { sq: to, color: d.color } : { from: d.from, to, color: d.color }); // the same drawing a second time erases it
     paintDraw();
   }
   function startDraw(e) {
@@ -712,7 +712,7 @@
     window.addEventListener('pointermove', arrowMove); window.addEventListener('pointerup', arrowUp);
   }
 
-  /* ------------------------------------------------------------ expliquer une erreur */
+  /* ------------------------------------------------------------ explaining a mistake */
   async function computeExplain(i) {
     if (EXPL[i]) return EXPL[i];
     const m = RES.moves[i], e1 = input.eng[i] && input.eng[i].lines && input.eng[i].lines[0], e2 = input.eng[i + 1] && input.eng[i + 1].lines && input.eng[i + 1].lines[0];
@@ -725,7 +725,7 @@
       });
     }
     const best = lineFrom(m.fenBefore, bestPv, 8), reply = lineFrom(m.fenAfter, replyPv, 8);
-    // ce qui se passe vraiment : matériel perdu, mat, ou simple recul
+    // what really happens: material lost, mate, or a simple setback
     const before = balanceOf(m.fenAfter, m.color), lows = reply.slice(0, 6).map((x) => balanceOf(x.fen, m.color));
     const lost = lows.length ? before - lows[lows.length - 1] : 0, mateAgainst = m.evalAfter && m.evalAfter.mate != null && (m.evalAfter.mate > 0) !== (m.color === 'w');
     const mateMissed = m.evalBefore && m.evalBefore.mate != null && (m.evalBefore.mate > 0) === (m.color === 'w') && !(m.evalAfter && m.evalAfter.mate != null && (m.evalAfter.mate > 0) === (m.color === 'w'));
@@ -762,9 +762,9 @@
     renderBoard();
   }
 
-  /* ------------------------------------------------------------ problèmes Lichess sur mes erreurs (le même bouton que sur lichess.org)
-     Pour chaque erreur : le thème tactique en jeu (ce que l'adversaire peut faire après mon coup, sinon ce que je ratais),
-     ou à défaut la phase de jeu, puis des problèmes Lichess de ce thème. */
+  /* ------------------------------------------------------------ Lichess puzzles on my mistakes (the same button as on lichess.org)
+     For each mistake: the tactical theme at stake (what the opponent can do after my move, otherwise what I missed),
+     or failing that the game phase, then Lichess puzzles of that theme. */
   const LI = 'https://lichess.org';
   const myErrors = () => (RES ? RES.moves.filter((m) => m.color === meColor && ['mistake', 'miss', 'blunder'].includes(m.cls)) : []);
   function themeOf(m) {
@@ -777,7 +777,7 @@
     const ph = A.phaseOf(m.fenBefore, m.ply);
     return mo ? { angle: A.THEMES[mo].lichess, label: T('th.' + mo) } : { angle: ph, label: T(ph === 'opening' ? 'phOpening' : ph === 'endgame' ? 'phEnd' : 'phMiddle') };
   }
-  /* mes erreurs regroupées par type (thème tactique, sinon phase de jeu) : une ligne par type, avec ses coups */
+  /* my mistakes grouped by type (tactical theme, otherwise game phase): one line per type, with its moves */
   function errorGroups() {
     const groups = new Map();
     myErrors().forEach((m) => { const t = themeOf(m), g = groups.get(t.angle) || { angle: t.angle, label: t.label, moves: [] }; g.moves.push(m); groups.set(t.angle, g); });
@@ -795,7 +795,7 @@
       + GROUPS.map((g, i) => `<div class="pz-item"><div class="pz-row"><b>${esc(g.label)}</b> <span class="pz-n">${esc(T('rvPuzTimes', { n: g.moves.length }))}</span> <span class="pz-moves">${g.moves.map(moveBtn).join(' ')}</span></div>`
         + `<div class="pz-links"><a class="sbtn" target="_blank" rel="noopener" href="${LI}/training/${encodeURIComponent(g.angle)}">${esc(T('rvPuzOnLi'))}</a><button class="sbtn main" data-pz="${i}">${esc(T('rvPuz5'))}</button></div></div>`).join('');
   }
-  /* problèmes Lichess ici, sur l'échiquier de l'entraîneur : 5 du type choisi, ou 5 par type d'erreur rencontré */
+  /* Lichess puzzles here, on the trainer's board: 5 of the chosen type, or 5 per mistake type met */
   async function puzzlesHere(which, btn) {
     const groups = which === 'all' ? GROUPS : [GROUPS[+which]].filter(Boolean); if (!groups.length) return;
     const txt = btn.textContent; btn.disabled = true; btn.textContent = T('rvPuzLoading');
@@ -816,10 +816,10 @@
   }
   function closeTrainer() { const c = $('trainer-box').querySelector('[data-t="close"]'); if (c) c.click(); else { $('trainer').hidden = true; document.body.classList.remove('modal-open'); } }
 
-  /* ------------------------------------------------------------ théorie : qui sort du livre d'ouvertures, et la suite du livre (review/book.js) */
-  /* la ligne principale du livre depuis fen : à chaque coup, celui par lequel passent le plus d'ouvertures nommées (sauf `avoid` au 1er coup) */
+  /* ------------------------------------------------------------ theory: who leaves the opening book, and the book's line (review/book.js) */
+  /* the book's main line from fen: at each move, the one most named openings go through (except `avoid` on the 1st move) */
   const bookLine = (fen, avoid, max) => globalThis.CXBook.line(fen, avoid, max);
-  /* le coup qui suit le dernier coup « Théorique » de la revue (le même classement que la liste des coups) ; mine : c'est toi */
+  /* the move after the review's last "Book" move (the same classification as the move list); mine: it is you */
   function theoryExit() {
     if (!RES) return null;
     if (THEORY_AT !== null) return THEORY_AT || null;
@@ -831,7 +831,7 @@
   function renderTheory(box, th) {
     box.hidden = false; THEORY = lineFrom(th.m.fenBefore, th.line.ucis, 12);
     const no = Math.floor(th.ply / 2) + 1, mv = (th.m.color === 'w' ? no + '.' : no + '…') + th.m.san;
-    // le livre (ouvertures nommées) ne connaît pas toujours la position : on montre alors la suite du moteur, en le disant
+    // the book (named openings) does not always know the position: then show the engine's line, saying so
     const pa = !THEORY.length ? PA.get(th.m.fenBefore) : null, top = pa && pa.lines[0];
     THEORY_E = top && top.pv && top.pv.length ? lineFrom(th.m.fenBefore, top.pv, 8) : [];
     box.innerHTML = `<div class="exv thv">📖 ${esc(T(th.mine ? 'rvThYou' : 'rvThThey', { m: mv }))}</div>`
@@ -840,14 +840,14 @@
       + `<div class="muted small exh">${esc(T('rvThSrc'))}</div>`;
   }
 
-  /* ------------------------------------------------------------ jouer la position contre le moteur (niveau réglable)
-     Un moteur à part (shared/engine.js, play) : ses réglages de force ne touchent pas la revue. Pas d'évaluation ni de flèche pendant
-     la partie ; « Analyser ces coups » la transforme en exploration (chaque coup reçoit sa classe, comme dans la revue). */
-  const VS = CX.VS_LEVELS; // shared/engine.js : les mêmes niveaux que les cartes « convertir / tenir » de la page Analyse
+  /* ------------------------------------------------------------ play the position against the engine (adjustable level)
+     A separate engine (shared/engine.js, play): its strength settings do not touch the review. No evaluation or arrow during
+     the game; "Analyse these moves" turns it into an exploration (each move gets its class, like in the review). */
+  const VS = CX.VS_LEVELS; // shared/engine.js: the same levels as the "convert / hold" cards of the Analysis page
   let vs = null, veP = null, veQ = Promise.resolve();
   const vsEngine = () => veP || (veP = (async () => { const e = Engine(); await e.init(); return e; })().catch((err) => { veP = null; throw err; }));
   const vsPlay = (fen, lvl) => { const run = veQ.then(async () => (await vsEngine()).play(fen, lvl)); veQ = run.catch(() => {}); return run; };
-  /* le niveau choisi la dernière fois, sinon le plus proche de ton classement dans cette partie */
+  /* the level chosen last time, otherwise the closest to your rating in this game */
   const vsLevel = () => CX.vsLevel(myRating());
   function startVs() {
     const fen = shownFen(), g = new Chess(fen); if (g.isGameOver()) return;
@@ -886,8 +886,8 @@
   async function vsReply() {
     const v = vs, fen = v.game.fen(), t0 = Date.now(); v.think = true; renderBoard();
     let uci = null; try { uci = await vsPlay(fen, VS[v.lvl]); } catch (e) { uci = null; }
-    await sleep(Math.max(0, 450 - (Date.now() - t0))); // un temps de réflexion visible, même au niveau le plus bas
-    if (vs !== v || v.game.fen() !== fen) return;      // quitté entre-temps
+    await sleep(Math.max(0, 450 - (Date.now() - t0))); // a visible thinking time, even at the lowest level
+    if (vs !== v || v.game.fen() !== fen) return;      // left in the meantime
     v.think = false;
     let m = null; if (uci) { try { m = v.game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || undefined }); } catch (e) { m = null; } }
     if (!m) { v.err = true; renderBoard(); return; }
@@ -901,7 +901,7 @@
       renderBoard(); v.moves.forEach((x) => judge(x)); if (needBest(xFen())) showBestNow(xFen()); return;
     }
     if (v.think) return;
-    if (a === 'vsback') { // ton dernier coup et la réponse du moteur
+    if (a === 'vsback') { // your last move and the engine's reply
       do { v.game.undo(); v.moves.pop(); } while (v.moves.length && v.game.turn() !== v.color);
       const l = v.moves[v.moves.length - 1]; v.last = l ? { from: l.from, to: l.to } : null; v.over = null; v.err = false;
       if (v.game.turn() !== v.color) return vsReply();
@@ -925,8 +925,8 @@
       + (v.moves.length ? `<button class="sbtn${ov ? ' main' : ''}" data-act="vsana">${esc(T('rvVsAna'))}</button>` : '') + `<button class="sbtn" data-act="vsquit">${esc(T('rvVsQuit'))}</button></div></div>`;
   }
 
-  /* ------------------------------------------------------------ PGN annoté de la revue : en-têtes, symboles ($1 ! … $4 ??), [%eval] et [%clk]
-     (le format que lit Lichess), la classe du coup en commentaire, et le meilleur coup avec sa suite en variante sur tes imprécisions et erreurs */
+  /* ------------------------------------------------------------ annotated PGN of the review: headers, symbols ($1 ! … $4 ??), [%eval] and [%clk]
+     (the format Lichess reads), the move's class as a comment, and the best move with its line as a variation on your inaccuracies and mistakes */
   const NAG = { superBrilliant: '$3', brilliant: '$3', great: '$1', inaccuracy: '$6', mistake: '$2', miss: '$2', blunder: '$4' };
   const pgnDate = (t) => { const d = new Date(t); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); };
   const pgnEval = (e) => (!e || e.terminal ? '' : e.mate != null && e.mate !== 0 ? '#' + e.mate : ((e.cp || 0) / 100).toFixed(2));
@@ -971,23 +971,23 @@
   }
   function pgnSay(m) { const e = $('pgn-msg'); e.textContent = m; clearTimeout(pgnSay.t); pgnSay.t = setTimeout(() => { e.textContent = ''; }, 3000); }
 
-  /* ------------------------------------------------------------ « Mes revues » : la bibliothèque partagée avec la page Analyse */
+  /* ------------------------------------------------------------ "My reviews": the library shared with the Analysis page */
   const LIB = CX.Lib, compactEng = LIB.compactEng;
-  /* infos de chess.com arrivées après l'ouverture de la revue (l'API publique a répondu en retard) : le service worker les a gardées */
+  /* chess.com info that arrived after the review opened (the public API answered late): the service worker kept it */
   async function lateInfo() {
     if (INFO.tc || !G.cc || !hasChrome || !chrome.storage.session) return;
-    try { const k = 'cxInfo:' + G.cc, x = (await chrome.storage.session.get(k))[k]; if (x) Object.assign(INFO, { tc: LIB.tcOf(x.tc), w: x.w || null, t: +x.t || 0, clk: Array.isArray(x.clk) ? x.clk : null, tcs: x.tcs || null, flag: x.flag || null }); } catch (e) { /* rien de plus à savoir */ }
+    try { const k = 'cxInfo:' + G.cc, x = (await chrome.storage.session.get(k))[k]; if (x) Object.assign(INFO, { tc: LIB.tcOf(x.tc), w: x.w || null, t: +x.t || 0, clk: Array.isArray(x.clk) ? x.clk : null, tcs: x.tcs || null, flag: x.flag || null }); } catch (e) { /* nothing more to know */ }
   }
   async function saveReview() {
     if (!hasChrome || isDemo || !saveKey || !input || !RES) return;
     try {
       await lateInfo();
       const winner = INFO.w === 'white' || INFO.w === 'black' ? INFO.w : G.winner || null, status = INFO.w === 'draw' ? 'draw' : G.status || '';
-      // pendule de la partie (temps restant après chaque demi-coup) : gestion du temps dans la Progression
+      // clock of the game (time left after each ply): time management in Progress
       const clk = Array.isArray(INFO.clk) && INFO.clk.length >= G.sans.length ? INFO.clk.slice(0, G.sans.length) : input.clk || null;
       await LIB.save({ key: saveKey, id: gameId || null, local: !!input.local, at: INFO.t || Date.now(), atGame: !!INFO.t, me: meColor, players: G.players, opening: G.opening || '', winner, status, result: G.result || '', acc: RES.accuracy, sum: RES.summary, cc: G.cc || null, mh: LIB.hash(G.sans), n: G.sans.length, src: 'review', depth: input.depth || null, tc: INFO.tc || G.tc || null, tcs: INFO.tcs || G.tcs || null, flag: INFO.flag || G.flag || null, hasClk: !!clk },
         { sans: G.sans, evals: input.evals, bestUcis: input.bestUcis || null, vars: input.vars || null, bookPly: input.bookPly || 0, bookExact: !!input.bookExact, eng: compactEng(input.eng), local: !!input.local, depth: input.depth || null, clk });
-    } catch (e) { /* plus de place : la revue reste affichée, simplement pas gardée */ }
+    } catch (e) { /* out of space: the review stays displayed, simply not kept */ }
   }
   /* e = { meta, data } (CX.Lib.get) */
   function openSaved(e) {
@@ -995,9 +995,9 @@
     saveKey = m.key; meColor = m.me || meColor; flip = meColor === 'b'; openedSrc = m.src || 'review';
     G = { sans: d.sans, rp: replay(d.sans), players: m.players || PLAYERS, bookPly: d.bookPly || 0, bookExact: !!d.bookExact, opening: m.opening || '', winner: m.winner || null, status: m.status || '', result: m.result || '', cc: m.cc || null, title: m.title || '', tc: m.tc || null, tcs: m.tcs || null, flag: m.flag || null, at: m.at || null };
     input = { sans: d.sans, evals: d.evals, bestUcis: d.bestUcis || null, vars: d.vars || null, bookPly: d.bookPly || 0, bookExact: !!d.bookExact, eng: d.eng || {}, local: !!(m.local || d.local), depth: d.depth || m.depth || null, clk: d.clk || null };
-    Object.keys(input.eng).forEach((k) => rememberEng(baseFen(+k), input.eng[k])); // réessayer et explorer reprennent ces calculs
+    Object.keys(input.eng).forEach((k) => rememberEng(baseFen(+k), input.eng[k])); // retry and explore reuse these computations
     ready = true; pollStop = true; $('wait').hidden = true; tab = startPly ? 'moves' : 'summary';
-    // déjà analysée : rien n'est recalculé, sauf ce qui l'a été moins profond que le réglage (refine met la revue à niveau)
+    // already analysed: nothing is recomputed, except what was computed less deeply than the setting (refine upgrades the review)
     showHeader(); recompute(); go(Math.min(startPly, G.rp.length)); refine();
   }
   const titleOf = (e) => e.title || `${(e.players && e.players.w && e.players.w.name) || T(e.me === 'w' ? 'rvYou' : 'rvOpp')} – ${(e.players && e.players.b && e.players.b.name) || T(e.me === 'b' ? 'rvYou' : 'rvOpp')}`;
@@ -1015,21 +1015,21 @@
     box.hidden = !open; $('btn-history').classList.toggle('on', open);
   }
 
-  /* ------------------------------------------------------------ analyse locale (méthode 100 % locale, ou secours sans Lichess) */
+  /* ------------------------------------------------------------ local analysis (100% local method, or fallback without Lichess) */
   async function runLocal(depth) {
     if (localRunning) return; localRunning = true; pollStop = true; gen++;
     $('wait').hidden = false; $('btn-local').disabled = true; $('noStart').hidden = true; $('localRow').hidden = true;
     const N = G.rp.length + 1;
     const prog = (a) => { $('waitTitle').textContent = T('rvLocalProg', { a, b: N }); $('waitFill').style.width = (100 * a / N) + '%'; $('waitProg').textContent = T('rvDepthOf', { d: depth }); $('waitSub').textContent = ''; };
     prog(0);
-    // chaque position : 2 lignes + le coup joué, dans la même recherche (voir analysePly) ; l'ancienne analyse éventuelle est remplacée
+    // each position: 2 lines + the played move, in the same search (see analysePly); any old analysis is replaced
     const keep = input; PA.clear();
     input = { sans: G.sans, evals: Array.from({ length: N }, () => ({ cp: 0 })), bestUcis: null, bookPly: G.bookPly, bookExact: !!G.bookExact, eng: {}, local: true, depth };
     try { await pooled([...Array(N).keys()], depth, (a) => prog(a)); } catch (e) { input = keep; localRunning = false; $('waitTitle').textContent = T('rvEngFail'); return; }
     ready = true; localRunning = false; $('wait').hidden = true; tab = 'summary'; recompute(); saveReview(); refine(); closeLichessTab();
   }
 
-  /* ------------------------------------------------------------ Lichess : lecture de la partie + attente de l'analyse */
+  /* ------------------------------------------------------------ Lichess: reading the game + waiting for the analysis */
   const API = 'https://lichess.org/game/export/', QS = '?moves=true&opening=true&evals=true&accuracy=false&tags=false&clocks=false&literate=false&pgnInJson=false';
   async function fetchGame() {
     const r = await fetch(API + gameId + QS, { headers: { Accept: 'application/json' } });
@@ -1037,7 +1037,7 @@
     if (!r.ok) throw new Error('HTTP ' + r.status);
     return r.json();
   }
-  /* juste après l'import, Lichess peut ne pas encore connaître la partie (ou limiter les requêtes) : on réessaie avant d'abandonner */
+  /* right after the import, Lichess may not know the game yet (or may rate-limit): retry before giving up */
   async function fetchGameRetry() {
     for (let i = 0; ; i++) {
       try { return await fetchGame(); } catch (e) { if (i >= 3) throw e; await sleep(e.code === 429 ? 60000 : 1500 * (i + 1)); }
@@ -1070,7 +1070,7 @@
         if (pollStop) return;
         if (a.length !== lastN) { lastN = a.length; lastChange = Date.now(); }
         showWait(a.length, n);
-        // Lichess peut omettre les derniers coups : analyse stable pendant 9 s (il manque 1 coup) ou 60 s (il en manque plus) = terminée
+        // Lichess may omit the last moves: analysis stable for 9 s (1 move missing) or 60 s (more missing) = finished
         const stable = Date.now() - lastChange;
         if (a.length >= n || (a.length >= n - 1 && a.length > 0 && stable > 9000) || (a.length > 0 && stable > 60000)) {
           input = { sans: G.sans, evals: R.evalsFromLichess(a, n), bestUcis: R.bestFromLichess(a, n), vars: a.slice(0, n).map((x) => (x && x.variation) || null), bookPly: G.bookPly, eng: {} };
@@ -1081,11 +1081,11 @@
       const waited = Date.now() - t0;
       if (waited > 40000 && lastN <= 0) showNoStart();
       if (waited > 15 * 60000) { showNoStart(); return; }
-      await sleep(4000); // Lichess demande de ne pas enchaîner les requêtes
+      await sleep(4000); // Lichess asks not to chain requests
     }
   }
 
-  /* ------------------------------------------------------------ démarrage */
+  /* ------------------------------------------------------------ start-up */
   function fatal(msg, info) { $('fatal').hidden = false; $('fatal').classList.toggle('info', !!info); $('fatal').textContent = msg; $('layout').hidden = true; }
   async function boot() {
     const st = hasChrome ? await new Promise((r) => chrome.storage.local.get(['chessSettings', 'chessAnalysisProfile', 'cxBlind'], r)) : {};
@@ -1097,7 +1097,7 @@
     $('btn-studio').addEventListener('click', () => { if (hasChrome) chrome.runtime.openOptionsPage(); });
     $('btn-history').addEventListener('click', (e) => { e.stopPropagation(); toggleHistory(); });
     $('history').addEventListener('click', async (e) => { const d = e.target.closest('[data-del]'); if (!d) return; e.preventDefault(); e.stopPropagation(); await LIB.remove(d.dataset.del); renderHistory(); });
-    // en exploration, ← → parcourent la variante (← au début revient à la partie)
+    // in exploration, ← → step through the variation (← at the start goes back to the game)
     const back = () => (mode === 'explore' ? (explore.idx > 0 ? xGo(explore.idx - 1) : exitExplore()) : go(cur - 1, true));
     const fwd = () => (mode === 'explore' ? xGo(explore.idx + 1) : go(cur + 1, true));
     $('c-first').onclick = () => go(0, true); $('c-prev').onclick = back; $('c-next').onclick = fwd; $('c-last').onclick = () => go(1e9, true);
@@ -1123,8 +1123,8 @@
     document.addEventListener('click', (e) => {
       if (!$('history').hidden && !e.target.closest('#history, #btn-history')) toggleHistory(false);
       if (!$('stops').hidden && !e.target.closest('#stops, #c-stops')) { $('stops').hidden = true; $('c-stops').classList.remove('on'); }
-      if (e.target.closest('#trainer')) return; // l'entraîneur gère ses propres clics
-      const bl = e.target.closest('[data-bl]'); if (bl) { blindAction(bl.dataset.bl, bl.dataset.l); return; } // analyse à l'aveugle
+      if (e.target.closest('#trainer')) return; // the trainer handles its own clicks
+      const bl = e.target.closest('[data-bl]'); if (bl) { blindAction(bl.dataset.bl, bl.dataset.l); return; } // blind analysis
       const act = e.target.closest('[data-act]');
       if (act) { const a = act.dataset.act; if (a.startsWith('vs')) vsAction(a); else if (a === 'retry') startRetry(cur - 1); else if (a === 'explain') { explainOn = !explainOn; theoryOn = false; if (mode === 'preview') { mode = null; preview = null; } renderBoard(); } else if (a === 'xback') exitExplore(); else retryAction(a); return; }
       const xi = e.target.closest('[data-xi]'); if (xi && mode === 'explore') { xGo(+xi.dataset.xi); return; }
@@ -1132,7 +1132,7 @@
       const sq = e.target.closest('#board .sq'); if (sq) { if (Date.now() - suppressClick > 80) squareClick(sq.dataset.s); return; }
       const b = e.target.closest('[data-p]'); if (b) go(+b.dataset.p);
     });
-    $('board').addEventListener('contextmenu', (e) => e.preventDefault()); // le clic droit sert à dessiner
+    $('board').addEventListener('contextmenu', (e) => e.preventDefault()); // right click is for drawing
     $('board').addEventListener('pointerdown', (e) => {
       if (e.button === 2) return startDraw(e);
       if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1144,11 +1144,11 @@
       window.addEventListener('pointermove', dragMove); window.addEventListener('pointerup', dragUp); window.addEventListener('pointercancel', dragUp);
     });
     document.addEventListener('keydown', (e) => {
-      if (!$('trainer').hidden) { if (e.key === 'Escape') closeTrainer(); return; } // l'entraîneur est ouvert : les flèches ne bougent pas la partie dessous
-      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+F reste la recherche du navigateur
-      if (mode === 'vs') { if (e.key === 'Escape') exitVs(); else if (e.key === 'f' || e.key === 'F') $('c-flip').click(); return; } // contre le moteur : les flèches ne quittent pas la partie
+      if (!$('trainer').hidden) { if (e.key === 'Escape') closeTrainer(); return; } // the trainer is open: the arrows do not move the game underneath
+      if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+F stays the browser's search
+      if (mode === 'vs') { if (e.key === 'Escape') exitVs(); else if (e.key === 'f' || e.key === 'F') $('c-flip').click(); return; } // against the engine: the arrows do not leave the game
       if (e.key === 'Escape') { if (!$('history').hidden) toggleHistory(false); else if (mode === 'retry') retryAction('quit'); else if (mode === 'explore') exitExplore(); else if (mode === 'preview') { mode = null; preview = null; renderBoard(); } return; }
-      if (blind && !blind.pending && /^[1-7]$/.test(e.key)) { blindAction('lab', BL.LABELS[+e.key - 1]); e.preventDefault(); return; } // noter le coup : 1 à 7
+      if (blind && !blind.pending && /^[1-7]$/.test(e.key)) { blindAction('lab', BL.LABELS[+e.key - 1]); e.preventDefault(); return; } // label the move: 1 to 7
       if (e.key === ' ' && e.target.tagName !== 'BUTTON') { toggleAuto(); e.preventDefault(); return; }
       if (e.key === 'ArrowLeft') { back(); e.preventDefault(); } else if (e.key === 'ArrowRight') { fwd(); e.preventDefault(); }
       else if (e.key === 'Home') { go(0, true); e.preventDefault(); } else if (e.key === 'End') { go(1e9, true); e.preventDefault(); } else if (e.key === 'f' || e.key === 'F') $('c-flip').click();
@@ -1159,10 +1159,10 @@
       G = { sans: D.sans, rp: replay(D.sans), bookPly: D.bookPly, opening: D.opening, winner: 'white', status: 'mate', players: { w: { name: D.white }, b: { name: D.black } }, result: D.result };
       const eng = {}; Object.keys(D.eng || {}).forEach((k) => { eng[k] = { lines: D.eng[k] }; });
       input = { sans: D.sans, evals: D.evals, bookPly: D.bookPly, eng }; ready = true;
-      tab = 'summary'; showHeader(); recompute(); go(31); // on arrive sur le super brillant : 16.Qb8+
+      tab = 'summary'; showHeader(); recompute(); go(31); // land on the super brilliant move: 16.Qb8+
       return;
     }
-    // revue déjà faite : affichage immédiat, sans attendre Lichess ni le moteur
+    // review already done: immediate display, without waiting for Lichess or the engine
     const lib = hasChrome ? await LIB.list() : [];
     libLevel = CX.Level ? CX.Level.fromEntries(lib, 20) : null;
     const reopen = async (key) => { const e = key && await LIB.get(key); if (e) openSaved(e); return !!e; };
@@ -1173,7 +1173,7 @@
       if (!s || !Array.isArray(s.sans)) return fatal(T('rvNoGame'));
       if (s.info) Object.assign(INFO, { tc: LIB.tcOf(s.info.tc), w: /^(white|black|draw)$/.test(s.info.w || '') ? s.info.w : null, t: +s.info.t || 0, clk: Array.isArray(s.info.clk) ? s.info.clk : null, tcs: s.info.tcs || null, flag: s.info.flag || null });
       const mh = LIB.hash(s.sans), known = await LIB.find({ cc: s.cc, mh });
-      if (known && await reopen(known.key)) return; // partie déjà analysée : on la rouvre telle quelle
+      if (known && await reopen(known.key)) return; // game already analysed: reopen it as is
       saveKey = s.cc ? 'cc:' + s.cc : 'mv:' + mh;
       const rp = replay(s.sans), last = new Chess(rp.length ? rp[rp.length - 1].fenAfter : START), op = R.openingOf(s.eco);
       G = { sans: s.sans, rp, players: { w: { name: PLAYERS.w.name, rating: PLAYERS.w.rating }, b: { name: PLAYERS.b.name, rating: PLAYERS.b.rating } }, bookPly: op ? Math.min(op.ply, s.sans.length) : 0, bookExact: true, opening: op ? op.name : '', winner: last.isCheckmate() ? (last.turn() === 'w' ? 'black' : 'white') : null, status: last.isCheckmate() ? 'mate' : last.isDraw() ? 'draw' : '', cc: s.cc || null };
@@ -1183,14 +1183,14 @@
     }
     if (!gameId) return fatal(T('rvNoGame'));
     { const known = await LIB.find({ key: saveKey, cc: ccParam }); if (known && await reopen(known.key)) { closeLichessTab(); return; } }
-    // onglet Lichess en arrière-plan : pas connecté = aucune analyse à attendre, on propose l'analyse locale tout de suite
+    // Lichess tab in the background: not logged in = no analysis to wait for, offer the local analysis right away
     if (hasChrome) chrome.runtime.onMessage.addListener((m) => { if (m && m.type === 'CX_REVIEW_NEED_LOGIN' && m.id === gameId && G && !ready && !localRunning) showNoStart(); });
     showWait(0, 0);
     try { setGame(await fetchGameRetry()); } catch (e) { return fatal(T('rvLoadErr', { m: e.message })); }
     showHeader(); renderMoveList(); renderBoard(); go(0);
     poll();
   }
-  // lecture seule, pour les tests : profondeur du calcul d'une position, classe et profondeur d'un coup de la revue
+  // read-only, for the tests: depth of a position's computation, class and depth of a review move
   globalThis.CXRevDebug = { depthOf: (fen) => (PA.get(fen) || {}).depth || 0, shown: () => shownFen(), mode: () => mode, cls: (i) => (RES && RES.moves[i] ? RES.moves[i].cls : null), best: (i) => (RES && RES.moves[i] ? RES.moves[i].bestUci : null), engDepth: (i) => (input && input.eng && input.eng[i] ? input.eng[i].depth || 0 : 0) };
   boot().catch((e) => fatal(String(e && e.message || e)));
 })();

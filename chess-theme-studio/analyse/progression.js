@@ -1,26 +1,26 @@
-/* « Progression » (page Analyse) : le bilan global des parties de l'historique, sur le nombre de parties que tu choisis, filtré par
-   cadence, méthode d'analyse, profondeur minimale et dossier : précision, qualité des coups, phases, points faibles, ouvertures.
-   Pour chaque point faible : les problèmes Lichess de ce thème, 10 problèmes à résoudre ici, tes propres positions, des vidéos.
-   « Revoir toutes mes erreurs » : chaque gaffe, erreur et coup manqué de ces parties, à retrouver sur l'échiquier.
-   En plus : la tendance (ces parties contre les N d'avant), la gestion du temps (pendule), le niveau des problèmes Lichess
-   (d'après ton Elo, puis tes résultats) et les « positions du jour » (tes erreurs en répétition espacée, drill.js), avec les erreurs
-   répétées en tête ; les sorties du livre d'ouvertures (cartes + ton répertoire) ; la séance du jour (sorties du livre, positions,
-   5 problèmes) et la série de jours ; le nombre à faire sur l'icône de l'extension (cxBadge).
-   Le résumé de chaque partie (A.scoreFromReview) est calculé une fois puis gardé (cxRep:<partie>) : rien n'est réanalysé ;
-   la sélection des parties, les résumés et les cartes viennent de training.js (le même calcul que l'analyse automatique). */
+/* "Progress" (Analysis page): the global report of the history's games, over the number of games you choose, filtered by
+   time control, analysis method, minimum depth and folder: accuracy, move quality, phases, weak points, openings.
+   For each weak point: the Lichess puzzles of that theme, 10 puzzles to solve here, your own positions, videos.
+   "Review all my mistakes": every blunder, mistake and missed move of these games, to find again on the board.
+   Also: the trend (these games against the N before), time management (clock), the Lichess puzzle level
+   (from your Elo, then your results) and the "positions of the day" (your mistakes with spaced repetition, drill.js), with repeated
+   mistakes first; opening book exits (cards + your repertoire); the daily session (book exits, positions,
+   5 puzzles) and the day streak; the number to do on the extension icon (cxBadge).
+   Each game's summary (A.scoreFromReview) is computed once then kept (cxRep:<game>): nothing is re-analysed;
+   the game selection, the summaries and the cards come from training.js (the same computation as the automatic analysis). */
 (function () {
   'use strict';
   const A = globalThis.CXA, R = globalThis.CXReview, CX = globalThis.CX, L = CX.Lib, H = globalThis.CXHist, DR = globalThis.CXDrill, TR = globalThis.CXTrain, BK = globalThis.CXBook, T = A.t;
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NS = [10, 20, 50, 100, 0], DEPTHS = [0, 10, 12, 14, 16, 18], DEF = TR.DEF;
   const CLS = R.CLASSES.filter((k) => k !== 'forced'), ERR = ['blunder', 'mistake', 'miss'];
-  /* niveau des problèmes Lichess (paramètre difficulty, pour un visiteur anonyme) : classement médian relevé le 04/11/2026 sur 30 problèmes par niveau */
+  /* Lichess puzzle level (difficulty parameter, for an anonymous visitor): median rating measured on 04/11/2026 over 30 puzzles per level */
   const PZ = CX.Puz, DIFFS = PZ.DIFFS, DIFF_ELO = PZ.DIFF_ELO;
   const tcList = TR.tcList;
-  // pool / poolMap : positions du jour ; ops / opMap / opState : sorties du livre ; streak : série de jours ; badge : le nombre sur l'icône
+  // pool / poolMap: positions of the day; ops / opMap / opState: book exits; streak: day streak; badge: the number on the icon
   const st = { box: null, ctx: null, f: TR.loadF(), tok: 0, list: [], all: 0, idxN: 0, reviews: [], prev: [], bilan: null, folders: [], order: 'new', pool: null, poolMap: new Map(), drill: {}, lvl: null, autoDrill: false, autoSession: false, drillTok: 0,
     ops: null, opMap: new Map(), opState: {}, myBook: new Map(), streak: null, badge: true,
-    cvs: null, cvMap: new Map(), cvState: {}, idx: [], pzSaved: {}, pzDirty: false, lossRows: [] }; // cvs : positions à convertir / tenir ; pzSaved : problèmes ratés
+    cvs: null, cvMap: new Map(), cvState: {}, idx: [], pzSaved: {}, pzDirty: false, lossRows: [] }; // cvs: positions to convert / hold; pzSaved: missed puzzles
   const keepF = () => TR.keepF(st.f);
 
   A.extend({
@@ -74,14 +74,14 @@
     trOpenRev: { fr: '🔬 Ouvrir la revue', en: '🔬 Open the review' },
     trTitlePuz: { fr: '🎯 10 problèmes : {t}', en: '🎯 10 puzzles: {t}' }, trTitleMine: { fr: '🔁 Mes erreurs : {t}', en: '🔁 My mistakes: {t}' },
     trTitleAll: { fr: '🔁 Toutes mes erreurs ({n})', en: '🔁 All my mistakes ({n})' },
-    // tendance : ces parties contre les N d'avant
+    // trend: these games against the N before
     tdDown: { fr: '↘ {p} % de moins que tes {n} parties d\'avant', en: '↘ {p}% less than your {n} games before' },
     tdUp: { fr: '↗ {p} % de plus que tes {n} parties d\'avant', en: '↗ {p}% more than your {n} games before' },
     tdFlat: { fr: '≈ comme tes {n} parties d\'avant', en: '≈ same as your {n} games before' },
     tdNew: { fr: '↗ nouveau : absent de tes {n} parties d\'avant', en: '↗ new: absent from your {n} games before' },
     tdGone: { fr: '↘ tu ne le fais plus (encore {p} fois avant)', en: '↘ gone (still {p} times before)' },
     tdKpi: { fr: '{d} vs les {n} d\'avant', en: '{d} vs the {n} before' },
-    // gestion du temps
+    // time management
     tmTitle: { fr: '⏱️ Ta gestion du temps', en: '⏱️ Your time management' }, tmGames: { fr: '{n} parties avec la pendule', en: '{n} games with the clock' },
     tmShare: { fr: 'de tes erreurs faites en zeitnot', en: 'of your mistakes made in time trouble' },
     tmShareSub: { fr: 'zeitnot = moins de 15 % de ton temps de départ', en: 'time trouble = under 15% of your starting time' },
@@ -98,13 +98,13 @@
     tmTT: { fr: '🔁 Mes erreurs en zeitnot ({n})', en: '🔁 My time-trouble mistakes ({n})' }, trTitleTT: { fr: '🔁 Mes erreurs en zeitnot ({n})', en: '🔁 My time-trouble mistakes ({n})' },
     tmNone: { fr: '⏱️ Ta gestion du temps apparaîtra quand tes parties auront leur pendule : mets l\'historique à jour dans « Analyse de parties » (chess.com et Lichess la donnent).', en: '⏱️ Your time management will show once your games have their clock: update the history in “Game analysis” (chess.com and Lichess provide it).' },
     tmLeft: { fr: 'il te restait {s}', en: '{s} left on your clock' }, tmSpent: { fr: 'joué en {s}', en: 'played in {s}' },
-    // niveau des problèmes
+    // puzzle level
     lvTitle: { fr: '🎚 Niveau des problèmes', en: '🎚 Puzzle level' }, lvAuto: { fr: 'auto', en: 'auto' },
     lvHint: { fr: '≈ {r} · réglé d\'après ton Elo, puis tes résultats (8 sur 10 du premier coup : plus dur ; 3 ou moins : plus facile)', en: '≈ {r} · set from your rating, then your results (8 of 10 at first try: harder; 3 or fewer: easier)' },
     lv_easiest: { fr: 'Très facile', en: 'Easiest' }, lv_easier: { fr: 'Facile', en: 'Easier' }, lv_normal: { fr: 'Normal', en: 'Normal' }, lv_harder: { fr: 'Difficile', en: 'Harder' }, lv_hardest: { fr: 'Très difficile', en: 'Hardest' },
     lvUp: { fr: 'Problèmes plus durs : {l} (tu en as réussi {a} sur {b} du premier coup)', en: 'Harder puzzles: {l} (you solved {a} of {b} at first try)' },
     lvDown: { fr: 'Problèmes plus faciles : {l} ({a} sur {b} du premier coup)', en: 'Easier puzzles: {l} ({a} of {b} at first try)' },
-    // positions du jour (répétition espacée)
+    // positions of the day (spaced repetition)
     drTitle: { fr: '🧠 Tes positions du jour', en: '🧠 Your positions of the day' },
     drHint: { fr: 'Les erreurs des parties choisies en haut (tes 20 dernières par défaut) reviennent comme des cartes à réviser, tirées au hasard, chaque position une seule fois. Trouvée du premier coup, une position revient de plus en plus tard (1, 3, 7, 14, 30 puis 60 jours) ; ratée, elle revient demain ; d\'ici là, elle n\'est pas proposée.', en: 'The mistakes of the games chosen at the top (your last 20 by default) come back like flashcards, drawn at random, each position once. Found at first try, a position comes back later and later (1, 3, 7, 14, 30 then 60 days); missed, it comes back tomorrow; until then it is not offered.' },
     drGo: { fr: '🧠 S\'entraîner ({n})', en: '🧠 Train ({n})' }, drMore: { fr: '🧠 S\'entraîner quand même', en: '🧠 Train anyway' },
@@ -117,12 +117,12 @@
     drSize: { fr: 'positions par séance', en: 'positions per session' }
   });
   A.extend({
-    // erreurs répétées (positions du jour)
+    // repeated mistakes (positions of the day)
     drRep: { fr: '{n} répétée(s)', en: '{n} repeated' },
     drRepTitle: { fr: '🔁 Erreurs répétées : {n} position(s) où tu t\'es trompé dans plusieurs parties. Elles passent en premier dans tes séances.', en: '🔁 Repeated mistakes: {n} position(s) where you went wrong in several games. They come first in your sessions.' },
     drRepGo: { fr: '🔁 Les revoir ({n})', en: '🔁 Review them ({n})' }, drRepSet: { fr: '🔁 Erreurs répétées ({n})', en: '🔁 Repeated mistakes ({n})' },
     drRepIn: { fr: 'dans {n} parties', en: 'in {n} games' }, drRepMore: { fr: '… et {n} autre(s)', en: '… and {n} more' },
-    // sorties du livre d'ouvertures et répertoire
+    // opening book exits and repertoire
     opTitle3: { fr: '📖 Tes sorties du livre d\'ouvertures', en: '📖 Where you leave the opening book' },
     opHint: { fr: 'Chaque fois que tu as quitté la théorie (les 3865 ouvertures nommées de Lichess) dans les parties choisies en haut, la position revient comme une carte : retrouve le coup du livre, puis la suite (jusqu\'à 3 coups). Un autre coup du livre est aussi accepté. Mêmes boîtes que les positions du jour, séances de 5.', en: 'Each time you left the theory (Lichess\'s 3865 named openings) in the games chosen at the top, the position comes back as a card: find the book move, then the follow-up (up to 3 moves). Another book move is accepted too. Same boxes as the positions of the day, sessions of 5.' },
     opGo: { fr: '📖 S\'entraîner ({n})', en: '📖 Train ({n})' }, opSet: { fr: '📖 Sorties du livre', en: '📖 Book exits' },
@@ -136,7 +136,7 @@
     thOften: { fr: 'Ta sortie la plus fréquente', en: 'Your most frequent exit' },
     opOften: { fr: '{m} au lieu de {b}', en: '{m} instead of {b}' }, opRow: { fr: '🎯 {n}', en: '🎯 {n}' }, opRowT: { fr: 'S\'entraîner sur ces positions', en: 'Train on these positions' },
     opRowSet: { fr: '📖 {o} ({c})', en: '📖 {o} ({c})' },
-    // séance du jour, série, icône
+    // daily session, streak, icon
     seTitle: { fr: '📅 Ta séance du jour', en: '📅 Your session of the day' },
     seStreak: { fr: '🔥 {n} jour(s) d\'affilée', en: '🔥 {n} day(s) in a row' }, seBest: { fr: 'record : {n}', en: 'best: {n}' },
     seNoStreak: { fr: 'Pas encore de série : fais ta séance aujourd\'hui pour en commencer une.', en: 'No streak yet: do your session today to start one.' },
@@ -151,7 +151,7 @@
   });
 
   A.extend({
-    // pourquoi tu perds
+    // why you lose
     lsTitle: { fr: '💔 Pourquoi tu perds', en: '💔 Why you lose' }, lsTag: { fr: '{n} défaites sur {g} parties', en: '{n} losses out of {g} games' },
     lsN: { fr: '{n} partie(s)', en: '{n} game(s)' }, lsNone: { fr: 'Aucune défaite dans ces parties.', en: 'No loss in these games.' }, lsGames: { fr: 'Voir les parties', en: 'See the games' },
     ls_flag: { fr: '⏱ Au temps', en: '⏱ On time' }, lsd_flag: { fr: 'Ta pendule est tombée.', en: 'Your clock ran out.' },
@@ -165,13 +165,13 @@
     lsPuz: { fr: '🎯 5 problèmes « {t} »', en: '🎯 5 “{t}” puzzles' }, lsTime: { fr: '⏱ Ta gestion du temps', en: '⏱ Your time management' }, lsOps: { fr: '📖 Tes sorties du livre', en: '📖 Your book exits' },
     lsErr: { fr: '🔁 Revoir ces coups ({n})', en: '🔁 Review these moves ({n})' }, lsCv: { fr: '♟ Convertir ces positions', en: '♟ Convert these positions' }, lsSet: { fr: '💔 {t}', en: '💔 {t}' },
     lsHint: { fr: 'Une cause par défaite : d\'abord la pendule, puis une position gagnante gâchée, sinon le coup qui a fait basculer la partie (ta plus grosse perte, quand tu n\'étais pas déjà perdant).', en: 'One cause per loss: first the clock, then a winning position thrown away, otherwise the move that turned the game (your biggest loss, when you were not already lost).' },
-    // convertir et tenir
+    // convert and hold
     cvTitle: { fr: '♟ À rejouer contre le moteur', en: '♟ To replay against the engine' }, cvCounts: { fr: '{w} position(s) gagnante(s) à convertir · {h} à tenir', en: '{w} winning position(s) to convert · {h} to hold' },
     cvGo: { fr: '♟ Jouer ({n})', en: '♟ Play ({n})' }, cvSet: { fr: '♟ Convertir et tenir', en: '♟ Convert and hold' },
     cvHint: { fr: 'La position juste avant ton erreur, à jouer 10 coups contre le moteur à ton niveau (celui de « jouer contre le moteur » dans la revue) : garde l\'avantage (+3) ou tiens la position (−1,5 ou mieux). Mêmes boîtes que les positions du jour.', en: 'The position just before your mistake, to play for 10 moves against the engine at your level (the one of “play against the engine” in the review): keep the advantage (+3) or hold the position (−1.5 or better). Same boxes as the positions of the day.' },
     cvWinSub: { fr: 'Tu étais à {e} avant {m} : garde l\'avantage.', en: 'You were at {e} before {m}: keep the advantage.' }, cvHoldSub: { fr: 'Ça se tenait ({e}) avant {m} : tiens la position.', en: 'It was holding ({e}) before {m}: hold the position.' },
     seCv: { fr: '{n} position(s) à rejouer', en: '{n} position(s) to replay' },
-    // contre qui tu joues bien (A.oppStats)
+    // who you play well against (A.oppStats)
     gpTitle: { fr: '⚔️ Contre qui tu joues bien', en: '⚔️ Who you play well against' },
     gpSub: { fr: 'Ton score selon l\'écart de classement avec ton adversaire, comparé à ce que prévoit l\'Elo, sur {n} parties (toutes celles des filtres du haut qui ont les deux classements).', en: 'Your score by rating gap with your opponent, compared with what Elo predicts, over {n} games (all those matching the filters above with both ratings).' },
     gpNeed: { fr: 'Il faut au moins 10 parties avec le classement des deux joueurs ({n} pour l\'instant).', en: 'At least 10 games with both players\' ratings are needed ({n} so far).' },
@@ -186,7 +186,7 @@
     gpTip_up_eq: { fr: 'À niveau égal, tu fais mieux que prévu (+{d} sur 100) : ton classement devrait monter.', en: 'At equal level you beat the prediction (+{d} per 100): your rating should go up.' },
     gpTip_up_p: { fr: 'Contre plus fort, tu fais mieux que prévu (+{d} sur 100) : ne crains pas les gros classements.', en: 'Against stronger players you beat the prediction (+{d} per 100): do not fear big ratings.' },
     gpTipEven: { fr: 'Tes résultats suivent ce que prévoit l\'Elo, quel que soit l\'adversaire.', en: 'Your results follow what Elo predicts, whoever the opponent.' },
-    // quand tu joues le mieux
+    // when you play best
     whTitle: { fr: '🕐 Quand joues-tu le mieux ?', en: '🕐 When do you play best?' }, whNeed: { fr: 'Il faut au moins 10 parties avec un résultat (tu en as {n}).', en: 'At least 10 games with a result are needed (you have {n}).' },
     whSub: { fr: 'Sur tes {n} parties de l\'historique qui passent les filtres du haut (toutes, pas seulement les dernières). Score : points marqués (victoire 1, nulle ½) ; précision moyenne à côté.', en: 'Over your {n} history games that pass the filters at the top (all of them, not only the latest). Score: points scored (win 1, draw ½); average accuracy next to it.' },
     whPart: { fr: 'Moment de la journée', en: 'Time of day' }, wh_morning: { fr: 'Matin (6 h – 12 h)', en: 'Morning (6–12)' }, wh_afternoon: { fr: 'Après-midi (12 h – 18 h)', en: 'Afternoon (12–18)' },
@@ -199,7 +199,7 @@
     whTip: { fr: '💡 À partir de ta {k1}e partie d\'affilée, ton score tombe à {a} (contre {b} à la 1re) : fais une pause après {k} partie(s).', en: '💡 From your game {k1} in a row, your score drops to {a} (vs {b} for the 1st): take a break after {k} game(s).' },
     whSet: { fr: '⏸ Me bloquer après {k} partie(s) d\'affilée', en: '⏸ Block me after {k} game(s) in a row' }, whIsSet: { fr: '✓ Pause après {k} partie(s) d\'affilée (réglable dans Studio › Outils)', en: '✓ Break after {k} game(s) in a row (set in Studio › Tools)' },
     whDone: { fr: 'Pause après {k} partie(s) d\'affilée : réglé (Studio › Outils)', en: 'Break after {k} game(s) in a row: set (Studio › Tools)' }, whNoTip: { fr: '✓ Pas de baisse nette selon le nombre de parties d\'affilée.', en: '✓ No clear drop with the number of games in a row.' },
-    // problèmes ratés, rapport
+    // missed puzzles, report
     pzAgain: { fr: '🧩 Problème raté, à revoir', en: '🧩 Missed puzzle, to review' }, drPz: { fr: '🧩 {n} problème(s) raté(s)', en: '🧩 {n} missed puzzle(s)' },
     pgHtmlT: { fr: 'Le bilan en une page HTML (à envoyer, ou à imprimer en PDF)', en: 'The report as one HTML page (to send, or to print as PDF)' },
     pgHtmlTitle: { fr: 'Bilan de {u} — {d}', en: '{u}\'s report — {d}' }, pgHtmlDone: { fr: 'Page du bilan téléchargée', en: 'Report page downloaded' }
@@ -207,8 +207,8 @@
 
   const label = (e) => (e.title ? e.title : T('vsOpp', { o: H.opponent(e) })) + ' · ' + H.shortDate(e.at);
   const myRating = (e) => (e.players && e.players[e.me || 'w'] && e.players[e.me || 'w'].rating) || null;
-  /* ---------------- calcul : les parties choisies (et les N d'avant, pour la tendance), leur résumé (gardé), le bilan (training.js) */
-  // la précision est celle de l'historique (la même que dans la revue et les chiffres du haut)
+  /* ---------------- computation: the chosen games (and the N before, for the trend), their summary (kept), the report (training.js) */
+  // the accuracy is the history's (the same as in the review and the figures at the top)
   const mapReview = (e, rep) => Object.assign({}, rep, { id: label(e), label: label(e), key: e.key, at: e.at, result: H.resultOf(e), timeClass: e.tc || null, opening: e.opening || null, rating: myRating(e), source: e.cc ? 'chesscom' : 'lichess', flag: e.flag || null, entry: e }, H.myAcc(e) != null ? { accuracy: H.myAcc(e) } : {});
   async function compute() {
     const tok = ++st.tok, stale = () => tok !== st.tok;
@@ -225,13 +225,13 @@
     st.prev = prev.filter((e) => have[e.key]).map((e) => mapReview(e, have[e.key]));
     { const cv = cvPoolOf(st.reviews); st.cvs = cv.pool; st.cvMap = cv.map; }
     st.bilan = A.buildBilan(st.reviews, { username: p.username || '', platform: p.platform, mode: 'history', modeLabel: scopeWhat(), n: st.reviews.length, country: p.country });
-    await loadLevel(st.bilan.medianRating); // 1re fois : d'après ton Elo
+    await loadLevel(st.bilan.medianRating); // first time: from your Elo
     render();
     drillPool();
   }
   function paintLoading(a, b) { if (!st.box) return; st.box.innerHTML = `<div class="card pfil">${filtersHtml()}</div><div class="card"><p class="muted">⏳ ${esc(T('pgLoading', { a, b }))}</p><div class="bar"><div style="width:${b ? 100 * a / b : 0}%"></div></div></div>`; }
 
-  /* ---------------- rendu */
+  /* ---------------- rendering */
   const tcName = (t) => T('tc_' + t);
   function scopeWhat() {
     const parts = [st.f.n ? T('pgWhatN', { n: st.list.length }) : T('pgWhatAll', { n: st.list.length })];
@@ -256,13 +256,13 @@
       + '</div>';
   }
   const kpi = (v, l, sub, delta) => `<div class="kpi"><b>${esc(v)}</b><span>${esc(l)}</span>${sub ? `<small class="muted">${esc(sub)}</small>` : ''}${delta || ''}</div>`;
-  /* précision moyenne et erreurs par partie d'une liste d'entrées */
+  /* average accuracy and mistakes per game of a list of entries */
   function avgOf(entries) {
     const accs = entries.map(H.myAcc).filter((a) => a != null); let nSum = 0, errs = 0;
     entries.forEach((e) => { const s = e.sum && e.sum[e.me || 'w']; if (s) { nSum++; ERR.forEach((k) => { errs += s[k] || 0; }); } });
     return { acc: accs.length ? accs.reduce((x, y) => x + y, 0) / accs.length : null, best: accs.length ? Math.max(...accs) : null, err: nSum ? errs / nSum : null };
   }
-  /* écart avec les N parties d'avant (au moins 5) : vert si c'est mieux */
+  /* gap with the N games before (at least 5): green if it is better */
   const prevOk = () => st.prev.length >= 5;
   function deltaHtml(now, before, higherIsBetter, digits) {
     if (!prevOk() || now == null || before == null) return '';
@@ -308,7 +308,7 @@
       + Object.keys(ph).map((p) => `<tr><td>${esc(PHN[p])}</td><td class="num">${ph[p].moves}</td><td class="num" ${c('inaccuracy')}>${ph[p].inacc}</td><td class="num" ${c('mistake')}>${ph[p].mist}</td><td class="num" ${c('miss')}>${ph[p].miss || 0}</td><td class="num" ${c('blunder')}>${ph[p].blund}</td><td class="num">${ph[p].moves ? Math.round(ph[p].loss / ph[p].moves) : '–'}</td></tr>`).join('')
       + '</tbody></table></div>';
   }
-  /* mes erreurs (gaffes, erreurs, coups manqués) d'un point faible, ou toutes : [{ r, m }] */
+  /* my mistakes (blunders, mistakes, missed moves) of a weak point, or all of them: [{ r, m }] */
   function errorsOf(reviews, w) {
     const out = [];
     reviews.forEach((r) => r.moments.forEach((m) => {
@@ -331,7 +331,7 @@
     });
     return [...g.values()].sort((a, b) => b.n - a.n);
   }
-  /* tendance d'un point faible : erreurs par partie, ces parties contre les N d'avant (au moins 5 parties avant) */
+  /* trend of a weak point: mistakes per game, these games against the N before (at least 5 games before) */
   function trendHtml(w) {
     if (!prevOk()) return '';
     const a = errorsOf(st.reviews, w).length / st.reviews.length, before = errorsOf(st.prev, w).length, b = before / st.prev.length, n = st.prev.length;
@@ -367,7 +367,7 @@
     });
     return h + '</div>';
   }
-  /* ---------------- gestion du temps (parties avec la pendule) */
+  /* ---------------- time management (games with a clock) */
   function timeHtml() {
     const t = A.timeStats(st.reviews);
     if (!t) return st.reviews.length ? `<div class="card tm"><p class="hint">${esc(T('tmNone'))}</p></div>` : '';
@@ -395,7 +395,7 @@
   function openingsHtml() {
     const ops = st.bilan.openings.slice(0, 8); if (!ops.length) return '';
     const ev = (v) => (v == null ? '–' : (v > 0 ? '+' : '') + (v / 100).toFixed(2));
-    // qui sort de la théorie en premier (le coup après le dernier coup « Théorique » de chaque revue)
+    // who leaves the theory first (the move after each review's last "Book" move)
     const wb = st.reviews.filter((r) => r.book), mine = wb.filter((r) => r.book.mine).length;
     const first = wb.length ? `<p class="bookfirst">${esc(T('opBookFirst', { p: Math.round(100 * mine / wb.length), a: mine, b: wb.length, m: Math.round(wb.reduce((t, r) => t + Math.floor(r.book.ply / 2) + 1, 0) / wb.length) }))}</p>` : '';
     const byOp = (name) => { const g = wb.filter((r) => r.opening === name); return g.length ? g.filter((r) => r.book.mine).length + '/' + g.length : '–'; };
@@ -404,12 +404,12 @@
   }
   function strengthsHtml() { const s = st.bilan.strengths; return s.length ? `<div class="card"><h2>${esc(T('strTitle'))}</h2>${s.map((x) => `<div class="good">✓ ${esc(A.strengthText(x))}</div>`).join('')}</div>` : ''; }
 
-  /* ---------------- positions du jour : tes erreurs de tout l'historique, en répétition espacée (drill.js) */
+  /* ---------------- positions of the day: your mistakes from the whole history, with spaced repetition (drill.js) */
   const drillSize = () => TR.drillSize();
   const inDur = (ms) => (ms < 864e5 ? T('drHours', { n: Math.max(1, Math.round(ms / 36e5)) }) : T('drDays', { n: Math.round(ms / 864e5) }));
   const pill = (key, n, cls) => (n ? `<span class="upill ${cls}">${esc(T(key, { n }))}</span>` : '');
   const nextDue = (pool, state) => Math.min(...pool.map((p) => (state[p.id] ? state[p.id].due : Infinity)));
-  /* les erreurs où tu t'es trompé dans plusieurs parties (la même position) : en tête des séances */
+  /* the mistakes you made in several games (the same position): first in the sessions */
   const repeatedOf = () => (st.pool || []).filter((p) => p.rep > 1).sort((a, b) => b.rep - a.rep || b.at - a.at);
   function drillInner(prog) {
     if (prog) return `<p class="muted">⏳ ${esc(T('drLoad', prog))}</p>`;
@@ -429,25 +429,25 @@
   const drillHtml = () => `<div class="card drill" id="pg-drill"><h2>${esc(T('drTitle'))}</h2><div class="drbody">${drillInner()}</div></div>`;
   function paintDrill(prog) { const b = st.box && st.box.querySelector('#pg-drill .drbody'); if (b) b.innerHTML = drillInner(prog); paintSession(); }
 
-  /* ---------------- sorties du livre d'ouvertures : une carte par position où tu as quitté la théorie, et ton répertoire */
+  /* ---------------- opening book exits: one card per position where you left the theory, and your repertoire */
   const sanAt = (fen, uci) => { try { return new globalThis.ChessLib.Chess(fen).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san; } catch (e) { return uci; } };
   const moveNo = (ply, san) => (Math.floor(ply / 2) + 1) + (ply % 2 === 0 ? '.' : '…') + san;
-  /* la position avant ta sortie ; à jouer : la ligne principale du livre depuis là (ton coup, sa réponse… jusqu'à 3 de tes coups), un autre coup du livre est accepté */
+  /* the position before your exit; to play: the book's main line from there (your move, its reply… up to 3 of your moves), another book move is accepted */
   function opItem(r, op, rep) {
     const id = 'op:' + globalThis.CXBookKey(op.fen), c = st.opState[id], now = Date.now(), line = myLine(op.fen, r.color, 5);
-    if (line.length % 2 === 0) line.pop(); // la suite finit sur ton coup
+    if (line.length % 2 === 0) line.pop(); // the line ends on your move
     if (!line.length) return null;
     const pv = op.line && op.line[op.ply - 1];
     return { id, kind: 'op', fen: op.fen, color: r.color, solution: line, playedUci: op.uci, playedSan: op.san, lastMove: pv ? { from: pv.slice(0, 2), to: pv.slice(2, 4) } : null,
       title: r.label + ' · ' + T('trMove', { n: Math.floor(op.ply / 2) + 1 }),
       sub: T('opYouPlayed', { m: moveNo(op.ply, op.san) }) + (op.name ? ' · ' + op.name : '') + (rep > 1 ? ' · ' + T('drRepIn', { n: rep }) : '') + (c && c.due > now ? ' · ' + T('drBox', { d: inDur(c.due - now) }) : ''),
       accept: (uci, step, fen) => { const b = BK.at(fen); return b && b.moves.some((x) => x.uci === uci) ? { msg: T('opAlso', { m: sanAt(fen, uci), b: sanAt(fen, line[step]) }) } : null; },
-      // hors du livre aussi : un coup que le moteur trouve aussi bon (à 2 % de points près) est accepté ; « C'est mon ouverture » retire la carte
+      // out of the book too: a move the engine rates as good (within 2% of points) is accepted; "This is my opening" removes the card
       judgeAlt: async (uci, fen, exp) => { const j = await judgeMine({ fen, depth: 14 }, uci); return j && j.ok ? { ok: true, msg: T('opAlt', { m: sanAt(fen, uci), b: sanAt(fen, exp) }) } : { ok: false }; },
       mine: true,
       links: [{ label: T('trOpenRev'), url: H.reviewUrl(r.entry, op.ply) }, { label: '♟ ' + T('bdLichess'), url: `https://lichess.org/analysis/${op.fen.replace(/ /g, '_')}?color=${r.color === 'b' ? 'black' : 'white'}` }] };
   }
-  /* ton répertoire : dans chaque position du livre, le coup que tu y joues d'habitude (les lignes suivies jusqu'à la sortie du livre) */
+  /* your repertoire: in each book position, the move you usually play there (the lines followed until leaving the book) */
   function myBookOf(reviews) {
     const cnt = new Map();
     reviews.forEach((r) => {
@@ -460,7 +460,7 @@
     });
     const out = new Map(); cnt.forEach((o, k) => out.set(k, Object.keys(o).sort((a, b) => o[b] - o[a])[0])); return out;
   }
-  /* la suite à jouer : à tes coups, celui de ton répertoire s'il est dans le livre, sinon le plus cité du livre ; aux siens, le plus cité */
+  /* the line to play: on your moves, your repertoire's move if it is in the book, otherwise the book's most cited; on theirs, the most cited */
   function myLine(fen, color, max) {
     const c = new globalThis.ChessLib.Chess(fen), out = [];
     for (let k = 0; k < max; k++) {
@@ -472,7 +472,7 @@
     return out;
   }
   const opItems = (ids) => ids.map((id) => { const x = st.opMap.get(id), p = (st.ops || []).find((y) => y.id === id); return x ? opItem(x.r, x.op, p ? p.rep : 1) : null; }).filter(Boolean);
-  /* par camp et par ouverture (le nom de l'historique) : parties, qui sort du livre en premier, ta sortie la plus fréquente */
+  /* per side and per opening (the history's name): games, who leaves the book first, your most frequent exit */
   function repertoireOf() {
     const g = new Map();
     st.reviews.forEach((r) => {
@@ -505,7 +505,7 @@
   const opsHtml = () => `<div class="card drill ops" id="pg-ops"><h2>${esc(T('opTitle3'))}</h2><div class="drbody">${opsInner()}</div></div>`;
   function paintOps() { const b = st.box && st.box.querySelector('#pg-ops .drbody'); if (b) b.innerHTML = opsInner(); paintSession(); }
 
-  /* ---------------- séance du jour : sorties du livre + positions du jour + 5 problèmes du type d'erreur le plus fréquent ; la série */
+  /* ---------------- daily session: book exits + positions of the day + 5 puzzles of the most frequent mistake type; the streak */
   function sessionInner() {
     const now = Date.now(), sv = st.streak || DR.streakView(null, now);
     const ops = st.ops ? Math.min(DR.OP_SIZE, (({ due, fresh }) => due + fresh)(DR.counts(st.ops, st.opState, now))) : 0;
@@ -527,12 +527,12 @@
     try { st.blind = (await new Promise((r) => chrome.storage.local.get('cxBlind', r))).cxBlind || {}; } catch (e) { st.blind = {}; }
   }
 
-  /* les cartes des parties choisies en haut (on travaille ce qu'on fait encore) ; le hub et l'icône lisent cxDrillInfo et cxOpInfo */
+  /* the cards of the games chosen at the top (you work on what you still do); the hub and the icon read cxDrillInfo and cxOpInfo */
   async function drillPool() {
     st.drill = await DR.load(); st.opState = await DR.load(DR.OP_KEY); st.opOk = await DR.load(TR.OP_MINE);
     const d = TR.drillPoolOf(st.reviews, st.drill), o = TR.opPoolOf(st.reviews, st.opOk), now = Date.now();
     st.pzSaved = await PZ.saved(); st.pzDirty = false;
-    Object.keys(st.pzSaved).forEach((id) => { d.pool.push({ id, at: st.pzSaved[id].at || 0, loss: 0, rep: 1 }); d.map.set(id, { pz: st.pzSaved[id] }); }); // problèmes ratés
+    Object.keys(st.pzSaved).forEach((id) => { d.pool.push({ id, at: st.pzSaved[id].at || 0, loss: 0, rep: 1 }); d.map.set(id, { pz: st.pzSaved[id] }); }); // missed puzzles
     st.pool = d.pool; st.poolMap = d.map; st.ops = o.pool; st.opMap = o.map; st.myBook = myBookOf(st.reviews);
     await DR.save(st.drill, DR.infoOf(st.pool, st.drill, now, drillSize()));
     await DR.save(st.opState, DR.infoOf(st.ops, st.opState, now, DR.OP_SIZE), DR.OP_KEY, DR.OP_INFO);
@@ -542,7 +542,7 @@
   }
   function startDrill() {
     if (!st.pool || !st.pool.length) return;
-    const ses = DR.session(st.pool, st.drill, Date.now(), drillSize()); // au hasard, celles à revoir d'abord ; les autres attendent leur date
+    const ses = DR.session(st.pool, st.drill, Date.now(), drillSize()); // at random, the ones to review first; the others wait for their date
     if (!ses.length) return;
     openTrainer(ses.map(poolItem), T('drSet'));
   }
@@ -555,18 +555,18 @@
     const now = Date.now(), items = [], txt = btn && btn.textContent;
     if (st.ops && st.ops.length) items.push(...opItems(DR.session(st.ops, st.opState, now, DR.OP_SIZE).map((p) => p.id)));
     if (st.pool && st.pool.length) DR.session(st.pool, st.drill, now, drillSize()).forEach((p) => items.push(poolItem(p)));
-    items.push(...cvSession(2)); // 2 positions à rejouer contre le moteur au plus (c'est plus long)
-    items.push(...egSession(1)); // et 1 finale essentielle
+    items.push(...cvSession(2)); // 2 positions to replay against the engine at most (it takes longer)
+    items.push(...egSession(1)); // and 1 essential endgame
     const top = typeGroups()[0];
     if (top) {
       if (btn) { btn.disabled = true; btn.textContent = T('seLoading'); }
-      try { const l = st.lvl || await loadLevel(null); items.push(...await PZ.fetchItems(top.angle, 5, l.d, (k) => `${top.label} · ${k + 1}/5`, T)); } catch (e) { /* Lichess ne répond pas : la séance se fait sans les problèmes */ }
+      try { const l = st.lvl || await loadLevel(null); items.push(...await PZ.fetchItems(top.angle, 5, l.d, (k) => `${top.label} · ${k + 1}/5`, T)); } catch (e) { /* Lichess does not answer: the session runs without the puzzles */ }
       if (btn) { btn.disabled = false; btn.textContent = txt; }
     }
     if (items.length) openTrainer(items, T('seSet')); else if (top) st.ctx.toast(T('pwFail'));
   }
 
-  /* ---------------- pourquoi tu perds : la cause de chaque défaite (A.lossCause), avec l'entraînement qui la travaille */
+  /* ---------------- why you lose: the cause of each loss (A.lossCause), with the training that works on it */
   const fmtCp = (cp) => (Math.abs(cp) >= 1000 ? T('bdMate') : (cp > 0 ? '+' : cp < 0 ? '−' : '') + Math.abs(cp / 100).toFixed(1));
   function lossRows() {
     const lost = st.reviews.filter((r) => r.result === 'l'), by = new Map();
@@ -606,7 +606,7 @@
   }
   function paintLoss() { const b = st.box && st.box.querySelector('#pg-loss'); if (b) b.outerHTML = lossHtml(); tidy(st.box); paintPlan(); }
 
-  /* ---------------- convertir et tenir : tes positions gagnantes non converties et tenables perdues, rejouées contre le moteur (10 coups) */
+  /* ---------------- convert and hold: your unconverted winning positions and lost holdable ones, replayed against the engine (10 moves) */
   function cvPoolOf(reviews) {
     const g = new Map();
     reviews.slice().sort((x, y) => y.at - x.at).forEach((r) => A.convertSpots(r).forEach((x) => {
@@ -616,7 +616,7 @@
     g.forEach((v) => { pool.push({ id: v.id, at: v.r.at, loss: v.x.m.loss, rep: v.n, goal: v.x.goal }); map.set(v.id, v); });
     return { pool, map };
   }
-  // le moteur adverse joue au niveau de « jouer contre le moteur » (réglé dans la revue, sinon d'après ton Elo) ; le juge, à pleine force
+  // the opposing engine plays at the "play against the engine" level (set in the review, otherwise from your Elo); the judge at full strength
   let cvE = null, cvQ = Promise.resolve();
   const cvRun = (fn) => { const run = cvQ.then(async () => { if (!cvE) { const e = CX.Engine(); await e.init(); cvE = e; } return fn(cvE); }); cvQ = run.catch(() => {}); return run; };
   const cvEngine = () => ({
@@ -632,7 +632,7 @@
   }
   const cvSession = (k) => DR.session(st.cvs || [], st.cvState, Date.now(), 5).slice(0, k).map((p) => cvItem(p.id)).filter(Boolean);
 
-  /* ---------------- finales essentielles (endgames.js) : contre la tablebase de Lichess, cartes cxEgDrill ; là même sans partie analysée */
+  /* ---------------- essential endgames (endgames.js): against the Lichess tablebase, cxEgDrill cards; there even without an analysed game */
   const EG = globalThis.CXEnd;
   const egPool = () => EG.LIST.map((x) => ({ id: EG.idOf(x), at: 0, loss: 0, rep: 1 }));
   function egItem(id) {
@@ -642,7 +642,7 @@
       sub: T('egGoal_' + x.goal, { n: x.moves }) + ' · ' + T('egT_' + x.id) + (c && c.due > now ? ' · ' + T('drBox', { d: inDur(c.due - now) }) : ''),
       play: EG.playOf(x, withEngine, T) };
   }
-  /* à revoir d'abord (les plus en retard), puis les nouvelles dans l'ordre de la liste (des mats simples à Lucena) */
+  /* to review first (the most overdue), then the new ones in list order (from simple mates to Lucena) */
   function egSession(k) {
     const now = Date.now(), s = st.egState || {}, pool = egPool();
     const due = pool.filter((p) => s[p.id] && s[p.id].due <= now).sort((a, b) => s[a.id].due - s[b.id].due);
@@ -663,7 +663,7 @@
   }
   function paintEg() { const b = st.box && st.box.querySelector('#pg-eg'); if (b) b.outerHTML = egHtml(); paintSession(); }
 
-  /* ---------------- quand tu joues le mieux : toutes les parties qui passent les filtres du haut (pas seulement les N dernières) */
+  /* ---------------- when you play best: all the games that pass the top filters (not only the last N) */
   const pct = (x) => (x == null ? '–' : Math.round(100 * x) + ' %');
   function whenHtml() {
     const games = TR.pick(st.idx || [], Object.assign({}, st.f, { n: 0 })).all.map((e) => ({ at: e.at, result: H.resultOf(e), acc: H.myAcc(e), tc: e.tc })), w = A.whenStats(games);
@@ -681,7 +681,7 @@
         : `<p class="good">${esc(T('whNoTip'))}</p>`) + '</div>';
   }
 
-  /* ---------------- contre qui tu joues bien : toutes les parties des filtres du haut qui ont les deux classements (A.oppStats) */
+  /* ---------------- who you play well against: all the games of the top filters that have both ratings (A.oppStats) */
   function oppGames() {
     return TR.pick(st.idx || [], Object.assign({}, st.f, { n: 0 })).all.map((e) => {
       const me = e.me === 'b' ? 'b' : 'w', P = e.players || {};
@@ -705,7 +705,7 @@
       + (tips.length ? tips.map((t) => `<p class="tip">${esc(t)}</p>`).join('') : `<p class="good">${esc(T('gpTipEven'))}</p>`) + '</div>';
   }
 
-  /* ---------------- problèmes ratés : ils reviennent dans les positions du jour (shared/puzzles.js : cxPzSaved, cartes dans cxDrill) */
+  /* ---------------- missed puzzles: they come back in the positions of the day (shared/puzzles.js: cxPzSaved, cards in cxDrill) */
   function pzItem(id, x) {
     const c = st.drill[id], now = Date.now();
     return { id, again: true, puzzle: true, fen: x.fen, color: x.color, lastMove: x.lastMove, solution: x.solution, title: T('pzAgain'), sub: T('trRating', { r: x.rating || '?' }) + (c && c.due > now ? ' · ' + T('drBox', { d: inDur(c.due - now) }) : ''),
@@ -713,7 +713,7 @@
   }
   const poolItem = (p) => { const x = st.poolMap.get(p.id); return x.pz ? pzItem(p.id, x.pz) : errItem(x.r, x.m); };
 
-  /* ---------------- rapport à partager : la Progression en une page HTML autonome (sans l'entraînement ni les boutons) */
+  /* ---------------- report to share: Progress as a standalone HTML page (without the training or the buttons) */
   function download(text, name, type) {
     const url = URL.createObjectURL(new Blob([text], { type })), x = document.createElement('a');
     x.href = url; x.download = name.replace(/[^\w.-]+/g, '_'); document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -721,7 +721,7 @@
   async function htmlReport() {
     let css = ''; try { css = await (await fetch(chrome.runtime.getURL('analyse/analyse.css'))).text(); } catch (e) { css = ''; }
     const c = st.box.cloneNode(true);
-    c.querySelectorAll('.psec.shut').forEach((x) => x.classList.remove('shut')); // le rapport montre tout
+    c.querySelectorAll('.psec.shut').forEach((x) => x.classList.remove('shut')); // the report shows everything
     c.querySelectorAll('#pg-plan, .pnav, .pfd, .pschev, #ps-train, #pg-session, #pg-drill, #pg-ops, #pg-cv, #pg-eg, .recot, .hfilters, .pfn, button, select, input, label.check, .acts, .vids, .lvl, .pz5').forEach((n) => n.remove());
     c.querySelectorAll('a').forEach((x) => x.replaceWith(...x.childNodes));
     c.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
@@ -732,9 +732,9 @@
   }
 
 
-  /* ================================================================ ton plan : par où commencer à ton niveau
-     Les paliers (shared/level.js, échelle chess.com rapide) donnent les priorités ; ce que disent tes parties passe devant
-     (la cause de 30 % ou plus de tes défaites). Rien n'est caché : le plan pointe vers les cartes de la page, toutes disponibles. */
+  /* ================================================================ your plan: where to start at your level
+     The brackets (shared/level.js, chess.com rapid scale) give the priorities; what your games say comes first
+     (the cause of 30% or more of your losses). Nothing is hidden: the plan points to the page's cards, all available. */
   A.extend({
     plTitle: { fr: '🎯 Ton plan pour progresser', en: '🎯 Your plan to improve' }, plLevel: { fr: 'Ton niveau', en: 'Your level' },
     plAuto: { fr: 'Auto (≈ {r} rapide chess.com)', en: 'Auto (≈ {r} chess.com rapid)' }, plAutoNone: { fr: 'Auto (pas encore de classement)', en: 'Auto (no rating yet)' },
@@ -771,7 +771,7 @@
     pr_prophylaxis: { fr: 'Prophylaxie et coups calmes', en: 'Prophylaxis and quiet moves' }, pw_prophylaxis: { fr: 'Trouver le plan de l\'adversaire et le couper ; choisir le coup calme plutôt que l\'attaque.', en: 'Find the opponent\'s plan and cut it; choose the quiet move over the attack.' },
     pr_blind: { fr: 'Analyse tes parties à l\'aveugle', en: 'Analyse your games blind' }, pw_blind: { fr: 'Note tes coups avant de voir le moteur, puis compare : les entraîneurs le conseillent à partir de ce niveau.', en: 'Annotate your moves before seeing the engine, then compare: coaches advise it from this level.' },
     pr_deepCalc: { fr: 'Calcul long', en: 'Long calculation' }, pw_deepCalc: { fr: 'Des combinaisons de 4 coups et plus, résolues de tête.', en: 'Combinations of 4 moves or more, solved in your head.' },
-    // sections de la page
+    // page sections
     ps_plan: { fr: '🎯 Ton plan', en: '🎯 Your plan' }, ps_train: { fr: '🏋️ S\'entraîner', en: '🏋️ Train' }, ps_bilan: { fr: '📊 Ton bilan', en: '📊 Your report' }, ps_habits: { fr: '⏱ Tes habitudes', en: '⏱ Your habits' }, ps_open: { fr: '📖 Tes ouvertures', en: '📖 Your openings' },
     psd_train: { fr: 'séance du jour, positions, finales', en: 'daily session, positions, endgames' }, psd_bilan: { fr: 'précision, défaites, erreurs, points faibles', en: 'accuracy, losses, mistakes, weaknesses' },
     psd_habits: { fr: 'pendule, moments, adversaires', en: 'clock, times of day, opponents' }, psd_open: { fr: 'sorties du livre, ouvertures jouées', en: 'book exits, openings played' },
@@ -786,12 +786,12 @@
     b4: [{ id: 'repertoire', acts: [{ p: 'ops' }, { p: 'tree' }], card: 'pg-ops' }, { id: 'deepCalc', acts: [{ p: 'pzt', angle: 'veryLong' }] }, { id: 'rookEg', acts: [{ p: 'eg1', eg: 'r-lucena' }, { p: 'eg1', eg: 'r-philidor' }, { p: 'pzt', angle: 'rookEndgame' }], card: 'pg-eg' }, { id: 'blind', acts: [{ p: 'blindon' }] }]
   };
   const levelPick = () => { try { const v = localStorage.getItem('cxLevelPick'); return LV.BRACKETS.some((b) => b.id === v) ? v : 'auto'; } catch (e) { return 'auto'; } };
-  /* ton niveau : la médiane de tes classements (parties choisies en haut, sinon tout l'historique), ramenée à l'échelle chess.com rapide */
+  /* your level: the median of your ratings (games chosen at the top, otherwise the whole history), brought to the chess.com rapid scale */
   function myLevel() {
     const auto = LV.fromEntries(st.reviews && st.reviews.length ? st.reviews.map((r) => r.entry) : (st.idx || []), 20), pick = levelPick();
     return { lvl: auto, b: pick !== 'auto' ? LV.BRACKETS.find((x) => x.id === pick) : LV.bracketOf(auto) };
   }
-  /* la cause de 30 % ou plus de tes défaites (5 défaites au moins), avec l'entraînement qui la travaille */
+  /* the cause of 30% or more of your losses (at least 5 losses), with the training that works on it */
   function minePrio() {
     if (!st.bilan) return null;
     const { lost, rows } = lossRows(); if (lost.length < 5 || !rows.length) return null;
@@ -813,7 +813,7 @@
   }
   function planItems() {
     const { b } = myLevel(), list = b ? PLAN[b.id].filter((x) => !x.need || (st.cvs || []).some((c) => c.goal === 'win')) : [], mine = minePrio();
-    return (mine ? [mine] : []).concat(list); // ce que disent tes parties, puis les priorités du palier (4 au plus)
+    return (mine ? [mine] : []).concat(list); // what your games say, then the bracket's priorities (4 at most)
   }
   function planHtml() {
     const { lvl, b } = myLevel(), pick = levelPick(), items = planItems();
@@ -830,14 +830,14 @@
       + (bl.length ? `<p class="muted small">${esc(T('plBlindAvg', { n: Math.round(bl.reduce((a, x) => a + x.note, 0) / bl.length), k: bl.length }))}</p>` : '')
       + `<details class="hintd"><summary>ⓘ ${esc(T('plWhyT'))}</summary><p class="hint">${esc(T('plWhy'))}</p></details></div>`;
   }
-  /* les cartes conseillées par le plan : un liseré et « 🎯 pour ton niveau » */
+  /* the cards recommended by the plan: a border and "🎯 for your level" */
   function markReco() {
     if (!st.box) return;
     st.box.querySelectorAll('.card.reco').forEach((c) => { c.classList.remove('reco'); const t = c.querySelector('.recot'); if (t) t.remove(); });
     planItems().forEach((x) => { const c = x.card && st.box.querySelector('#' + x.card); if (c && !c.classList.contains('reco')) { c.classList.add('reco'); const h = c.querySelector('h2'); if (h) h.insertAdjacentHTML('beforeend', ` <span class="recot">🎯 ${esc(T('plForYou'))}</span>`); } });
   }
   function paintPlan() { const b = st.box && st.box.querySelector('#pg-plan'); if (b) b.outerHTML = planHtml(); markReco(); }
-  /* sections repliables (le choix est gardé) et longues explications rangées sous « ⓘ Comment ça marche » */
+  /* foldable sections (the choice is kept) and long explanations folded under "ⓘ How it works" */
   const SECS = ['train', 'bilan', 'habits', 'open'];
   const secShut = () => { try { return JSON.parse(localStorage.getItem('cxProgSec') || '{}') || {}; } catch (e) { return {}; } };
   const sec = (id, body, tools) => (body ? `<section class="psec${secShut()[id] ? ' shut' : ''}" id="ps-${id}"><div class="psech" data-sec="${id}"><b>${esc(T('ps_' + id))}</b><small class="muted">${esc(T('psd_' + id))}</small><span class="grow"></span>${tools || ''}<i class="pschev">▾</i></div><div class="psecb">${body}</div></section>` : '');
@@ -853,7 +853,7 @@
 
   function render() {
     if (!st.box) return;
-    // filtres repliés sur une ligne (le choix est gardé), le plan, puis les sections ; l'export du bilan va dans l'en-tête du bilan
+    // filters folded on one line (the choice is kept), the plan, then the sections; the report export goes in the report's header
     const has = st.list.length > 0, B = has && st.bilan;
     const exp = has ? `<button class="ghost" data-p="txt">${esc(T('pgTxt'))}</button><button class="ghost tiny" data-p="html" title="${esc(T('pgHtmlT'))}">html</button>` : '';
     let h = `<details class="card pfil pfd"${fOpen() ? ' open' : ''}><summary><b class="pft">⚙️ ${esc(T('pfTitle'))}</b><span class="muted" id="pg-scope">${esc(has ? T('pgScope', { what: scopeWhat(), from: H.shortDate(st.list[st.list.length - 1].at), to: H.shortDate(st.list[0].at) }) : T('pfNone'))}</span></summary>${filtersHtml()}</details>`;
@@ -866,7 +866,7 @@
     tidy(st.box); markReco();
     if (!has) return;
     countUp(st.box);
-    const w0 = st.bilan && st.bilan.weaknesses[0], vb = st.box.querySelector('#pv-0'); // vidéos du point faible n°1 tout de suite
+    const w0 = st.bilan && st.bilan.weaknesses[0], vb = st.box.querySelector('#pv-0'); // videos of weak point no. 1 right away
     if (w0 && vb) st.ctx.fillVideos(vb, w0.theme, w0.opening, st.bilan.medianRating, st.ctx.profile.country);
   }
   function countUp(root) {
@@ -881,7 +881,7 @@
     } catch (e) { /* animation facultative */ }
   }
 
-  /* ---------------- niveau des problèmes Lichess (shared/puzzles.js) : d'après ton Elo au départ, puis tes 10 derniers problèmes */
+  /* ---------------- Lichess puzzle level (shared/puzzles.js): from your Elo at first, then your last 10 puzzles */
   async function loadLevel(elo) { st.lvl = await PZ.level(elo); return st.lvl; }
   async function levelResult(clean) {
     const r = await PZ.result(clean); st.lvl = r.level;
@@ -889,10 +889,10 @@
     paintLevel();
   }
 
-  /* ---------------- entraîneur : mes positions, problèmes Lichess */
+  /* ---------------- trainer: my positions, Lichess puzzles */
   let eng = null, engQ = Promise.resolve();
   const withEngine = (fn) => { const run = engQ.then(async () => { if (!eng) { const e = CX.Engine(); await e.init(); eng = e; } return fn(eng); }); engQ = run.catch(() => {}); return run; };
-  /* un autre coup que celui de la revue : aussi bon (à 2 % de points près) dans la même position, à la même profondeur */
+  /* a move other than the review's: as good (within 2% of points) in the same position, at the same depth */
   async function judgeMine(m, uci) {
     const TH = R.THRESH.excellent, turn = m.fen.split(' ')[1], depth = Math.max(12, m.depth || 14);
     let best = m.lines && m.lines[0], have = m.lines && m.lines.find((l) => l.uci === uci);
@@ -904,7 +904,7 @@
       return { ok: !!(best && have) && best.ep - have.ep <= TH };
     });
   }
-  /* une de mes erreurs à retrouver ; id : sa carte de répétition espacée (tout essai compte, d'où qu'il vienne) */
+  /* one of my mistakes to find again; id: its spaced-repetition card (every try counts, wherever it comes from) */
   const errItem = (r, m) => {
     const id = DR.idOf(r.key, m.ply), c = st.drill[id];
     return {
@@ -918,20 +918,20 @@
     const l = st.lvl || await loadLevel(null);
     return PZ.fetchItems((A.THEMES[theme] || A.THEMES.tactic).lichess, 10, l.d, (k) => title + ' · ' + (k + 1), T);
   }
-  /* résultat du premier essai : la carte de la position (mes erreurs), le niveau (problèmes Lichess) */
+  /* result of the first try: the position's card (my mistakes), the level (Lichess puzzles) */
   async function onItem(item, res) {
     const now = Date.now();
     if (item.kind === 'op') { st.opState[item.id] = DR.next(st.opState[item.id], res, now); await DR.save(st.opState, st.ops ? DR.infoOf(st.ops, st.opState, now, DR.OP_SIZE) : null, DR.OP_KEY, DR.OP_INFO); }
     else if (item.kind === 'cv') { st.cvState[item.id] = DR.next(st.cvState[item.id], res, now); await DR.save(st.cvState, null, DR.CV_KEY); }
     else if (item.kind === 'eg') { st.egState = st.egState || {}; st.egState[item.id] = DR.next(st.egState[item.id], res, now); await DR.save(st.egState, null, DR.EG_KEY); }
     else if (item.id) { st.drill[item.id] = DR.next(st.drill[item.id], res, now); await DR.save(st.drill, st.pool ? DR.infoOf(st.pool, st.drill, now, drillSize()) : null); }
-    if (item.puzzle && !item.again) { // un problème Lichess : le niveau ; raté, il revient dans les positions du jour
+    if (item.puzzle && !item.again) { // a Lichess puzzle: the level; missed, it comes back in the positions of the day
       await levelResult(res === 'clean');
       if (await PZ.keep(item, res, st.drill)) { st.pzDirty = true; await DR.save(st.drill, st.pool ? DR.infoOf(st.pool, st.drill, now, drillSize()) : null); }
     }
-    st.streak = await DR.hit(now); paintSession(); // chaque réponse compte pour la série du jour
+    st.streak = await DR.hit(now); paintSession(); // every answer counts for the day's streak
   }
-  /* « ✓ C'est mon ouverture » : ce coup hors du livre est le tien ; sa carte disparaît et ne revient plus (cxOpMine) */
+  /* "✓ This is my opening": this out-of-book move is yours; its card disappears and never comes back (cxOpMine) */
   async function onMine(item) {
     if (item.kind !== 'op' || !item.playedUci) return;
     st.opOk = Object.assign({}, st.opOk, { [TR.opMineKey(item.fen, item.playedUci)]: Date.now() });
@@ -952,12 +952,12 @@
     box.addEventListener('toggle', (ev) => { if (ev.target.classList && ev.target.classList.contains('pfd')) { try { localStorage.setItem('cxProgFilters', ev.target.open ? '1' : '0'); } catch (e) { /* simple confort */ } } }, true);
     box.addEventListener('click', async (ev) => {
       const sh = ev.target.closest('.psech');
-      if (sh && !ev.target.closest('button, a, select, input')) { // replier / déplier une section (gardé)
+      if (sh && !ev.target.closest('button, a, select, input')) { // fold / unfold a section (kept)
         const s = sh.closest('.psec'), o = secShut(); s.classList.toggle('shut'); o[sh.dataset.sec] = s.classList.contains('shut');
         try { localStorage.setItem('cxProgSec', JSON.stringify(o)); } catch (e) { /* simple confort */ } return;
       }
       const gt = ev.target.closest('[data-goto], [data-p="goto"]');
-      if (gt) { // aller à une section ou à une carte : la section se déplie, la carte clignote
+      if (gt) { // go to a section or a card: the section unfolds, the card blinks
         const el = document.getElementById(gt.dataset.goto || gt.dataset.to); if (!el) return;
         const s = el.closest('.psec'); if (s && s.classList.contains('shut')) s.querySelector('.psech').click();
         el.scrollIntoView({ behavior: 'smooth', block: 'start' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); return;
@@ -965,20 +965,20 @@
       const f = ev.target.closest('[data-pf]');
       if (f) {
         const g = f.dataset.pf, v = f.dataset.v;
-        if (g === 'tc') { st.f.tc = v === 'all' ? [] : st.f.tc.includes(v) ? st.f.tc.filter((x) => x !== v) : st.f.tc.concat(v); if (st.f.tc.length === L.TCS.length) st.f.tc = []; } // plusieurs cadences à la fois
+        if (g === 'tc') { st.f.tc = v === 'all' ? [] : st.f.tc.includes(v) ? st.f.tc.filter((x) => x !== v) : st.f.tc.concat(v); if (st.f.tc.length === L.TCS.length) st.f.tc = []; } // several time controls at once
         else st.f[g] = g === 'n' || g === 'd' ? +v : v;
         keepF(); compute(); return;
       }
       const a = ev.target.closest('[data-p]'); if (!a) return;
       if (a.dataset.p === 'drill') { startDrill(); return; }
-      if (a.dataset.p === 'tree') { location.hash = '#open'; return; } // l'arbre d'ouvertures : l'onglet Ouvertures
-      if (a.dataset.p === 'blindon') { // la revue proposera l'analyse à l'aveugle (réglage du Studio, tout de suite)
+      if (a.dataset.p === 'tree') { location.hash = '#open'; return; } // the opening tree: the Openings tab
+      if (a.dataset.p === 'blindon') { // the review will offer the blind analysis (Studio setting, right away)
         const r = await new Promise((x) => chrome.storage.local.get('chessSettings', x)), s2 = CX.migrate(r.chessSettings);
         s2.features.autoLichessAnalysis.review.blindAsk = true; await new Promise((x) => chrome.storage.local.set({ chessSettings: s2 }, x));
         if (st.ctx.S && st.ctx.S.features) st.ctx.S.features.autoLichessAnalysis.review.blindAsk = true;
         paintPlan(); st.ctx.toast(T('plBlindDone')); return;
       }
-      if (a.dataset.p === 'pzt') { // 10 problèmes Lichess d'un thème, à ton niveau de problèmes
+      if (a.dataset.p === 'pzt') { // 10 Lichess puzzles of a theme, at your puzzle level
         const txt = a.textContent; a.disabled = true; a.textContent = T('pwLoading');
         try { const l = st.lvl || await loadLevel(null), items = await PZ.fetchItems(a.dataset.angle, 10, l.d, (k) => `${txt} · ${k + 1}/10`, T); if (!items.length) throw new Error('vide'); openTrainer(items, txt); } catch (e) { st.ctx.toast(T('pwFail')); }
         a.disabled = false; a.textContent = txt; return;
@@ -993,18 +993,18 @@
       if (a.dataset.p === 'lserr') { const row = st.lossRows[+a.dataset.i]; if (row) openTrainer(lsErrs(row).map((x) => errItem(x.r, x.m)), T('lsSet', { t: T('ls_' + row.k) })); return; }
       if (a.dataset.p === 'totime') { const c = st.box.querySelector('.card.tm'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
       if (a.dataset.p === 'html') { await htmlReport(); return; }
-      if (a.dataset.p === 'whlimit') { // pause conseillée après k parties d'affilée : le réglage du Studio (Outils), tout de suite
+      if (a.dataset.p === 'whlimit') { // break advised after k games in a row: the Studio setting (Tools), right away
         const k = +a.dataset.k, r = await new Promise((x) => chrome.storage.local.get('chessSettings', x)), s2 = CX.migrate(r.chessSettings);
         s2.features.sessionTracker.sessionLimit = k; await new Promise((x) => chrome.storage.local.set({ chessSettings: s2 }, x));
         if (st.ctx.S && st.ctx.S.features && st.ctx.S.features.sessionTracker) st.ctx.S.features.sessionTracker.sessionLimit = k;
         const b = st.box.querySelector('#pg-when'); if (b) b.outerHTML = whenHtml(); st.ctx.toast(T('whDone', { k })); return;
       }
-      if (a.dataset.p === 'lspz') { // 5 problèmes Lichess sur la cause de tes défaites (motif tactique, ou finale)
+      if (a.dataset.p === 'lspz') { // 5 Lichess puzzles on the cause of your losses (tactical motif, or endgame)
         const t = a.dataset.t, angle = t === 'endgame' ? 'endgame' : (A.THEMES[t] || A.THEMES.tactic).lichess, txt = a.textContent; a.disabled = true; a.textContent = T('pwLoading');
         try { const l = st.lvl || await loadLevel(null), items = await PZ.fetchItems(angle, 5, l.d, (k) => `${txt} · ${k + 1}/5`, T); if (!items.length) throw new Error('vide'); openTrainer(items, txt); } catch (e) { st.ctx.toast(T('pwFail')); }
         a.disabled = false; a.textContent = txt; return;
       }
-      if (a.dataset.p === 'pz5') { // 5 problèmes Lichess par type d'erreur rencontré dans ces parties, ici
+      if (a.dataset.p === 'pz5') { // 5 Lichess puzzles per mistake type met in these games, here
         const groups = typeGroups(), txt = a.textContent; if (!groups.length) return;
         a.disabled = true; a.textContent = T('pwLoading');
         try {
@@ -1037,18 +1037,18 @@
       else if (t.id === 'pg-drill-n') { try { localStorage.setItem('cxDrillSize', String(DR.sizeOf(t.value))); } catch (e) { /* simple confort */ } if (st.pool) await DR.save(st.drill, DR.infoOf(st.pool, st.drill, Date.now(), drillSize())); paintDrill(); }
       else if (t.id === 'pg-lvl') { const l = st.lvl; l.d = +t.value; l.hist = []; delete l.fresh; await PZ.save(l); paintLevel(); }
       else if (t.id === 'pg-lvl-auto') { const l = st.lvl; l.auto = t.checked; delete l.fresh; await PZ.save(l); }
-      else if (t.id === 'pg-badge') { st.badge = t.checked; try { chrome.storage.local.set({ cxBadge: t.checked }); } catch (e) { /* hors extension */ } }
+      else if (t.id === 'pg-badge') { st.badge = t.checked; try { chrome.storage.local.set({ cxBadge: t.checked }); } catch (e) { /* outside the extension */ } }
     });
   }
 
   globalThis.CXProg = {
-    /* ctx : { S, profile, superOn, fillVideos, toast } (lus à chaque affichage) */
+    /* ctx: { S, profile, superOn, fillVideos, toast } (read at each render) */
     show(box, ctx) { if (st.box !== box) { st.box = box; wire(box); } st.ctx = ctx; return compute(); },
-    /* filtres choisis ailleurs (historique, analyse de parties) */
+    /* filters chosen elsewhere (history, game analysis) */
     preset(f) { st.f = Object.assign({}, DEF, f); st.f.tc = tcList(st.f.tc); keepF(); },
-    /* bouton « Positions du jour » du hub : la séance démarre dès que les positions sont prêtes */
+    /* hub's "Positions of the day" button: the session starts as soon as the positions are ready */
     wantDrill() { st.autoDrill = true; },
-    /* bouton « Séance du jour » du hub */
+    /* hub's "Daily session" button */
     wantSession() { st.autoSession = true; }
   };
 })();

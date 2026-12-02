@@ -1,7 +1,7 @@
-// v2.30 : une sortie du livre qui ne coûte rien n'est pas une erreur. Le livre ne connaît que les lignes qui ont un nom : après
-// 1.d4 c6 il ne cite que 2.c4 et 2.Nf3, et 2.Bf4 (la London, très bon coup) devenait une carte « joue la théorie » de la séance.
-// Désormais : carte seulement si le coup de sortie coûte (imprécision ou pire) ; « ✓ C'est mon ouverture » retire une carte pour de
-// bon ; dans une carte d'ouverture, un coup hors du livre que le moteur trouve aussi bon est accepté.
+// v2.30: a book exit that costs nothing is not a mistake. The book only knows the lines that have a name: after
+// 1.d4 c6 it only lists 2.c4 and 2.Nf3, and 2.Bf4 (the London, a very good move) became a "play the theory" card in the session.
+// Now: a card only if the exit move costs something (inaccuracy or worse); "✓ This is my opening" removes a card for
+// good; in an opening card, an off-book move that the engine finds just as good is accepted.
 const { launch } = require('./browser'); const path = require('path'), fs = require('fs'), vm = require('vm');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
@@ -11,35 +11,35 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
 const read = (f) => fs.readFileSync(path.join(EXT, f), 'utf8');
 const load = (files) => { const ctx = { console }; ctx.globalThis = ctx; vm.createContext(ctx); files.forEach((f) => vm.runInContext(read(f), ctx)); return ctx; };
 
-// la London (ta partie) : 2.Bf4 sort du livre sans rien coûter (2.c4 +0,45, 2.Bf4 +0,30)
+// the London (your game): 2.Bf4 leaves the book without costing anything (2.c4 +0.45, 2.Bf4 +0.30)
 const LON = ['d4', 'c6', 'Bf4', 'd5', 'e3', 'Nf6', 'Nf3', 'Bf5', 'c4', 'e6', 'Nc3', 'Nbd7'];
 const LON_EV = LON.concat(['']).map((_, i) => ({ cp: i <= 2 ? 45 : 30 }));
-// l'Italienne : 4.a3 sort du livre en coûtant (+0,3 → −1), puis 5.Nc3 est une gaffe
+// the Italian: 4.a3 leaves the book at a cost (+0.3 → −1), then 5.Nc3 is a blunder
 const ITA = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Bc5', 'a3', 'Nf6', 'Nc3', 'O-O', 'd3', 'd6'];
 const ITA_EV = ITA.concat(['']).map((_, i) => (i === 7 ? { cp: -100 } : i <= 8 ? { cp: 30 } : { cp: -450 }));
 const ITA_BEST = ITA.map((_, i) => (i === 8 ? 'd2d3' : null));
 
-/* ================================================================ sans navigateur */
+/* ================================================================ without a browser */
 const P = load(['analyse/vendor/chess.js', 'review/bookkey.js', 'review/book.js', 'review/classify.js', 'analyse/lib/core.js', 'shared/library.js', 'analyse/drill.js', 'analyse/training.js', 'shared/backup.js']);
 const Cc = P.ChessLib.Chess, play = (sans) => { const c = new Cc(), out = []; sans.forEach((s) => { const f = c.fen(), m = c.move(s); out.push({ fenBefore: f, uci: m.from + m.to + (m.promotion || ''), color: m.color, san: m.san }); }); return out; };
 const repOf = (sans, evals, best, bookPly) => P.CXA.scoreFromReview({ me: 'w' }, { eng: {} }, P.CXReview.classify({ sans, evals, bestUcis: best || sans.map(() => null), bookPly, bookExact: true, eng: {} }, { superBrilliant: false, mateMax: 12 }));
 const ex = P.CXBook.exit(play(LON));
-ok(ex && ex.ply === 2 && ex.book.includes('c2c4') && !ex.book.includes('c1f4'), 'le livre (lignes qui ont un nom) : après 1.d4 c6, seulement 2.c4 et 2.Nf3 ; 2.Bf4 en sort', ex && ex.book);
+ok(ex && ex.ply === 2 && ex.book.includes('c2c4') && !ex.book.includes('c1f4'), 'the book (lines that have a name): after 1.d4 c6, only 2.c4 and 2.Nf3; 2.Bf4 leaves it', ex && ex.book);
 const lon = repOf(LON, LON_EV, null, 2), ita = repOf(ITA, ITA_EV, ITA_BEST, 6);
 ok(P.CXA.REP_V === 7 && lon.op && lon.op.san === 'Bf4' && lon.op.ep <= 0.05 && lon.op.cls === 'excellent' && ita.op && ita.op.san === 'a3' && ita.op.ep > 0.05 && ita.op.cls === 'inaccuracy',
-  'le bilan d\'une partie dit ce que coûte la sortie du livre : 2.Bf4 « excellent », 4.a3 « imprécision »', { lon: lon.op && [lon.op.ep, lon.op.cls], ita: ita.op && [ita.op.ep, ita.op.cls] });
+  'a game\'s overview says what the book exit costs: 2.Bf4 "excellent", 4.a3 "inaccuracy"', { lon: lon.op && [lon.op.ep, lon.op.cls], ita: ita.op && [ita.op.ep, ita.op.cls] });
 const T = P.CXTrain, R = (rep, key, at) => Object.assign({ key, at }, rep);
 const p1 = T.opPoolOf([R(lon, 'l1', 3), R(lon, 'l2', 2), R(ita, 'i1', 1)]);
-ok(p1.pool.length === 1 && p1.map.get(p1.pool[0].id).op.san === 'a3', 'cartes : ta London (2 parties) n\'en fait plus ; la sortie qui coûte (4.a3) en fait une', p1.pool.map((x) => p1.map.get(x.id).op.san));
+ok(p1.pool.length === 1 && p1.map.get(p1.pool[0].id).op.san === 'a3', 'cards: your London (2 games) no longer makes one; the exit that costs (4.a3) makes one', p1.pool.map((x) => p1.map.get(x.id).op.san));
 const okMap = { [T.opMineKey(ita.op.fen, ita.op.uci)]: Date.now() };
 ok(T.opPoolOf([R(ita, 'i1', 1)], okMap).pool.length === 0 && T.opPoolOf([R(Object.assign({}, ita, { op: Object.assign({}, ita.op, { ep: undefined, cls: undefined }) }), 'old', 1)]).pool.length === 1,
-  '« C\'est mon ouverture » : la carte ne revient plus ; un ancien bilan (sans le coût) garde sa carte jusqu\'au recalcul');
+  '"This is my opening": the card no longer comes back; an old overview (without the cost) keeps its card until recomputed');
 {
   const m = P.CX.Backup.merge({ cxOpMine: { a: 1 } }, P.CX.Backup.pack({ cxOpMine: { b: 2 } }).local);
-  ok(m.write.cxOpMine && m.write.cxOpMine.a === 1 && m.write.cxOpMine.b === 2, 'sauvegarde : les ouvertures gardées s\'additionnent', m.write.cxOpMine);
+  ok(m.write.cxOpMine && m.write.cxOpMine.a === 1 && m.write.cxOpMine.b === 2, 'backup: the kept openings add up', m.write.cxOpMine);
 }
 
-/* ================================================================ dans Edge : la séance du jour */
+/* ================================================================ in Edge: the daily session */
 (async () => {
   const ctx = await launch(EXT, { width: 1450, height: 950 });
   await ctx.route('https://lichess.org/api/puzzle/batch/**', (r) => {
@@ -65,23 +65,23 @@ ok(T.opPoolOf([R(ita, 'i1', 1)], okMap).pool.length === 0 && T.opPoolOf([R(Objec
   await an.goto(base + 'analyse/analyse.html#prog'); await an.reload();
   const seTxt = () => an.evaluate(() => ((document.querySelector('#pg-session .sewhat') || {}).textContent || ''));
   ok(await until(an, () => /sortie/.test((document.querySelector('#pg-session .sewhat') || {}).textContent || ''), 20000) && /^1 sortie\(s\) du livre/.test(await seTxt()),
-    'séance du jour : une seule sortie du livre (4.a3), plus ta London', await seTxt());
+    'daily session: a single book exit (4.a3), no more London', await seTxt());
   await an.click('#pg-session [data-p="session"]');
   await until(an, () => !document.getElementById('trainer').hidden && !!document.querySelector('#trainer .trn-title'), 15000);
   const c0 = await an.evaluate(() => ({ sub: document.querySelector('#trainer .trn-side .muted').textContent, mine: !!document.querySelector('#trainer [data-t="mine"]'), hint: (document.querySelector('#trainer .trn-mine small') || {}).textContent, dots: document.querySelectorAll('#trainer .tdot').length }));
-  ok(/4\.a3, hors du livre/.test(c0.sub) && !/Bf4/.test(c0.sub) && c0.mine && /ne reviendra plus/.test(c0.hint || ''), 'la carte d\'ouverture : 4.a3 (pas 2.Bf4), avec « ✓ C\'est mon ouverture »', c0);
+  ok(/4\.a3, hors du livre/.test(c0.sub) && !/Bf4/.test(c0.sub) && c0.mine && /ne reviendra plus/.test(c0.hint || ''), 'the opening card: 4.a3 (not 2.Bf4), with "✓ This is my opening"', c0);
   await an.screenshot({ path: path.join(OUT, 'v230-carte.png') });
-  // un coup hors du livre que le moteur trouve aussi bon : accepté (4.d3 est dans le livre ; 4.h3, 4.Qe2… sont jugés par le moteur)
+  // an off-book move that the engine finds just as good: accepted (4.d3 is in the book; 4.h3, 4.Qe2… are judged by the engine)
   await an.click('#trainer [data-t="mine"]'); await an.waitForTimeout(500);
   const c1 = await an.evaluate(() => ({ dot0: document.querySelector('#trainer .tdot').className, at: document.querySelector('#trainer .trn-top .tag').textContent, title: document.querySelector('#trainer .trn-title').textContent }));
   const kept = await an.evaluate(() => new Promise((r) => chrome.storage.local.get('cxOpMine', (x) => r(x.cxOpMine || {}))));
-  ok(/\bmine\b/.test(c1.dot0) && /^2 \//.test(c1.at) && Object.keys(kept).length === 1 && / a2a3$/.test(Object.keys(kept)[0]), '« C\'est mon ouverture » : pastille bleue, carte suivante, coup gardé', { c1, kept: Object.keys(kept) });
+  ok(/\bmine\b/.test(c1.dot0) && /^2 \//.test(c1.at) && Object.keys(kept).length === 1 && / a2a3$/.test(Object.keys(kept)[0]), '"This is my opening": blue chip, next card, move kept', { c1, kept: Object.keys(kept) });
   await an.click('#trainer [data-t="close"]'); await an.waitForTimeout(400);
   await an.reload(); await until(an, () => !!document.querySelector('#pg-session .sebody'), 20000); await an.waitForTimeout(1500);
   const after = await seTxt(), info = await an.evaluate(() => new Promise((r) => chrome.storage.local.get('cxOpInfo', (x) => r(x.cxOpInfo || null))));
-  ok(!/sortie/.test(after) && info && info.fresh === 0, 'rechargé : plus aucune sortie du livre dans la séance (ni sur le hub et l\'icône)', { after, info });
+  ok(!/sortie/.test(after) && info && info.fresh === 0, 'reloaded: no more book exit in the session (nor on the hub and the icon)', { after, info });
 
-  /* ---------------- le plateau : un coup hors du livre jugé par le moteur (ici un juge simulé) */
+  /* ---------------- the board: an off-book move judged by the engine (here a simulated judge) */
   const judged = await an.evaluate(async () => {
     const out = {};
     for (const okv of [true, false]) {
@@ -96,9 +96,9 @@ ok(T.opPoolOf([R(ita, 'i1', 1)], okMap).pool.length === 0 && T.opPoolOf([R(Objec
     return out;
   });
   ok(judged.true && /ALT h2h3 c2c3/.test(judged.true.msg) && judged.true.res && judged.true.res.solved && judged.false && !(judged.false.res && judged.false.res.solved) && !/ALT/.test(judged.false.msg || ''),
-    'carte d\'ouverture : un coup hors du livre aussi bon pour le moteur est réussi ; sinon, raté', judged);
+    'opening card: an off-book move just as good for the engine is a success; otherwise, failed', judged);
 
-  ok(!errs.length, 'aucune erreur de script dans les pages', errs);
+  ok(!errs.length, 'no script error in the pages', errs);
   await ctx.close();
   console.log(`\n${pass} PASS, ${fail} FAIL`);
   process.exit(fail ? 1 : 0);

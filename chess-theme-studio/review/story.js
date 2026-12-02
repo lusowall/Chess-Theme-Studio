@@ -1,10 +1,10 @@
-/* « Le récit de ta partie » : quelques phrases en tête du bilan de la revue — ton ouverture et qui a quitté la théorie, la première
-   prise d'avantage, le tournant, les occasions manquées, la fin (et ce qu'elle cache), la pendule, la précision.
-   Fonction pure build(d, T) → [phrases], utilisable dans Node (tests). d : {
-     me: 'w' | 'b', moves: RES.moves (cls, color, ply, san, mate, evalBefore, evalAfter, loss — évaluations vues des Blancs),
-     ep: (éval vue des Blancs) => points attendus de ton camp (0 à 1), fmt: (éval) => texte (+1.2, −M3 ; l'éval lui arrive déjà dans ton camp),
+/* "The story of your game": a few sentences at the top of the review summary — your opening and who left the theory, the first
+   advantage, the turning point, the missed chances, the end (and what it hides), the clock, the accuracy.
+   Pure function build(d, T) → [sentences], usable in Node (tests). d: {
+     me: 'w' | 'b', moves: RES.moves (cls, color, ply, san, mate, evalBefore, evalAfter, loss — evaluations seen from White),
+     ep: (eval seen from White) => expected points of your side (0 to 1), fmt: (eval) => text (+1.2, −M3; the eval reaches it already on your side),
      opening, theory: { ply, mine, m } | null, winner: 'white' | 'black' | null, status, flag: 'me' | 'opp' | null,
-     clk: [secondes restantes après chaque demi-coup] | null, tc: { base, inc } | null, acc: { w, b } } */
+     clk: [seconds left after each ply] | null, tc: { base, inc } | null, acc: { w, b } } */
 (function (root) {
   'use strict';
   const GLYPH = { blunder: '??', mistake: '?', miss: '?', inaccuracy: '?!', brilliant: '!!', superBrilliant: '!!', great: '!' };
@@ -22,12 +22,12 @@
     const cpMe = (e) => { const x = mine(e); return !x ? 0 : x.mate != null && x.mate !== 0 ? (x.mate > 0 ? 1e4 : -1e4) : x.cp || 0; };
     const join = (a) => (a.length > 1 ? a.slice(0, -1).join(', ') + ' ' + T('stAnd') + ' ' + a[a.length - 1] : a[0] || '');
 
-    // 1. l'ouverture, et qui en est sorti le premier
+    // 1. the opening, and who left it first
     const col = T(me === 'w' ? 'stWhite' : 'stBlack'), th = d.theory && d.theory.m ? d.theory : null;
     out.push(d.opening ? T('stOpen', { o: d.opening, c: col }) : T('stOpenNo', { c: col }));
     if (th) out.push(T(th.mine ? 'stThMine' : 'stThOpp', { n: moveNo(th.m), m: label(th.m, false) }));
 
-    // 2. la première prise d'avantage nette (±1,5 qui tient au coup suivant), d'un côté ou de l'autre
+    // 2. the first clear advantage (±1.5 that holds on the next move), for either side
     let first = null;
     for (let i = th ? th.ply : 0; i < mv.length && !first; i++) {
       const was = cpMe(mv[i].evalBefore), a = cpMe(mv[i].evalAfter), b = i + 1 < mv.length ? cpMe(mv[i + 1].evalAfter) : a;
@@ -38,16 +38,16 @@
       out.push(T(first.up ? (byMe ? 'stAdvMe' : 'stAdvGift') : (byMe ? 'stDisMe' : 'stDisOpp'), { n: moveNo(m), m: label(m), e: ev(m.evalAfter) }));
     }
 
-    // 3. le tournant : la plus grosse bascule (gaffe, erreur ou occasion manquée, des deux côtés)
+    // 3. the turning point: the biggest swing (blunder, mistake or missed chance, either side)
     let turn = null;
     mv.forEach((m) => { if (!['blunder', 'mistake', 'miss'].includes(m.cls)) return; const dp = P(m.evalAfter) - P(m.evalBefore); if (!turn || Math.abs(dp) > Math.abs(turn.dp)) turn = { m, dp }; });
     if (turn && Math.abs(turn.dp) >= 0.2 && !(first && first.m === turn.m)) out.push(T(turn.m.color === me ? 'stTurnMe' : 'stTurnOpp', { n: moveNo(turn.m), m: label(turn.m), a: ev(turn.m.evalBefore), b: ev(turn.m.evalAfter) }));
 
-    // 4. tes occasions manquées (hors tournant)
+    // 4. your missed chances (outside the turning point)
     const misses = mv.filter((m) => m.color === me && m.cls === 'miss' && !(turn && turn.m === m) && !(first && first.m === m));
     if (misses.length) out.push(T(misses.length > 1 ? 'stMissP' : 'stMiss', { n: misses.length, m: label(misses[0]) }));
 
-    // 5. la fin, et ce qu'elle cache
+    // 5. the end, and what it hides
     const last = mv[mv.length - 1], st = String(d.status || '').toLowerCase();
     const winner = d.winner || (last.mate ? (last.color === 'w' ? 'white' : 'black') : null), won = winner === (me === 'w' ? 'white' : 'black'), lost = !!winner && !won;
     const how = last.mate || /mate/.test(st) ? 'Mate' : d.flag || /timeout|outoftime|time$/.test(st) ? 'Time' : /resign/.test(st) ? 'Resign' : /abandon/.test(st) ? 'Abandon' : '';
@@ -60,7 +60,7 @@
     else if (drawKind != null && maxI >= 0 && pts[maxI] >= 0.8) out.push(T('stDrawWon', { e: ev(mv[maxI].evalAfter), n: moveNo(mv[maxI]) }));
     if (lost && how === 'Time' && pts[pts.length - 1] >= 0.55) out.push(T('stTimeBetter', { e: ev(last.evalAfter) }));
 
-    // 6. la pendule : ta plus longue réflexion, ton passage sous 10 % du temps
+    // 6. the clock: your longest think, your drop under 10% of the time
     const tc = d.tc, clk = d.clk;
     if (tc && tc.base > 0 && Array.isArray(clk) && clk.length >= mv.length) {
       let prev = tc.base, longest = null, tt = null;
@@ -75,7 +75,7 @@
       if (tt) out.push(T(lost && how === 'Time' ? 'stTTLost' : 'stTT', { n: moveNo(tt.m), t: mmss(tt.left) }));
     }
 
-    // 7. précision et coups marquants
+    // 7. accuracy and notable moves
     const a = d.acc || {};
     if (a[me] != null) out.push(T(a[op] != null ? 'stAcc' : 'stAccMe', { a: (+a[me]).toFixed(1), b: a[op] != null ? (+a[op]).toFixed(1) : '' }));
     const cnt = {}; mv.forEach((m) => { if (m.color === me) cnt[m.cls] = (cnt[m.cls] || 0) + 1; });

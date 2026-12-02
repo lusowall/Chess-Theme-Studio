@@ -1,5 +1,5 @@
-/* Carte Elo : pseudo, elo actuel et courbe d'évolution (cadence « classique » = Rapid sur Chess.com, Classical sur Lichess).
-   Utilisée par la page Analyse, le hub du site (via le service worker) et ce même fichier chargé dans le service worker. */
+/* Elo card: username, current Elo and progress curve ("classical" time control = Rapid on Chess.com, Classical on Lichess).
+   Used by the Analysis page, the site's hub (via the service worker) and this same file loaded in the service worker. */
 (function (root) {
   'use strict';
   const R = (root.CXR = root.CXR || {});
@@ -30,7 +30,7 @@
     R.KINDS.lichess.forEach((k) => { const h = hist.find((x) => String(x.name).toLowerCase() === k); out.kinds[k] = { cur: info.perfs && info.perfs[k] ? info.perfs[k].rating : null, pts: h ? thin(h.points.map((p) => p[3])) : [] }; });
     return out;
   };
-  /* avec cache (30 min) dans chrome.storage.local ; renvoie { data, kind, platform } */
+  /* with a cache (30 min) in chrome.storage.local; returns { data, kind, platform } */
   R.get = async function (force) {
     const r = await new Promise((res) => chrome.storage.local.get(['chessAnalysisProfile', 'chessProfileCache', 'chessPopupKind'], res));
     const prof = r.chessAnalysisProfile || {}; if (!prof.username) return null;

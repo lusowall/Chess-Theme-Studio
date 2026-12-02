@@ -1,5 +1,5 @@
-/* Plateau « trouve le meilleur coup » (analyse/board.js) et entraîneur par-dessus la page (analyse/trainer.js) :
-   partagés par la page Analyse et la revue. Couleurs fixes (le thème des cases arrive par --l / --d). */
+/* "Find the best move" board (analyse/board.js) and trainer over the page (analyse/trainer.js):
+   shared by the Analysis page and the review. Fixed colours (the squares' theme comes through --l / --d). */
 .cxb-acts a.btn{display:inline-block;text-decoration:none;background:#312e2b;color:#fff;border:1px solid #3d3b37;border-radius:8px;padding:5px 10px;font-size:12.5px}
 .cxb-acts a.btn:hover{border-color:#81b64c}
 .cxb-acts button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid #3d3b37;padding:5px 10px;font-size:12.5px;color:#fff;background:#312e2b}.cxb-acts button:hover{border-color:#81b64c}.cxb-acts button:disabled{opacity:.45;cursor:not-allowed}
@@ -11,7 +11,7 @@
 .cxb{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;width:100%;max-width:380px;border:2px solid #423f3c;border-radius:6px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
 .cxb .sq{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .cxb .lt{background:var(--l)}.cxb .dk{background:var(--d)}
-/* plateau en image (thème) : l'image sous les cases, les surlignages restent (background-image des cases) */
+/* image board (theme): the image under the squares, the highlights stay (background-image of the squares) */
 .cxb.img{background-size:100% 100%;background-repeat:no-repeat}.cxb.img .lt,.cxb.img .dk{background-color:transparent}
 .cxb .pc{position:absolute;inset:0;background-size:contain;background-repeat:no-repeat;background-position:center;pointer-events:none}
 .cxb .sel{box-shadow:inset 0 0 0 4px #f0b429}.cxb .hint{box-shadow:inset 0 0 0 4px #4aa3ff}
@@ -30,7 +30,7 @@
 .cxb.wrong{box-shadow:0 0 0 3px #e0473a,0 0 24px rgba(224,71,58,.55);animation:cxwrong .45s ease}
 @keyframes cxwrong{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
 .cxb .pc.gone{opacity:.22}
-/* le moteur réfléchit : un sablier sur la pièce qui vient de jouer (elle reste sur sa case) */
+/* the engine is thinking: an hourglass on the piece that just moved (it stays on its square) */
 .cxb .bdg{position:absolute;right:-4%;top:-4%;width:40%;height:40%;z-index:5;pointer-events:none}
 .cxb .bdg.ld{display:flex;align-items:center;justify-content:center}
 .cxb .bdg.ld .spinb{display:block;width:80%;height:80%;border-radius:50%;background:#6f6c66;box-shadow:0 1px 3px rgba(0,0,0,.5);position:relative}

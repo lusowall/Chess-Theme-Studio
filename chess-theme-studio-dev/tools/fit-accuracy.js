@@ -1,4 +1,4 @@
-// Affinage : grille plus fine, plafond par coup, traitement des mats, et contrôle sur les vraies évaluations Lichess.
+// Fine-tuning: finer grid, cap per move, mate handling, and a check against the real Lichess evaluations.
 const fs = require('fs'), path = require('path');
 const games = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'dataset.json'), 'utf8'));
 const evals = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'evals.json'), 'utf8'));
@@ -11,12 +11,12 @@ const grid = []; for (const K of [0.0015, 0.00175, 0.002, 0.00225, 0.0025, 0.002
 const model = (p) => (s) => 100 * Math.exp(-p.a * meanLoss(s, p.K, p.M, p.cap));
 const res = grid.map((p) => ({ ...p, e: mae(model(p), rows) })).sort((x, y) => x.e - y.e);
 console.log('Top 8 :'); res.slice(0, 8).forEach((r) => console.log(JSON.stringify(r)));
-// validation croisée, 6 plis, par partie
+// cross-validation, 6 folds, by game
 const folds = [0, 1, 2, 3, 4, 5].map((k) => rows.filter((s, i) => Math.floor(i / 2) % 6 === k)); let cv = 0;
 folds.forEach((test, k) => { const train = folds.filter((_, j) => j !== k).flat(); let b = null; for (const p of grid) { const e = mae(model(p), train); if (!b || e < b.e) b = { ...p, e }; } cv += mae(model(b), test) * test.length; });
-console.log('validation croisée fine : écart', (cv / rows.length).toFixed(2));
-// sur les vraies évaluations Lichess
+console.log('fine cross-validation: gap', (cv / rows.length).toFixed(2));
+// on the real Lichess evaluations
 const lg = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fixtures', 'UgIXtZYh.lichess.json'), 'utf8'));
 const lev = [{ cp: 15 }]; let last = { cp: 15 }; lg.analysis.forEach((a) => { if (a.mate != null || a.eval != null) last = a.mate != null ? { mate: a.mate } : { cp: a.eval }; lev.push({ ...last }); });
 if (lev.length) lev[lev.length - 1] = { mate: 1 };
-for (const p of [{ K: 0.002, a: 0.1, M: null, cap: 100 }, res[0], res[1], res[2]]) console.log('Ta partie, évals Lichess, 51.9/46.1 attendus', JSON.stringify(p), '->', ['w', 'b'].map((c) => model(p)({ ev: lev, c }).toFixed(1)).join(' / '), ' | évals locales ->', ['w', 'b'].map((c) => model(p)(rows.find((s) => /186394337882/.test(s.g.url) && s.c === c)).toFixed(1)).join(' / '));
+for (const p of [{ K: 0.002, a: 0.1, M: null, cap: 100 }, res[0], res[1], res[2]]) console.log('Your game, Lichess evals, 51.9/46.1 expected', JSON.stringify(p), '->', ['w', 'b'].map((c) => model(p)({ ev: lev, c }).toFixed(1)).join(' / '), ' | local evals ->', ['w', 'b'].map((c) => model(p)(rows.find((s) => /186394337882/.test(s.g.url) && s.c === c)).toFixed(1)).join(' / '));

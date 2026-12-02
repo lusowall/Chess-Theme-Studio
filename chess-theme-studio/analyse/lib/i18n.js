@@ -1,5 +1,5 @@
-/* Traductions : fr + 10 langues les plus jouées sur Chess.com (estimation : en, es, ru, pt, de, tr, it, pl, hi, id).
-   Ordre des tableaux = CXA.UI_LANGS. t(clé, {param}) ; setLang('fr'|'auto'|…). */
+/* Translations: fr + the 10 most played languages on Chess.com (estimate: en, es, ru, pt, de, tr, it, pl, hi, id).
+   Array order = CXA.UI_LANGS. t(key, {param}); setLang('fr'|'auto'|…). */
 (function (root) {
   'use strict';
   const A = (root.CXA = root.CXA || {});
@@ -178,7 +178,7 @@
   A.I18N = D;
   let cur = 'en';
   A.detectLang = function (pref) {
-    // langue par défaut : anglais (le choix de l'utilisateur se fait au 1er lancement ou dans la page Analyse)
+    // default language: English (the user chooses at first launch or in the Analysis page)
     return pref && A.UI_LANGS.includes(pref) ? pref : 'en';
   };
   A.setLang = function (pref) { cur = A.detectLang(pref); return cur; };

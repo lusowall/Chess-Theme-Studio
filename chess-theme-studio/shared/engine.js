@@ -1,6 +1,6 @@
-/* Stockfish dans un Worker (pages de l'extension), partagé par la revue et l'analyse de parties : le même calcul partout.
-   Pour une position : les 2 meilleures lignes, et le coup joué dans la même recherche (searchmoves s'il n'est pas dans les 2 lignes).
-   La perte d'un coup se lit donc directement (meilleur coup − coup joué), à une seule profondeur. */
+/* Stockfish in a Worker (extension pages), shared by the review and the game analysis: the same computation everywhere.
+   For a position: the 2 best lines, and the played move in the same search (searchmoves if it is not among the 2 lines).
+   A move's loss is therefore read directly (best move − played move), at a single depth. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -25,15 +25,15 @@
         const bad = new Promise((_, rej) => { w.onerror = (e) => rej(new Error(e.message || 'worker')); });
         await Promise.race([(async () => { let p = wait(/^uciok/); send('uci'); await p; send('setoption name Threads value 1'); send('setoption name Hash value 32'); p = wait(/^readyok/); send('isready'); await p; })(), bad, sleep(20000).then(() => { throw new Error('timeout'); })]);
       },
-      /* lignes triées, évaluations vues des Blancs : [{ cp|mate, uci, pv }] ; only = n'examiner que ce coup (searchmoves) */
+      /* sorted lines, evaluations from White's point of view: [{ cp|mate, uci, pv }]; only = examine only this move (searchmoves) */
       async analyse(fen, depth, k, only) {
         if (k !== mpv) { mpv = k; send('setoption name MultiPV value ' + k); }
         lines = {}; const p = wait(/^bestmove/); send('position fen ' + fen); send('go depth ' + depth + (only ? ' searchmoves ' + only : '')); await p;
         const f = fen.split(' ')[1] === 'b' ? -1 : 1;
         return Object.keys(lines).map(Number).sort((a, b) => a - b).map((i) => ({ cp: lines[i].cp == null ? null : f * lines[i].cp, mate: lines[i].mate == null ? null : f * lines[i].mate, uci: lines[i].uci, pv: lines[i].pv }));
       },
-      /* jouer contre toi : le coup du moteur à un niveau donné. lvl : { elo } (UCI_Elo, 1320 à 3190) ou { skill } (Skill Level 0 à 20),
-         avec { depth } ou { movetime } (ms). Un moteur à part : ses réglages de force ne touchent pas les calculs de la revue. */
+      /* play against you: the engine's move at a given level. lvl: { elo } (UCI_Elo, 1320 to 3190) or { skill } (Skill Level 0 to 20),
+         with { depth } or { movetime } (ms). A separate engine: its strength settings do not affect the review's computations. */
       async play(fen, lvl) {
         const want = lvl.elo ? 'e' + lvl.elo : 's' + (lvl.skill == null ? 20 : lvl.skill);
         if (want !== strength) {
@@ -49,23 +49,23 @@
     };
   };
   const evOf = (l) => (l.mate != null ? { mate: l.mate } : { cp: l.cp });
-  /* lignes vues du camp au trait (ep : points attendus, via CXReview.ep) avec l'évaluation vue des Blancs */
+  /* lines seen from the side to move (ep: expected points, via CXReview.ep) with the evaluation from White's point of view */
   CX.linesFor = (lines, color) => lines.map((l) => ({ uci: l.uci, ep: root.CXReview.ep(evOf(l), color), cp: l.cp, mate: l.mate, pv: l.pv }));
   CX.evalOfLine = (l) => (l.mate != null ? { mate: l.mate } : { cp: l.cp || 0 });
-  /* jouer contre le moteur (revue, cartes « convertir / tenir ») : niveaux approximatifs, Skill Level en dessous de 1320, UCI_Elo au-dessus ;
-     e = 0 : sa pleine force. Le niveau choisi est gardé (cxVsLevel, stockage des pages) ; sinon le plus proche de ton classement. */
+  /* play against the engine (review, "convert / hold" cards): approximate levels, Skill Level below 1320, UCI_Elo above;
+     e = 0: its full strength. The chosen level is kept (cxVsLevel, page storage); otherwise the one closest to your rating. */
   CX.VS_LEVELS = [{ e: 800, skill: 0, depth: 1 }, { e: 1000, skill: 3, depth: 2 }, { e: 1200, skill: 6, depth: 4 }, { e: 1400, elo: 1400, movetime: 400 }, { e: 1600, elo: 1600, movetime: 400 },
     { e: 1800, elo: 1800, movetime: 500 }, { e: 2000, elo: 2000, movetime: 500 }, { e: 2300, elo: 2300, movetime: 600 }, { e: 0, skill: 20, movetime: 1000 }];
   CX.vsLevelFor = (rating) => { const r = rating || 1200; let k = 0; CX.VS_LEVELS.forEach((x, i) => { if (x.e && Math.abs(x.e - r) < Math.abs(CX.VS_LEVELS[k].e - r)) k = i; }); return k; };
   CX.vsLevel = (rating) => { let v = null; try { v = root.localStorage.getItem('cxVsLevel'); } catch (e) { v = null; } return v != null && CX.VS_LEVELS[+v] ? +v : CX.vsLevelFor(rating); };
-  CX.workerCount = () => Math.max(1, Math.min(6, Math.floor((root.navigator.hardwareConcurrency || 4) / 2))); // la moitié des cœurs, 6 au plus
+  CX.workerCount = () => Math.max(1, Math.min(6, Math.floor((root.navigator.hardwareConcurrency || 4) / 2))); // half the cores, 6 at most
 
-  /* plusieurs moteurs, gardés d'une partie à l'autre (analyse de plusieurs parties) */
+  /* several engines, kept from one game to the next (analysis of several games) */
   CX.EnginePool = function (n) {
     const pool = [];
     return {
       async init() { for (let i = 0; i < (n || CX.workerCount()); i++) { const e = CX.Engine(); pool.push(e); await e.init(); } },
-      /* une partie : fens (n+1 positions) et ucis (n coups) -> { evals[n+1], eng{ i: { depth, lines, played } } } ; même calcul que la revue */
+      /* one game: fens (n+1 positions) and ucis (n moves) -> { evals[n+1], eng{ i: { depth, lines, played } } }; same computation as the review */
       async analyseGame(fens, ucis, depth, onPos, cancelled) {
         const N = fens.length, evals = Array.from({ length: N }, () => ({ cp: 0 })), eng = {};
         let next = 0, done = 0;

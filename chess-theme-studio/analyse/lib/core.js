@@ -1,5 +1,5 @@
-/* Cœur de la page Analyse : normalisation des parties, stats d'ouvertures, détection de motifs tactiques, bilan, export/import.
-   Fonctions pures (aucun accès au DOM) : utilisables dans la page et dans Node (tests). Dépend de chess.js (global ChessLib). */
+/* Core of the Analysis page: game normalisation, opening stats, tactical motif detection, report, export/import.
+   Pure functions (no DOM access): usable in the page and in Node (tests). Depends on chess.js (global ChessLib). */
 (function (root) {
   'use strict';
   const A = (root.CXA = root.CXA || {});
@@ -11,7 +11,7 @@
   const opp = (c) => (c === 'w' ? 'b' : 'w');
   A.MIN_GAMES_VARIANT = 10;
 
-  /* ------------------------------------------------------------------ normalisation des parties */
+  /* ------------------------------------------------------------------ game normalisation */
   const CC_DRAW = new Set(['agreed', 'repetition', 'stalemate', 'insufficient', '50move', 'timevsinsufficient']);
   const TC = { bullet: 'bullet', blitz: 'blitz', rapid: 'rapid', daily: 'long', ultraBullet: 'bullet', classical: 'long', correspondence: 'long' };
 
@@ -54,7 +54,7 @@
       players: { w: { name: wn || '', rating: g.players.white && g.players.white.rating }, b: { name: bn || '', rating: g.players.black && g.players.black.rating } } };
   };
 
-  /* ------------------------------------------------------------------ stats d'ouvertures */
+  /* ------------------------------------------------------------------ opening stats */
   A.aggregateOpenings = function (games, f) {
     f = f || {};
     const min = f.min == null ? A.MIN_GAMES_VARIANT : f.min;
@@ -74,7 +74,7 @@
     return { rows, hidden: all.length - rows.length, total, min };
   };
 
-  /* ------------------------------------------------------------------ rejouer une partie */
+  /* ------------------------------------------------------------------ replaying a game */
   A.replay = function (g) {
     const C = Chess();
     let sans = g.sans;
@@ -92,7 +92,7 @@
     return { fens, ucis, sans: out, final: { mate: c.isCheckmate(), stalemate: c.isStalemate(), turn: c.turn() } };
   };
 
-  /* ------------------------------------------------------------------ matériel / phase */
+  /* ------------------------------------------------------------------ material / phase */
   function material(c) {
     const m = { w: { p: 0, n: 0, b: 0, r: 0, q: 0 }, b: { p: 0, n: 0, b: 0, r: 0, q: 0 } };
     c.board().forEach((row) => row.forEach((p) => { if (p && p.type !== 'k') m[p.color][p.type]++; }));
@@ -114,7 +114,7 @@
     return 'mixed';
   };
 
-  /* ------------------------------------------------------------------ motifs tactiques */
+  /* ------------------------------------------------------------------ tactical motifs */
   const DIRS = { r: [[1, 0], [-1, 0], [0, 1], [0, -1]], b: [[1, 1], [1, -1], [-1, 1], [-1, -1]] };
   DIRS.q = DIRS.r.concat(DIRS.b);
   const val = (p) => (p ? V[p.type] : 0);
@@ -141,7 +141,7 @@
   }
 
   function gainOfCapture(c, m, mover) {
-    // gain matériel net (approx. d'échange) d'une capture
+    // net material gain (exchange approximation) of a capture
     if (!m.captured) return 0;
     const vt = V[m.captured], va = V[m.piece];
     const defenders = c.attackers(m.to, opp(mover)).length;
@@ -149,7 +149,7 @@
     return vt > va ? vt - va : 0;
   }
 
-  /* motif d'un coup donné (du point de vue de celui qui le joue) : mate | backRankMate | hangingPiece | fork | pin | skewer | tactic | null */
+  /* motif of a given move (from the point of view of the side playing it): mate | backRankMate | hangingPiece | fork | pin | skewer | tactic | null */
   A.motifOfMove = function (fen, uci) {
     const C = Chess(), c = new C(fen), mover = c.turn();
     const before = pinsSkewers(c, mover);
@@ -160,7 +160,7 @@
       const kr = mover === 'w' ? '8' : '1', ks = (() => { for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) { const p = c.get(sq(f, r)); if (p && p.type === 'k' && p.color === opp(mover)) return sq(f, r); } })();
       return ks && ks[1] === kr && (m.piece === 'r' || m.piece === 'q') && m.to[1] === kr ? 'backRankMate' : 'mate';
     }
-    // fourchette : la pièce jouée attaque au moins 2 cibles "gagnables" (roi, plus précieuse, ou sans défense)
+    // fork: the moved piece attacks at least 2 "winnable" targets (king, more valuable, or undefended)
     const targets = [];
     for (let f = 0; f < 8; f++) for (let r = 0; r < 8; r++) {
       const s = sq(f, r), p = c.get(s);
@@ -180,7 +180,7 @@
     return null;
   };
 
-  /* meilleur motif "statique" disponible pour celui qui joue dans cette position (sans moteur) */
+  /* best "static" motif available to the side to move in this position (no engine) */
   const PRIO = { mate: 6, backRankMate: 6, fork: 5, pin: 4, skewer: 4, hangingPiece: 3, tactic: 1 };
   A.staticBestMotif = function (fen) {
     const c = new (Chess())(fen);
@@ -192,19 +192,19 @@
     return best === 'tactic' ? null : best;
   };
 
-  /* ------------------------------------------------------------------ évaluations */
+  /* ------------------------------------------------------------------ evaluations */
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const cpOf = (e) => (!e ? 0 : e.mate != null && e.mate !== 0 ? (e.mate > 0 ? 1000 : -1000) : clamp(e.cp || 0, -1000, 1000));
   A.cpOf = cpOf;
   const winPct = (cp) => 50 + 50 * (2 / (1 + Math.exp(-0.00368208 * cp)) - 1);
   A.winPct = winPct;
-  /* même précision que la page de revue (réglée pour coller à chess.com) : voir review/classify.js */
+  /* same accuracy as the review page (tuned to match chess.com): see review/classify.js */
   const accWin = (e) => (e && e.mate != null && e.mate !== 0 ? (e.mate > 0 ? 100 : 0) : 100 / (1 + Math.exp(-0.002 * clamp(e && e.cp != null ? e.cp : 0, -1500, 1500))));
 
   const TACTICS = ['fork', 'pin', 'skewer', 'hangingPiece', 'mate', 'backRankMate'];
   A.TACTICS = TACTICS;
 
-  /* Note une partie à partir de ses évaluations : evals[i] = { cp, mate, best } (point de vue des Blancs) pour la position AVANT le coup i. */
+  /* Rates a game from its evaluations: evals[i] = { cp, mate, best } (White's point of view) for the position BEFORE move i. */
   A.scoreGame = function (g, rp, evals) {
     const C = Chess(), n = rp.ucis.length, s = g.color === 'w' ? 1 : -1;
     const phases = { opening: { moves: 0, inacc: 0, mist: 0, blund: 0, loss: 0 }, middlegame: { moves: 0, inacc: 0, mist: 0, blund: 0, loss: 0 }, endgame: { moves: 0, inacc: 0, mist: 0, blund: 0, loss: 0 } };
@@ -219,12 +219,12 @@
       const wb = winPct(before), wa = winPct(after), d = wb - wa;
       accSum += Math.min(30, Math.max(0, s * (accWin(evals[i]) - accWin(evals[i + 1])))); accN++; lossSum += loss; lossN++;
       const P = phases[ph]; P.moves++; P.loss += loss;
-      if (before < -600 || (before > 600 && after > 400)) continue; // partie déjà décidée : on ne juge pas
+      if (before < -600 || (before > 600 && after > 400)) continue; // game already decided: not judged
       const kind = d >= 30 ? 'blund' : d >= 20 ? 'mist' : d >= 10 ? 'inacc' : null;
       if (!kind) continue;
       P[kind]++;
       if (kind === 'inacc') continue;
-      // motif : coup raté (meilleur coup = tactique) ou tactique offerte (meilleure réponse adverse = tactique)
+      // motif: missed move (best move = tactic) or tactic allowed (opponent's best reply = tactic)
       let motif = null, how = null;
       const ev0 = evals[i], ev1 = evals[i + 1];
       const mateAgainst = ev1 && ev1.mate != null && ev1.mate !== 0 && s * ev1.mate < 0;
@@ -235,7 +235,7 @@
         else m2 = ev1 && ev1.best ? A.motifOfMove(rp.fens[i + 1], ev1.best) : A.staticBestMotif(rp.fens[i + 1]);
         if (mateFor) m1 = Math.abs(ev0.mate) === 1 && ev0.best ? A.motifOfMove(rp.fens[i], ev0.best) : 'mate';
         else if (ev0 && ev0.best && ev0.best !== rp.ucis[i]) m1 = A.motifOfMove(rp.fens[i], ev0.best);
-      } catch (e) { /* position exotique : on ignore le motif */ }
+      } catch (e) { /* exotic position: ignore the motif */ }
       if (m2 && m2 !== 'tactic') { motif = m2; how = 'allowed'; }
       else if (m1 && m1 !== 'tactic') { motif = m1; how = 'missed'; }
       let bestSan = null;
@@ -249,22 +249,22 @@
       plies: n, acpl: lossN ? Math.round(lossSum / lossN) : 0, accuracy: accN ? +(100 * Math.exp(-0.105 * accSum / accN)).toFixed(1) : null, eval20: e20 ? Math.round(s * cpOf(e20)) : null, phases, moments, endgame: egInfo };
   };
 
-  /* Résumé d'une partie de l'historique pour le bilan (même format que scoreGame), d'après le classement de sa revue :
-     les erreurs du bilan sont exactement celles de la revue (gaffes, erreurs, coups manqués, imprécisions), avec le thème en jeu
-     (ce que l'adversaire peut faire après le coup, sinon ce que le meilleur coup permettait), comme « Problèmes de ma partie ».
-     meta : entrée de l'historique ; data : ses données (cxRev:) ; res : CXReview.classify(...) de ces données. */
-  A.REP_V = 7; // v7 : op.ep / op.cls (ce que coûte la sortie du livre : un bon coup hors du livre n'est pas une erreur à réviser)
+  /* Summary of a history game for the report (same format as scoreGame), from its review's classification:
+     the report's mistakes are exactly those of the review (blunders, mistakes, missed moves, inaccuracies), with the theme at stake
+     (what the opponent can do after the move, otherwise what the best move allowed), like "Puzzles from my game".
+     meta: history entry; data: its data (cxRev:); res: CXReview.classify(...) of that data. */
+  A.REP_V = 7; // v7: op.ep / op.cls (what leaving the book costs: a good move out of the book is not a mistake to review)
   const KIND = { blunder: 'blund', mistake: 'mist', miss: 'miss', inaccuracy: 'inacc' };
   const P0 = () => ({ moves: 0, inacc: 0, mist: 0, miss: 0, blund: 0, loss: 0 });
-  /* « 180+2 » -> { base, inc } (secondes) ; correspondance : null */
+  /* "180+2" -> { base, inc } (seconds); correspondence: null */
   const tcParse = (x) => { const m = /^(\d+)(?:\+(\d+))?$/.exec(String(x || '')); return m && +m[1] > 0 ? { base: +m[1], inc: +(m[2] || 0) } : null; };
   A.tcParse = tcParse;
-  /* zeitnot : moins de 15 % du temps de départ (entre 10 s et 2 min) ; « trop vite » : moins de 3 s sur un coup, en blitz ou plus lent, hors zeitnot */
+  /* time trouble: less than 15% of the starting time (between 10 s and 2 min); "too fast": less than 3 s on a move, in blitz or slower, outside time trouble */
   A.timeLimits = (tc) => ({ tt: Math.round(Math.min(120, Math.max(10, 0.15 * tc.base))), fast: tc.base >= 180 ? 3 : null });
   A.scoreFromReview = function (meta, data, res) {
     const C = Chess(), color = meta.me === 'b' ? 'b' : 'w', s = color === 'w' ? 1 : -1, moves = res.moves, n = moves.length, ev = res.evals, eng = data.eng || {};
     const phases = { opening: P0(), middlegame: P0(), endgame: P0() }, moments = [];
-    // pendule (temps restant après chaque demi-coup) : temps passé sur chaque coup, zeitnot, coups joués trop vite
+    // clock (time left after each ply): time spent on each move, time trouble, moves played too fast
     const tc = tcParse(meta.tcs), clk = tc && Array.isArray(data.clk) && data.clk.length === n ? data.clk : null, lim = clk ? A.timeLimits(tc) : null;
     const time = clk ? { base: tc.base, inc: tc.inc, tt: lim.tt, fastLim: lim.fast, n: 0, inTT: 0, err: 0, ttErr: 0, fast: 0, spent: 0, ph: { opening: [0, 0], middlegame: [0, 0], endgame: [0, 0] } } : null;
     let lossSum = 0, lossN = 0, eg = null;
@@ -272,7 +272,7 @@
       const m = moves[i], ph = A.phaseOf(m.fenBefore, i);
       if (ph === 'endgame' && !eg) eg = { type: A.endgameType(m.fenBefore), adv: Math.round(s * cpOf(ev[i])) };
       if (m.color !== color) continue;
-      // perte en centipions : meilleur coup − coup joué, lus dans la même recherche quand on l'a (sinon : avant / après)
+      // loss in centipawns: best move − played move, read from the same search when available (otherwise: before / after)
       const e = eng[i], top = e && e.lines && e.lines[0], pl = top && (e.lines.find((l) => l.uci === m.uci) || (e.played && e.played.uci === m.uci ? e.played : null));
       const hasCp = (l) => l && (l.cp != null || l.mate != null), loss = clamp(pl && hasCp(top) && hasCp(pl) ? s * (cpOf(top) - cpOf(pl)) : s * (cpOf(ev[i]) - cpOf(ev[i + 1])), 0, 1000);
       const P = phases[ph]; P.moves++; P.loss += loss; lossSum += loss; lossN++;
@@ -293,34 +293,34 @@
         else m2 = reply ? A.motifOfMove(m.fenAfter, reply) : A.staticBestMotif(m.fenAfter);
         if (mateFor) m1 = Math.abs(ev0.mate) === 1 && m.bestUci ? A.motifOfMove(m.fenBefore, m.bestUci) : 'mate';
         else if (m.bestUci) m1 = A.motifOfMove(m.fenBefore, m.bestUci);
-      } catch (err) { /* position exotique : pas de thème */ }
+      } catch (err) { /* exotic position: no theme */ }
       if (m2 && m2 !== 'tactic') { motif = m2; how = 'allowed'; } else if (m1 && m1 !== 'tactic') { motif = m1; how = 'missed'; }
       let best = null; if (m.bestUci) { try { best = new C(m.fenBefore).move({ from: m.bestUci.slice(0, 2), to: m.bestUci.slice(2, 4), promotion: m.bestUci[4] }).san; } catch (err) { best = null; } }
-      // evb / eva : l'évaluation de ton côté avant et après le coup (centipions, ±1000 = mat) : causes des défaites, positions à convertir ou à tenir
+      // evb / eva: the evaluation from your side before and after the move (centipawns, ±1000 = mate): causes of losses, positions to convert or hold
       moments.push({ ply: i, no: Math.floor(i / 2) + 1, san: m.san, uci: m.uci, best, bestUci: best ? m.bestUci : null, kind, cls: m.cls, phase: ph, loss: Math.round(loss), ep: +m.loss.toFixed(3), motif, how, fen: m.fenBefore,
         prev: i > 0 ? moves[i - 1].uci : null, lines: top ? e.lines.slice(0, 2).map((l) => ({ uci: l.uci, ep: l.ep })) : null, depth: (e && e.depth) || null, left, spent, tt, evb: Math.round(s * cpOf(ev[i])), eva: Math.round(s * cpOf(ev[i + 1])) });
     }
     const e20 = ev[Math.min(20, n)];
     if (time) time.spent = Math.round(time.spent);
-    // sortie de la théorie : le coup qui suit le dernier coup « Théorique » de la revue ; mine : c'est toi qui en sors
+    // leaving the theory: the move after the review's last "Book" move; mine: you are the one leaving it
     let lastBook = -1; moves.forEach((m, i) => { if (m.cls === 'book') lastBook = i; });
     const book = lastBook >= 0 && lastBook + 1 < n ? { ply: lastBook + 1, mine: moves[lastBook + 1].color === color } : null;
-    // sortie du livre d'ouvertures (review/book.js, s'il est chargé) : la position, le coup joué, les coups de la théorie, la ligne suivie jusque-là
+    // leaving the opening book (review/book.js, if loaded): the position, the move played, the theory moves, the line followed so far
     const bx = root.CXBook && root.CX_BOOK ? root.CXBook.exit(moves) : null, dm = bx ? moves[bx.ply] : null;
-    // ep / cls : la perte du coup de sortie (points attendus, 0 à 1) et son classement dans la revue
+    // ep / cls: the loss of the exit move (expected points, 0 to 1) and its classification in the review
     const op = bx ? { ply: bx.ply, mine: dm.color === color, fen: dm.fenBefore, uci: dm.uci, san: dm.san, book: bx.book.slice(0, 6), name: bx.name, line: moves.slice(0, bx.ply).map((m) => m.uci),
       ep: typeof dm.loss === 'number' ? +dm.loss.toFixed(3) : null, cls: dm.cls || null } : null;
-    // ton meilleur moment de la partie, après l'ouverture (une position gagnante gâchée se voit ici)
+    // your best moment of the game, after the opening (a winning position thrown away shows here)
     let peak = null; for (let i = Math.min(8, n); i <= n; i++) { const v = Math.round(s * cpOf(ev[i])); if (!peak || v > peak.cp) peak = { cp: v, ply: i }; }
-    // ton roque (principe d'ouverture : roquer tôt) : son demi-coup, null si tu n'as pas roqué
+    // your castling (opening principle: castle early): its ply, null if you did not castle
     const cm = moves.find((m) => m.color === color && /^O-O/.test(m.san || '')), castle = cm ? cm.ply : null;
     return { v: A.REP_V, color, plies: n, acpl: lossN ? Math.round(lossSum / lossN) : 0, accuracy: res.accuracy[color], eval20: e20 ? Math.round(s * cpOf(e20)) : null, phases, moments, endgame: eg, time, book, op, peak, castle };
   };
-  /* pourquoi une partie perdue l'a été : sa cause principale. r : résumé de la partie (scoreFromReview) + result + flag.
-     flag : perdue au temps ; wasted : tu as été gagnant (+3 ou plus après l'ouverture) ; puis d'après le coup décisif (ta plus grosse
-     perte, quand tu n'étais pas déjà perdant) : tt (joué en zeitnot), opening (dans l'ouverture, ou sorti de l'ouverture à −2),
-     tactic (un motif tactique en jeu), endgame (en finale), blunder (une grosse erreur) ; slow : aucune erreur nette, la partie a glissé.
-     -> { cause, m : le coup décisif (ou null) } */
+  /* why a lost game was lost: its main cause. r: game summary (scoreFromReview) + result + flag.
+     flag: lost on time; wasted: you were winning (+3 or more after the opening); then from the decisive move (your biggest
+     loss, when you were not already lost): tt (played in time trouble), opening (in the opening, or out of the opening at −2),
+     tactic (a tactical motif at stake), endgame (in the endgame), blunder (a big mistake); slow: no clear mistake, the game slipped away.
+     -> { cause, m: the decisive move (or null) } */
   A.LOSS_CAUSES = ['flag', 'wasted', 'tt', 'opening', 'tactic', 'endgame', 'blunder', 'slow'];
   A.lossCause = function (r) {
     const dec = (r.moments || []).filter((m) => m.kind !== 'inacc' && !(m.evb != null && m.evb <= -300)).sort((a, b) => (b.ep || 0) - (a.ep || 0))[0] || null;
@@ -335,8 +335,8 @@
     else cause = 'blunder';
     return { cause, m: dec };
   };
-  /* positions à rejouer contre le moteur : win = tu étais gagnant (+3) et ton erreur a laissé filer l'avantage (partie non gagnée) ;
-     hold = la position se tenait (entre −3,5 et −0,6) et ton erreur l'a rendue perdue (partie perdue). -> [{ goal, m }] */
+  /* positions to replay against the engine: win = you were winning (+3) and your mistake let the advantage go (game not won);
+     hold = the position was holding (between −3.5 and −0.6) and your mistake made it lost (game lost). -> [{ goal, m }] */
   A.convertSpots = function (r) {
     const out = [];
     (r.moments || []).forEach((m) => {
@@ -346,9 +346,9 @@
     });
     return out;
   };
-  /* quand tu joues le mieux : par moment de la journée, jour de la semaine (lundi = 0) et rang de la partie dans une session (parties à
-     moins de gapMin minutes d'écart ; pas les parties par correspondance). games : [{ at (fin de la partie), result 'w'|'d'|'l', acc, tc }].
-     limit : après combien de parties d'affilée tu gagnes nettement moins qu'à la 1re (au moins 6 parties de chaque côté), sinon null */
+  /* when you play best: by time of day, day of the week (Monday = 0) and rank of the game in a session (games less than
+     gapMin minutes apart; not correspondence games). games: [{ at (end of the game), result 'w'|'d'|'l', acc, tc }].
+     limit: after how many games in a row you clearly win less than in the 1st (at least 6 games on each side), otherwise null */
   A.whenStats = function (games, gapMin) {
     const gap = (gapMin || 45) * 60000, B = () => ({ n: 0, w: 0, d: 0, l: 0, acc: 0, accN: 0 });
     const add = (x, g) => { x.n++; x[g.result]++; if (g.acc != null) { x.acc += g.acc; x.accN++; } };
@@ -367,8 +367,8 @@
     for (let i = 1; i < 4 && limit == null; i++) if (rank[0].n >= 6 && rank[i].n >= 6 && rank[0].score - rank[i].score >= 0.12) limit = i;
     return { n: list.length, part, day, rank, limit };
   };
-  /* principes d'ouverture : ton roque, sur les parties d'au moins 20 coups (40 demi-coups). early : part des parties où tu as roqué avant
-     ton 10e coup ; never : part où tu n'as pas roqué ; avg : le coup moyen de ton roque ; lossNever : part de défaites quand tu ne roques pas */
+  /* opening principles: your castling, on games of at least 20 moves (40 plies). early: share of games where you castled before
+     your 10th move; never: share where you did not castle; avg: the average move of your castling; lossNever: share of losses when you do not castle */
   A.castleStats = function (reviews) {
     const g = (reviews || []).filter((r) => r && r.plies >= 40 && r.castle !== undefined);
     if (!g.length) return null;
@@ -376,10 +376,10 @@
     return { n: g.length, early: done.filter((r) => mv(r) <= 10).length / g.length, never: no.length / g.length, avg: done.length ? done.reduce((a, r) => a + mv(r), 0) / done.length : null,
       lossNever: no.length ? no.filter((r) => r.result === 'l').length / no.length : null };
   };
-  /* contre qui tu joues bien : ton score et ta précision selon l'écart de classement (adversaire − toi), comparés au score que prévoit
-     l'Elo pour chaque partie (1 / (1 + 10^(écart/400))). games : [{ me, opp (classements de la partie), result: 'w' | 'd' | 'l', acc? }].
-     Tranches : m2 ≤ −200 < m1 ≤ −50 < eq < +50 ≤ p1 < +200 ≤ p2. perf : la performance (classement moyen des adversaires + 400·log10(p/(1−p))) ;
-     best / worst : la tranche (5 parties au moins) où tu fais le plus mieux / le moins bien que prévu. */
+  /* who you play well against: your score and accuracy by rating gap (opponent − you), compared with the score predicted by
+     Elo for each game (1 / (1 + 10^(gap/400))). games: [{ me, opp (ratings of the game), result: 'w' | 'd' | 'l', acc? }].
+     Brackets: m2 ≤ −200 < m1 ≤ −50 < eq < +50 ≤ p1 < +200 ≤ p2. perf: the performance (average opponent rating + 400·log10(p/(1−p)));
+     best / worst: the bracket (at least 5 games) where you do the most better / worse than predicted. */
   A.GAP_BUCKETS = ['m2', 'm1', 'eq', 'p1', 'p2'];
   A.oppStats = function (games) {
     const bOf = (g) => (g <= -200 ? 'm2' : g <= -50 ? 'm1' : g < 50 ? 'eq' : g < 200 ? 'p1' : 'p2');
@@ -398,8 +398,8 @@
     return { n: all.n, by, all, perf: all.n ? Math.round(opp / all.n + 400 * Math.log10(p / (1 - p))) : null, oppAvg: all.n ? Math.round(opp / all.n) : null, meAvg: all.n ? Math.round(me / all.n) : null,
       best: big.slice().sort((a, b) => by[b].diff - by[a].diff)[0] || null, worst: big.slice().sort((a, b) => by[a].diff - by[b].diff)[0] || null };
   };
-  /* gestion du temps sur plusieurs parties (celles qui ont la pendule) : part des erreurs en zeitnot, erreurs par coup avec ou sans
-     zeitnot, erreurs jouées trop vite, parties perdues au temps (r.flag === 'me'), temps moyen par coup selon la phase */
+  /* time management over several games (those with a clock): share of mistakes in time trouble, mistakes per move with or without
+     time trouble, mistakes played too fast, games lost on time (r.flag === 'me'), average time per move by phase */
   A.timeStats = function (reviews) {
     const g = reviews.filter((r) => r.time);
     if (!g.length) return null;
@@ -410,14 +410,14 @@
       if (x.fastLim) t.fastGames++; if (r.flag === 'me') t.flagged++; t.bases.push(x.base);
     });
     const normal = t.n - t.inTT;
-    t.ttShare = t.err ? t.ttErr / t.err : 0;                 // part de tes erreurs faites en zeitnot
-    t.rateTT = t.inTT ? t.ttErr / t.inTT : 0;                // erreurs par coup joué en zeitnot
-    t.rateNormal = normal ? (t.err - t.ttErr) / normal : 0;  // erreurs par coup joué sans zeitnot
+    t.ttShare = t.err ? t.ttErr / t.err : 0;                 // share of your mistakes made in time trouble
+    t.rateTT = t.inTT ? t.ttErr / t.inTT : 0;                // mistakes per move played in time trouble
+    t.rateNormal = normal ? (t.err - t.ttErr) / normal : 0;  // mistakes per move played without time trouble
     t.avg = Object.fromEntries(Object.keys(t.ph).map((p) => [p, t.ph[p][1] ? t.ph[p][0] / t.ph[p][1] : null]));
     return t;
   };
 
-  /* ------------------------------------------------------------------ ressources : problèmes + vidéos */
+  /* ------------------------------------------------------------------ resources: puzzles + videos */
   A.THEMES = {
     fork: { fr: 'fourchette', en: 'fork', es: 'horquilla', de: 'Gabel', nl: 'vork', it: 'forchetta', pt: 'garfo', label: 'Fourchettes', lichess: 'fork' },
     pin: { fr: 'clouage', en: 'pin', es: 'clavada', de: 'Fesselung', nl: 'penning', it: 'inchiodatura', pt: 'cravada', label: 'Clouages', lichess: 'pin' },
@@ -446,7 +446,7 @@
   const BOOK = { fr: 'livre', en: 'book', es: 'libro', de: 'Buch', nl: 'boek', it: 'libro', pt: 'livro', ru: 'книга', tr: 'kitap', pl: 'książka', hi: 'किताब', id: 'buku' };
   const AMAZON = { FR: 'amazon.fr', BE: 'amazon.com.be', DE: 'amazon.de', AT: 'amazon.de', ES: 'amazon.es', IT: 'amazon.it', NL: 'amazon.nl', PL: 'amazon.pl', TR: 'amazon.com.tr', BR: 'amazon.com.br', IN: 'amazon.in', MX: 'amazon.com.mx', CA: 'amazon.ca', GB: 'amazon.co.uk', UK: 'amazon.co.uk', PT: 'amazon.es', CH: 'amazon.de', LU: 'amazon.fr' };
   A.LANGS = Object.keys(L);
-  /* mots-clés par langue pour les thèmes manquants */
+  /* keywords per language for the missing themes */
   const EXTRA = {
     fork: { ru: 'вилка', tr: 'çatal', pl: 'widełki', hi: 'फोर्क', id: 'fork' }, pin: { ru: 'связка', tr: 'bağlama', pl: 'związanie', hi: 'पिन', id: 'pin' },
     skewer: { ru: 'сквозной удар', tr: 'şiş', pl: 'rentgen', hi: 'स्क्युअर', id: 'skewer' }, hangingPiece: { ru: 'незащищённая фигура', tr: 'korumasız taş', pl: 'niebronione figury', hi: 'असुरक्षित मोहरा', id: 'bidak tergantung' },
@@ -458,7 +458,7 @@
   };
   Object.keys(EXTRA).forEach((k) => Object.assign(A.THEMES[k], EXTRA[k]));
   const COUNTRY_LANG = { RU: ['ru'], BY: ['ru'], KZ: ['ru'], UA: ['ru'], TR: ['tr'], PL: ['pl'], IN: ['en', 'hi'], ID: ['id'], BE: ['fr', 'nl', 'de'], FR: ['fr'], LU: ['fr', 'de'], CH: ['fr', 'de', 'it'], CA: ['fr', 'en'], NL: ['nl'], DE: ['de'], AT: ['de'], ES: ['es'], MX: ['es'], AR: ['es'], CO: ['es'], CL: ['es'], PE: ['es'], IT: ['it'], PT: ['pt'], BR: ['pt'], MC: ['fr'], SN: ['fr'], MA: ['fr'], DZ: ['fr'], TN: ['fr'] };
-  /* langue : réglage manuel > pays (+ langue du navigateur si le pays est multilingue) > anglais */
+  /* language: manual setting > country (+ browser language if the country is multilingual) > English */
   A.pickLang = function (country, navLang, manual) {
     if (manual && manual !== 'auto' && L[manual]) return manual;
     const nl = String(navLang || '').slice(0, 2).toLowerCase(), cl = COUNTRY_LANG[String(country || '').toUpperCase()];
@@ -471,7 +471,7 @@
     if (themeKey === 'opening' && openingName) return `${l.chess} ${openingName} ${l.how} ${lv}`;
     return `${l.chess} ${t[lang] || t.en} ${l.how} ${lv}`;
   };
-  /* liens de recherche de livres (disponibilité non vérifiée) */
+  /* book search links (availability not checked) */
   A.bookLinks = function (name, lang, country, elo) {
     const l = L[lang] || L.en, q = `${l.chess} ${name} ${BOOK[lang] || 'book'} ${l.lv[A.eloLevel(elo)]}`;
     const dom = AMAZON[String(country || '').toUpperCase()] || 'amazon.com';
@@ -479,7 +479,7 @@
   };
   A.ytSearchUrl = (q) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
   A.puzzleUrl = (themeKey) => 'https://lichess.org/training/' + ((A.THEMES[themeKey] || A.THEMES.tactic).lichess);
-  /* extrait les vidéos d'une page de résultats YouTube */
+  /* extracts the videos from a YouTube results page */
   A.parseYouTube = function (html) {
     const m = /var ytInitialData = (\{.*?\});<\/script>/s.exec(html) || /ytInitialData"\]?\s*=\s*(\{.*?\});/s.exec(html);
     if (!m) return [];
@@ -497,7 +497,7 @@
     return out;
   };
 
-  /* ------------------------------------------------------------------ bilan */
+  /* ------------------------------------------------------------------ summary */
   
   A.buildBilan = function (reviews, meta) {
     const n = reviews.length;
@@ -509,7 +509,7 @@
     const phases = { opening: P0(), middlegame: P0(), endgame: P0() };
     const motifs = {}, examples = {};
     const ratings = reviews.map((r) => r.rating).filter(Boolean).sort((a, b) => a - b);
-    // ce qui situe une position : la partie (son nom), la revue où la rouvrir et le coup
+    // what places a position: the game (its name), the review to reopen it in and the move
     const where = (r, m) => ({ game: r.label || r.id, key: r.key || null, ply: m.ply != null ? m.ply : null, at: r.at || null, cls: m.cls || null, prev: m.prev || null, lines: m.lines || null, depth: m.depth || null });
     reviews.forEach((r) => {
       for (const p in phases) for (const k in phases[p]) phases[p][k] += (r.phases[p] && r.phases[p][k]) || 0;
@@ -528,7 +528,7 @@
       mistakes.push(Object.assign(where(r, m), { source: r.source, no: m.no, san: m.san, uci: m.uci, best: m.best, bestUci: m.bestUci, fen: m.fen, loss: m.loss, color: r.color, kind: m.kind, phase: m.phase, how: m.how, theme: th, opening: r.opening || null }));
     }));
     mistakes.sort((a, b) => b.loss - a.loss);
-    // finales (avantage net à l'entrée de la finale : converti ou pas, d'après le résultat quand on le connaît)
+    // endgames (clear advantage when entering the endgame: converted or not, from the result when known)
     const eg = { games: 0, byType: {}, unconverted: 0 };
     reviews.forEach((r) => {
       if (!r.endgame) return;
@@ -538,7 +538,7 @@
       t.games++; if (un) { t.unconverted++; eg.unconverted++; }
       t.mistakes += r.moments.filter((m) => m.phase === 'endgame').length;
     });
-    // ouvertures
+    // openings
     const op = new Map();
     reviews.forEach((r) => {
       if (!r.opening) return;
@@ -548,7 +548,7 @@
       op.set(r.opening, o);
     });
     const openings = [...op.values()].map((o) => ({ name: o.name, games: o.games, avgEval: o.evalN ? Math.round(o.evalSum / o.evalN) : null, mistakes: o.mistakes })).sort((a, b) => b.games - a.games);
-    // points faibles (classés)
+    // weak points (ranked)
     const weaknesses = [];
     TACTICS.forEach((k) => {
       const m = motifs[k]; if (!m) return;
@@ -614,7 +614,7 @@
     return { ok: true, bilan: json };
   };
 
-  /* ------------------------------------------------------------------ moteur UCI (agnostique : fonctionne avec un Worker ou avec Node) */
+  /* ------------------------------------------------------------------ UCI engine (agnostic: works with a Worker or with Node) */
   A.UciEngine = function (send) {
     let waiter = null, last = null;
     const api = {
@@ -632,10 +632,10 @@
         send('setoption name Threads value 1'); send('setoption name Hash value 16');
         p = api.wait(/^readyok/); send('isready'); await p;
       },
-      /* évalue une position ; renvoie { cp, mate, best } du point de vue des Blancs */
+      /* evaluates a position; returns { cp, mate, best } from White's point of view */
       async eval(fen, depth) {
         last = null;
-        const p = api.wait(/^bestmove/); // on s'abonne AVANT d'envoyer (le moteur peut répondre de façon synchrone)
+        const p = api.wait(/^bestmove/); // subscribe BEFORE sending (the engine may answer synchronously)
         send('position fen ' + fen); send('go depth ' + depth);
         const line = await p;
         const bm = /^bestmove (\S+)/.exec(line);
@@ -647,17 +647,17 @@
     return api;
   };
 
-  /* positions finales sans coup possible : mat / pat */
+  /* final positions with no legal move: mate / stalemate */
   A.terminalEval = function (rp) {
     if (rp.final.mate) return { cp: rp.final.turn === 'w' ? -1000 : 1000, mate: 0, best: null };
     return { cp: 0, mate: null, best: null };
   };
 
-  /* convertit l'analyse serveur de Lichess en evals[] (même format) */
+  /* converts Lichess's server analysis into evals[] (same format) */
   A.evalsFromLichess = function (analysis, rp) {
     const n = rp.ucis.length, ev = [{ cp: 15, mate: null, best: null }];
     for (let i = 0; i < n; i++) { const a = analysis[i]; ev.push(a ? { cp: a.eval != null ? a.eval : null, mate: a.mate != null ? a.mate : null, best: null } : { cp: 0, mate: null, best: null }); }
-    for (let i = 0; i < n; i++) { const a = analysis[i]; if (a && a.best) ev[i].best = a.best; } // « best » = meilleur coup de la position AVANT le coup i
+    for (let i = 0; i < n; i++) { const a = analysis[i]; if (a && a.best) ev[i].best = a.best; } // "best" = best move of the position BEFORE move i
     if (analysis.length < n) return null;
     return ev;
   };

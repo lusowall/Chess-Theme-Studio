@@ -93,12 +93,12 @@ code { background:var(--panel2); border:1px solid var(--line); border-radius:4px
 .cc-btn.lq-green { background:#5d9948; border-bottom-color:#3f6d2f; } .cc-btn.lq-orange { background:#e8912d; border-bottom-color:#a8641a; } .cc-btn.lq-red { background:#c0392b; border-bottom-color:#7f2218; } .cc-btn.lq-gray { filter:grayscale(1); opacity:.55; }
 .cc-fab.lq-green { background:#5d9948; } .cc-fab.lq-orange { background:#e8912d; } .cc-fab.lq-red { background:#c0392b; } .cc-fab.lq-gray { background:#777; }
 .cc-fab small { position:absolute; top:-8px; right:-8px; background:#1b1a18; color:#fff; border:1px solid #81b64c; border-radius:999px; padding:1px 6px; font:700 10px/14px sans-serif; white-space:nowrap; }
-/* prix des liens du hub : vert gratuit, jaune gratuit suffisant, orange gratuit limité, rouge payant */
+/* hub link prices: green free, yellow free is enough, orange limited free, red paid */
 .price { display:inline-flex; align-items:center; font-size:10px; font-weight:800; letter-spacing:.03em; text-transform:uppercase; border-radius:999px; padding:1px 7px; margin-left:4px; white-space:nowrap; line-height:1.6; vertical-align:1px; cursor:help; }
-.price { background:transparent; border:1px solid currentColor; } /* contour : ne se confond pas avec « Recommandé » (plein) */
+.price { background:transparent; border:1px solid currentColor; } /* outline: not to be confused with "Recommended" (filled) */
 .price.p-free { color:#8fd14f; } .price.p-enough { color:#f2cf4a; } .price.p-limited { color:#ff9a4d; } .price.p-paid { color:#ff6b6b; }
 .plegend { display:flex; flex-wrap:wrap; gap:6px 14px; margin:2px 0 6px; font-size:11.5px; color:var(--mut); } .plegend .price { margin:0 3px 0 0; cursor:default; }
-/* liens du hub : une catégorie = un volet repliable (le choix est gardé), avec le nombre de liens cochés */
+/* hub links: one category = one foldable panel (the choice is kept), with the number of ticked links */
 details.hgrp { border:1px solid var(--line); border-radius:10px; margin:8px 0; background:#24221f; }
 details.hgrp > summary { list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:11px 14px; font-weight:600; font-size:15.5px; user-select:none; }
 details.hgrp > summary::-webkit-details-marker { display:none; }
@@ -110,11 +110,11 @@ details.hgrp .hlink { padding:8px 14px; } details.hgrp[open] > summary { border-
 .hlink { display:flex; align-items:flex-start; gap:10px; padding:6px 4px; border-bottom:1px solid #34322e; } .hlink:last-child { border-bottom:0; }
 .hlink .t { flex:1; } .hlink .t b { font-size:13.5px; font-weight:600; } .hlink .t small { display:block; color:var(--mut); font-size:11.5px; word-break:break-all; }
 .hubprev { display:block; background:#312e2b center/cover; border-radius:10px; padding:14px; min-height:120px; }
-/* boutons du bas du hub : cochés en haut, dans leur ordre (↑ ↓ ou glisser) */
+/* hub bottom buttons: ticked ones on top, in their order (↑ ↓ or drag) */
 .hfoot { display:flex; align-items:center; gap:8px; padding:5px 4px; border-bottom:1px solid #34322e; } .hfoot:last-of-type { border-bottom:0; }
 .hfoot .chk { flex:1; margin:0; } .hfoot .num { display:inline-block; min-width:18px; text-align:center; border-radius:999px; background:var(--acc); color:#10200a; font-size:11px; font-weight:800; margin-right:4px; }
 .hfoot.on { cursor:grab; } .hfoot.drag { opacity:.45; } .hfoot.over { box-shadow:inset 0 2px 0 var(--acc); } .hfoot:not(.on) .chk span { color:var(--mut); }
-/* interrupteur (thème activé) */
+/* switch (theme on) */
 .switch { display:inline-flex; flex-direction:row; align-items:center; gap:8px; white-space:nowrap; color:var(--txt); cursor:pointer; user-select:none; font-size:13px; margin-right:6px; }
 .switch input { position:absolute; opacity:0; width:0; height:0; }
 .switch .sl { position:relative; width:38px; height:21px; border-radius:999px; background:#4a4843; transition:background .15s; flex:0 0 auto; }
@@ -122,7 +122,7 @@ details.hgrp .hlink { padding:8px 14px; } details.hgrp[open] > summary { border-
 .switch input:checked + .sl { background:var(--acc); } .switch input:checked + .sl::after { transform:translateX(17px); }
 #libCard.off .lib-grid { opacity:.45; }
 .switch input:focus-visible + .sl { outline:2px solid var(--acc); outline-offset:2px; }
-/* page « 👋 Bienvenue » : grandes tuiles, peu de texte, le détail à déplier */
+/* "👋 Welcome" page: big tiles, little text, the details to unfold */
 .welcome { padding:20px 22px; }
 .welcome .wtitle { font-size:23px; margin:0 0 6px; } .welcome .lead { font-size:17.5px; line-height:1.55; margin:0 0 16px; color:#ddd9d2; }
 .wbtns { display:flex; flex-wrap:wrap; gap:10px; }
@@ -135,7 +135,7 @@ details.more[open] > summary::before { transform:rotate(90deg); } details.more >
 details.more.big > summary { font-size:18px; font-weight:700; color:var(--txt); } details.more.big ul, details.more.big p { font-size:15px; }
 .info-safe h2 { margin-bottom:6px; } .info-safe details.more.big { border-top:1px solid var(--line); padding:10px 0 2px; margin:10px 0 0; }
 details.hintd { margin:4px 0 8px; } details.hintd > summary { cursor:pointer; color:var(--mut); font-size:13.5px; list-style:none; } details.hintd > summary::-webkit-details-marker { display:none; }
-/* hub : une aide « ? » par réglage, l'aperçu qui s'éclaire, le petit écran de la position */
+/* hub: one "?" help per setting, the preview that lights up, the small screen showing the position */
 .qm { width:24px; height:24px; border-radius:50%; border:1px solid #58554f; background:var(--panel2); color:var(--txt); font:700 13px/1 inherit; cursor:pointer; padding:0; vertical-align:2px; flex:0 0 auto; }
 .qm:hover, .qm.on { border-color:var(--acc); color:var(--acc2); }
 .hhelp { background:#2b3324; border:1px solid #4f6b37; border-radius:10px; padding:9px 12px; font-size:15px; line-height:1.5; margin:4px 0 10px; color:#e3e0da; }
@@ -143,20 +143,20 @@ details.hintd { margin:4px 0 8px; } details.hintd > summary { cursor:pointer; co
 .miniscreen { position:relative; width:110px; height:66px; border:2px solid #58554f; border-radius:8px; background:linear-gradient(#3a3834 12px,#2b2926 12px); flex:0 0 auto; }
 .miniscreen i { position:absolute; font-style:normal; font-size:9.5px; font-weight:700; padding:2px 6px; border-radius:999px; background:#262421; border:1px solid var(--acc); color:#fff; white-space:nowrap; transition:all .25s; }
 .miniscreen.top-right i { top:16px; right:5px; } .miniscreen.top-left i { top:16px; left:5px; } .miniscreen.bottom-right i { bottom:5px; right:5px; } .miniscreen.bottom-left i { bottom:5px; left:5px; }
-/* « 🎓 Visite guidée » : un bouton comme les autres ; un petit point vert tant qu'il n'a jamais été ouvert */
+/* "🎓 Guided tour": a button like the others; a small green dot until it has been opened once */
 .btn.tourbtn { position:relative; }
 .tourbtn.new::after { content:''; position:absolute; top:-4px; right:-4px; width:10px; height:10px; border-radius:50%; background:#81b64c; box-shadow:0 0 0 2px var(--panel); animation:t-dot 1.8s ease-in-out infinite; }
 @keyframes t-dot { 0%,100% { transform:scale(1); } 50% { transform:scale(1.3); } }
 @media (prefers-reduced-motion:reduce) { .tourbtn.new::after { animation:none; } }
 .hcustom { display:flex; align-items:center; gap:10px; padding:6px 4px; border-bottom:1px solid #34322e; } .hcustom .t { flex:1; font-size:13px; } .hcustom small { color:var(--mut); display:block; word-break:break-all; }
 
-/* ===== v2.10 : onglet Info ===== */
+/* ===== v2.10: Info tab ===== */
 .info-hero { background: linear-gradient(135deg, #2f3a22 0%, var(--panel) 70%); border-color: #4d6b2c; }
 .info-card ul.list { padding-left: 18px; margin: 4px 0 0; }
 .info-card ul.list li { margin: 8px 0; line-height: 1.55; }
 .info-risk { border-color: #7a6730; background: linear-gradient(135deg, #342d18 0%, var(--panel) 70%); }
 
-/* ===== v2.10 : animations de l'interface (coupées si le système demande « réduire les animations ») ===== */
+/* ===== v2.10: interface animations (turned off if the system asks to "reduce motion") ===== */
 @keyframes cx-tab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes cx-card-in { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 @keyframes cx-slide-down { from { opacity: 0; transform: translateY(-100%); } to { opacity: 1; transform: none; } }
@@ -182,27 +182,27 @@ details.hintd { margin:4px 0 8px; } details.hintd > summary { cursor:pointer; co
   .mode { transition: border-color .15s, background .15s, transform .12s; } .mode:hover { transform: translateY(-1px); }
 }
 
-/* onglet Bouton d'analyse */
+/* Analysis button tab */
 .modes.two { grid-template-columns:repeat(2,1fr); } .modes.three { grid-template-columns:repeat(3,1fr); }
 .rv-legend { display:grid; grid-template-columns:repeat(2,1fr); gap:10px 18px; margin:6px 0 12px; }
 .rv-legend .it { display:flex; gap:10px; align-items:flex-start; background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
 .rv-legend .cxi { flex:none; margin-top:2px; }
 .rv-legend .hint { margin:2px 0 0; font-size:12px; }
 @media (max-width:900px) { .modes.two, .modes.three, .rv-legend { grid-template-columns:1fr; } }
-/* réglages conseillés */
+/* recommended settings */
 .rec { display:inline-flex; align-items:center; font-size:10.5px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#10200a; background:var(--acc); border-radius:999px; padding:1px 8px; margin-left:4px; white-space:nowrap; line-height:1.6; }
 .rec::before { content:'✓'; margin-right:4px; }
 .mode .rec { margin:0 0 5px; } .mode .rec + span { display:block; }
-/* onglets sans échiquier à prévisualiser */
+/* tabs without a board to preview */
 .layout.wide { grid-template-columns:205px minmax(0,1fr); } .layout.wide .preview { display:none; } .layout.wide .content { max-width:980px; }
 @media (max-width:1250px) { .layout.wide { grid-template-columns:185px minmax(0,1fr); } }
-/* boutons de choix de fichier, assortis aux autres */
+/* file picker buttons, matching the others */
 input[type=file] { color:var(--mut); font-size:12.5px; max-width:100%; }
 input[type=file]::file-selector-button { background:var(--panel2); color:var(--txt); border:1px solid var(--line); border-radius:7px; padding:6px 11px; margin-right:10px; cursor:pointer; font:inherit; }
 input[type=file]::file-selector-button:hover { border-color:#58554f; }
-/* réglages de la revue : toujours bien lisibles, quelle que soit la méthode choisie */
+/* review settings: always readable, whatever method is chosen */
 #rvCard { background:#2b2e25; border-color:var(--acc); }
 #rvCard .hint { color:#dcd9d2; }
 #rvCard .rv-legend .it { background:#363a2e; border-color:#4f5541; }
-/* fond du thème sur la page (shared/pagebg.js) : le menu de gauche sur un panneau, lisible sur n'importe quelle image */
+/* theme background on the page (shared/pagebg.js): the left menu on a panel, readable on any image */
 .cx-themed-bg .side { background:rgba(33,31,28,.88); border:1px solid var(--line); border-radius:12px; padding:8px; }

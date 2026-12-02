@@ -1,5 +1,5 @@
-// Vérification sur le vrai chess.com : le hub (tous les liens, carte Elo, résumé du jour, séance et positions du jour) ne défile pas,
-// dans une grande puis une petite fenêtre. node tools/real-v223.js
+// Check on the real chess.com: the hub (all links, Elo card, daily summary, session and positions of the day) does not scroll,
+// in a large then a small window. node tools/real-v223.js
 const { launch } = require('../tests/browser');
 const path = require('path');
 const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
@@ -10,7 +10,7 @@ const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio'))
   await an.evaluate(() => new Promise((r) => {
     const s = CX.migrate(null); s.features.hub.enabled = true; s.features.hub.ratingCard = true; s.features.sessionTracker.enabled = true;
     Object.keys(s.features.hub.presets || {}).forEach((k) => { s.features.hub.presets[k] = true; });
-    s.features.hub.custom = [{ label: 'Mon club', url: 'https://www.chess.com/club/x' }, { label: 'Mes études', url: 'https://lichess.org/study' }];
+    s.features.hub.custom = [{ label: 'My club', url: 'https://www.chess.com/club/x' }, { label: 'My studies', url: 'https://lichess.org/study' }];
     const d = new Date(), day = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
     chrome.storage.local.set({ chessSettings: s, chessAnalysisProfile: { uiLang: 'fr', platform: 'chesscom', username: 'hikaru' }, chessWelcomeSeen: true, cxAuto: { on: false },
       chessDaily: { date: day, w: 3, l: 1, d: 1, streak: { type: 'w', n: 1 }, ids: [] }, cxDrillInfo: { dues: [Date.now() - 1000], fresh: 4, size: 5, at: Date.now() }, cxOpInfo: { dues: [], fresh: 1, size: 5, at: Date.now() }, cxStreak: { day, n: 5, cur: 2, best: 4, last: day } }, r);
@@ -21,9 +21,9 @@ const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio'))
     await cc.goto('https://www.chess.com/home', { waitUntil: 'domcontentloaded' }); await cc.waitForTimeout(5000);
     await cc.evaluate(() => document.getElementById('cx-hub').shadowRoot.querySelector('[data-act="toggle"]').click()); await cc.waitForTimeout(2500);
     const p = await cc.evaluate(() => { const sh = document.getElementById('cx-hub').shadowRoot, p = sh.querySelector('.panel'), r = p.getBoundingClientRect(); return { cls: p.className, w: Math.round(r.width), h: p.offsetHeight, scroll: p.scrollHeight > p.clientHeight + 1, bottom: Math.round(r.top + p.offsetHeight), vh: innerHeight, links: sh.querySelectorAll('a.l').length, rating: !!sh.querySelector('.rc'), today: [...sh.querySelectorAll('.today [data-act]')].map((x) => x.textContent.replace(/\s+/g, ' ').trim()) }; });
-    console.log(`fenêtre ${h} px :`, JSON.stringify(p));
+    console.log(`window ${h} px:`, JSON.stringify(p));
     await cc.screenshot({ path: path.join(OUT, `real-v223-hub-${h}.png`) });
   }
-  console.log('erreurs de page', errs.filter((e) => !/chess\.com/i.test(e)));
+  console.log('page errors', errs.filter((e) => !/chess\.com/i.test(e)));
   await ctx.close();
 })().catch((e) => { console.error(String(e).slice(0, 600)); process.exit(1); });

@@ -1,25 +1,25 @@
-/* Problèmes Lichess, pour la page Analyse et la revue : le niveau (paramètre difficulty de Lichess, d'après ton Elo puis tes
-   10 derniers problèmes) et le chargement d'une série de problèmes d'un thème, prête pour l'entraîneur (analyse/trainer.js).
-   Stockage : cxPuzLevel = { d: 0..4, auto, hist: [1 = réussi du premier coup, 0 sinon], fresh?: pas encore réglé d'après l'Elo } ;
-   cxPzSaved = { 'pz:<id Lichess>': { pid, fen, color, lastMove, solution, rating, theme, at } } : les problèmes ratés, qui reviennent dans les
-   positions du jour (leur carte de répétition espacée est dans cxDrill, comme celles de tes erreurs). */
+/* Lichess puzzles, for the Analysis page and the review: the level (Lichess's difficulty parameter, from your Elo then your
+   last 10 puzzles) and loading a series of puzzles on a theme, ready for the trainer (analyse/trainer.js).
+   Storage: cxPuzLevel = { d: 0..4, auto, hist: [1 = solved on the first try, 0 otherwise], fresh?: not yet set from the Elo };
+   cxPzSaved = { 'pz:<Lichess id>': { pid, fen, color, lastMove, solution, rating, theme, at } }: the failed puzzles, which come back in the
+   positions of the day (their spaced repetition card is in cxDrill, like those of your mistakes). */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
-  /* classement médian relevé sur Lichess (visiteur anonyme, 30 problèmes par niveau, 04/11/2026) */
+  /* median rating measured on Lichess (anonymous visitor, 30 puzzles per level, 2026-11-04) */
   const DIFFS = ['easiest', 'easier', 'normal', 'harder', 'hardest'], DIFF_ELO = [920, 1030, 1340, 1730, 1970], KEY = 'cxPuzLevel';
-  const levelOfElo = (elo) => (elo < 900 ? 0 : elo < 1200 ? 1 : elo < 1600 ? 2 : elo < 1900 ? 3 : 4); // un peu au-dessus de ton Elo
+  const levelOfElo = (elo) => (elo < 900 ? 0 : elo < 1200 ? 1 : elo < 1600 ? 2 : elo < 1900 ? 3 : 4); // a bit above your Elo
   const st = () => root.chrome && root.chrome.storage && root.chrome.storage.local;
   const get = () => new Promise((r) => { const s = st(); if (!s) return r(null); s.get(KEY, (x) => r(x && x[KEY])); });
   const set = (v) => new Promise((r) => { const s = st(); if (!s) return r(); s.set({ [KEY]: v }, r); });
   const ok = (v) => v && Number.isInteger(v.d) && DIFFS[v.d];
-  /* noms des niveaux (page Analyse et revue) */
+  /* level names (Analysis page and review) */
   if (root.CXA) root.CXA.extend({
     lv_easiest: { fr: 'Très facile', en: 'Easiest' }, lv_easier: { fr: 'Facile', en: 'Easier' }, lv_normal: { fr: 'Normal', en: 'Normal' }, lv_harder: { fr: 'Difficile', en: 'Harder' }, lv_hardest: { fr: 'Très difficile', en: 'Hardest' }
   });
   CX.Puz = {
     DIFFS, DIFF_ELO, levelOfElo, KEY,
-    /* le niveau gardé ; sans réglage : d'après l'Elo donné (sinon « normal », réglé plus tard quand l'Elo est connu) */
+    /* the saved level; without a setting: from the given Elo (otherwise "normal", set later when the Elo is known) */
     async level(elo) {
       let v = await get();
       if (ok(v) && !(v.fresh && elo)) return v;
@@ -28,7 +28,7 @@
       await set(v); return v;
     },
     save: set,
-    /* résultat du premier essai d'un problème : au 10e, 8 réussis ou plus -> plus dur, 3 ou moins -> plus facile */
+    /* result of a puzzle's first try: at the 10th, 8 or more solved -> harder, 3 or fewer -> easier */
     async result(clean) {
       const g = await get(), v = ok(g) ? g : { d: 2, auto: true, hist: [] };
       v.hist = (v.hist || []).concat(clean ? 1 : 0).slice(-10); delete v.fresh;
@@ -40,8 +40,8 @@
       }
       await set(v); return { level: v, change };
     },
-    /* un problème raté (solution vue, ou trouvé après une aide) : gardé pour revenir dans les positions du jour, avec sa carte.
-       state : les cartes déjà chargées par la page (cxDrill, la page les enregistre) ; sans state, la carte est écrite ici. -> id ou null */
+    /* a failed puzzle (solution seen, or found after a hint): kept to come back in the positions of the day, with its card.
+       state: the cards already loaded by the page (cxDrill, the page saves them); without state, the card is written here. -> id or null */
     async keep(item, res, state) {
       const D = root.CXDrill, s = st(); if (!D || !s || !item || !item.pid || item.again || res === 'clean') return null;
       const id = 'pz:' + item.pid, now = Date.now(), r = await new Promise((ok) => s.get(['cxPzSaved', D.KEY], ok)), saved = r.cxPzSaved || {};
@@ -51,7 +51,7 @@
       return id;
     },
     async saved() { const s = st(); if (!s) return {}; return new Promise((ok) => s.get('cxPzSaved', (x) => ok((x && x.cxPzSaved) || {}))); },
-    /* n problèmes Lichess du thème `angle` au niveau donné ; title(k) : le titre de chaque problème. Items de l'entraîneur. */
+    /* n Lichess puzzles of the theme `angle` at the given level; title(k): the title of each puzzle. Trainer items. */
     async fetchItems(angle, n, d, title, T) {
       const r = await fetch(`https://lichess.org/api/puzzle/batch/${encodeURIComponent(angle)}?nb=${n}&difficulty=${DIFFS[d] || 'normal'}`, { headers: { Accept: 'application/json' } });
       if (!r.ok) throw new Error('HTTP ' + r.status);

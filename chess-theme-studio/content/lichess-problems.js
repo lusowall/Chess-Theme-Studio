@@ -1,5 +1,5 @@
-/* Bouton « Problèmes de ma partie » sur lichess.org : à partir de l'analyse Lichess de la partie, liste mes erreurs
-   et propose N problèmes Lichess par erreur (même thème tactique / phase). N est réglable dans le panneau. */
+/* "Puzzles from my game" button on lichess.org: from the game's Lichess analysis, lists my mistakes
+   and offers N Lichess puzzles per mistake (same tactical theme / phase). N is adjustable in the panel. */
 (function () {
   'use strict';
   const A = globalThis.CXA, CX = globalThis.CX;
@@ -16,7 +16,7 @@
     S = CX.migrate(r.chessSettings);
     if (!S.features.lichessProblems.enabled) return;
     A.setLang((r.chessAnalysisProfile || {}).uiLang);
-    // uniquement sur une page de partie (plateau d'analyse présent)
+    // only on a game page (analysis board present)
     for (let i = 0; i < 12 && !document.querySelector('main.analyse, .analyse__board'); i++) await new Promise((res) => setTimeout(res, 500));
     if (!document.querySelector('main.analyse, .analyse__board')) return;
     mount(r.chessAnalysisProfile || {});
@@ -50,7 +50,7 @@
     const g = await res.json();
     if (!Array.isArray(g.analysis)) { p.innerHTML = `<span class="m">${esc(T('lpNoAnalysis'))}</span>`; return; }
     let user = document.body.dataset.user || profile.username || '';
-    // partie importée (depuis chess.com) : aucun joueur n'est nommé, le camp vient de l'adresse de la page
+    // imported game (from chess.com): no player is named, the side comes from the page address
     if (g.players && !(g.players.white && g.players.white.user) && !(g.players.black && g.players.black.user)) { user = user || 'me'; g.players[m[2] === 'black' ? 'black' : 'white'] = Object.assign({}, g.players[m[2] === 'black' ? 'black' : 'white'], { user: { name: user } }); }
     const ng = A.normLichess(g, user);
     if (!ng) { p.innerHTML = `<span class="m">${esc(T('lpNotYours', { u: user || '?' }))}</span>`; return; }
@@ -60,7 +60,7 @@
     const per = Math.max(1, Math.min(10, +S.features.lichessProblems.perError || 5));
     let h = `<b>🧩 ${esc(T('lpBtn'))}</b><div class="row"><label class="m">${esc(T('lpPer'))} <input id="per" type="number" min="1" max="10" value="${per}"></label></div>`;
     if (!errs.length) { p.innerHTML = h + `<p class="m">${esc(T('lpNone'))}</p>`; bindPer(p, profile); return; }
-    // un seul appel par thème : on demande per × (nb d'erreurs de ce thème) problèmes puis on répartit sans doublon
+    // a single call per theme: ask for per × (number of mistakes of that theme) puzzles, then share them out without duplicates
     const need = {}; errs.forEach((x) => { const a = angleOf(x); need[a] = (need[a] || 0) + per; });
     const pool = {};
     await Promise.all(Object.keys(need).map(async (a) => {

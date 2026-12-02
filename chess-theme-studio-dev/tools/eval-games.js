@@ -1,4 +1,4 @@
-// Analyse les parties du jeu de données avec le Stockfish de l'extension (profondeur 14, dans Edge) et écrit les évaluations, vues des Blancs.
+// Analyses the dataset's games with the extension's Stockfish (depth 14, in Edge) and writes the evaluations, from White's point of view.
 const { launch } = require('../tests/browser'); const path = require('path'), fs = require('fs');
 const os = require('os');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), DEPTH = +process.argv[3] || 14, WORKERS = +process.argv[4] || 3;
@@ -30,10 +30,10 @@ const DS = path.join(__dirname, '..', 'fixtures', 'dataset.json'), OUT = path.jo
   const t0 = Date.now(); let k = 0;
   for (const g of games) {
     k++; if (done[g.url]) continue;
-    try { done[g.url] = await p.evaluate(({ sans, depth }) => window.__evalGame(sans, depth), { sans: g.sans, depth: DEPTH }); } catch (e) { console.log('échec', g.url, String(e).slice(0, 120)); continue; }
+    try { done[g.url] = await p.evaluate(({ sans, depth }) => window.__evalGame(sans, depth), { sans: g.sans, depth: DEPTH }); } catch (e) { console.log('failed', g.url, String(e).slice(0, 120)); continue; }
     fs.writeFileSync(OUT, JSON.stringify(done));
-    console.log(`${k}/${games.length} ${g.url.split('/').pop()} ${g.n} coups, ${Math.round((Date.now() - t0) / 1000)} s`);
+    console.log(`${k}/${games.length} ${g.url.split('/').pop()} ${g.n} moves, ${Math.round((Date.now() - t0) / 1000)} s`);
   }
   await ctx.close();
-  console.log('terminé', Object.keys(done).length, 'parties');
+  console.log('done', Object.keys(done).length, 'games');
 })().catch((e) => { console.error(String(e).slice(0, 600)); process.exit(1); });

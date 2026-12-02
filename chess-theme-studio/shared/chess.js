@@ -1,6 +1,6 @@
-/* Mini moteur d'échecs : détecte échec / mat / pat à partir des pièces posées sur le plateau.
-   Plateau = objet { "52": "wp", "51": "wk", ... } (clé = colonne+rangée comme les classes square-52 de chess.com).
-   Pas de roque ni de prise en passant (inutiles pour détecter un échec, et quasi jamais décisifs pour un mat). */
+/* Mini chess engine: detects check / mate / stalemate from the pieces placed on the board.
+   Board = object { "52": "wp", "51": "wk", ... } (key = file+rank like chess.com's square-52 classes).
+   No castling or en passant (useless to detect a check, and almost never decisive for a mate). */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -13,7 +13,7 @@
   const KNI = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
 
   function attacked(b, x, y, by) {
-    const pdir = by === 'w' ? -1 : 1; // un pion blanc attaque vers le haut : il se trouve une rangée plus bas
+    const pdir = by === 'w' ? -1 : 1; // a white pawn attacks upwards: it is one rank lower
     for (const dx of [-1, 1]) if (inB(x + dx, y + pdir) && b[K(x + dx, y + pdir)] === by + 'p') return true;
     for (const [dx, dy] of KNI) if (inB(x + dx, y + dy) && b[K(x + dx, y + dy)] === by + 'n') return true;
     for (const [dx, dy] of ROOK.concat(BISH)) if (inB(x + dx, y + dy) && b[K(x + dx, y + dy)] === by + 'k') return true;
@@ -82,7 +82,7 @@
     return false;
   }
 
-  /* état du camp "side" (celui qui doit jouer) */
+  /* state of the side "side" (the one to move) */
   function status(b, side) {
     const king = findKing(b, side);
     if (!king) return { check: false, mate: false, stalemate: false, king: null };

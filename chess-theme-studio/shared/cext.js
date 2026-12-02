@@ -1,4 +1,4 @@
-/* Format .cext = JSON compressé en zlib avec UNIQUEMENT : background, boardBackground et les 12 pions. */
+/* .cext format = zlib-compressed JSON with ONLY: background, boardBackground and the 12 pieces. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -16,7 +16,7 @@
   async function readText(bytes) {
     if (bytes[0] === 0x7b) return new TextDecoder().decode(bytes);
     for (const fmt of ['deflate', 'gzip', 'deflate-raw']) {
-      try { const t = await streamText(bytes, fmt); if (t && t.trim()[0] === '{') return t; } catch (e) { /* suivant */ }
+      try { const t = await streamText(bytes, fmt); if (t && t.trim()[0] === '{') return t; } catch (e) { /* next */ }
     }
     return new TextDecoder().decode(bytes);
   }
@@ -30,7 +30,7 @@
     CX.PIECE_KEYS.forEach((k) => (res.pieces[k] = ''));
 
     let legacy = null;
-    if (j && j.settings && j.settings.theme) legacy = j.settings.theme; // ancien export v1
+    if (j && j.settings && j.settings.theme) legacy = j.settings.theme; // old v1 export
     else if (j && j.theme) legacy = j.theme;
 
     if (legacy) {

@@ -1,9 +1,9 @@
-/* Visite guidée, comme le tutoriel d'un jeu vidéo : la zone expliquée est éclairée (le reste s'assombrit), une bulle animée explique,
-   « Suivant » avance. Pages de l'extension (Studio, page Analyse), dans un Shadow DOM.
-   CX.Tour.run(steps, opts) — steps : [{ el: sélecteur | () => élément | null (bulle au centre), title, text,
-     before?: () => void | Promise (ex. ouvrir un onglet), pad? (marge autour de la zone, px) }]
-   opts : { labels: { next, prev, skip, done, step ('{a} / {b}') }, onEnd(done: bool) } ; touches : → Entrée suivant, ← précédent, Échap passer.
-   Renvoie { stop() }. Une seule visite à la fois. */
+/* Guided tour, like a video game tutorial: the explained area is lit (the rest darkens), an animated bubble explains,
+   "Next" moves on. Extension pages (Studio, Analysis page), in a Shadow DOM.
+   CX.Tour.run(steps, opts) — steps: [{ el: selector | () => element | null (bubble in the middle), title, text,
+     before?: () => void | Promise (e.g. open a tab), pad? (margin around the area, px) }]
+   opts: { labels: { next, prev, skip, done, step ('{a} / {b}') }, onEnd(done: bool) }; keys: → Enter next, ← previous, Esc skip.
+   Returns { stop() }. Only one tour at a time. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -48,7 +48,7 @@ button:focus-visible{outline:2px solid #a6d46a;outline-offset:2px}
     const elOf = (st) => { try { return typeof st.el === 'function' ? st.el() : st.el ? document.querySelector(st.el) : null; } catch (e) { return null; } };
     function place() {
       if (!alive) return;
-      // la taille de la bulle sans son animation d'apparition (une échelle de 0,92 fausserait la place)
+      // the bubble's size without its appearance animation (a 0.92 scale would distort the placement)
       const vw = innerWidth, vh = innerHeight, bw = bub.offsetWidth, bh = bub.offsetHeight, gap = 18;
       arrow.className = 'arrow'; arrow.style.cssText = '';
       if (!target || !target.isConnected || !target.getClientRects().length) {
@@ -59,7 +59,7 @@ button:focus-visible{outline:2px solid #a6d46a;outline-offset:2px}
       const pad = steps[k].pad != null ? steps[k].pad : 8, r = target.getBoundingClientRect();
       const x = r.left - pad, y = r.top - pad, w = r.width + 2 * pad, h = r.height + 2 * pad;
       spot.classList.remove('none'); Object.assign(spot.style, { top: y + 'px', left: x + 'px', width: w + 'px', height: h + 'px' });
-      // la bulle : à droite si la place y est, sinon en dessous, au-dessus, à gauche ; toujours dans la fenêtre
+      // the bubble: on the right if there is room, otherwise below, above, on the left; always within the window
       const clampY = (t) => Math.min(Math.max(16, t), vh - bh - 16), clampX = (l) => Math.min(Math.max(16, l), vw - bw - 16);
       let top, left, side;
       if (x + w + gap + bw <= vw - 16) { side = 'l'; left = x + w + gap; top = clampY(y + h / 2 - bh / 2); }
@@ -77,7 +77,7 @@ button:focus-visible{outline:2px solid #a6d46a;outline-offset:2px}
       if (!alive) return;
       k = Math.max(0, Math.min(steps.length - 1, i));
       const st = steps[k];
-      if (st.before) { try { await st.before(); } catch (e) { /* l'étape s'affiche quand même */ } }
+      if (st.before) { try { await st.before(); } catch (e) { /* the step shows anyway */ } }
       await new Promise((r) => setTimeout(r, st.before ? 120 : 0));
       target = elOf(st);
       if (target && target.scrollIntoView) { const r = target.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 40) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); await new Promise((r2) => setTimeout(r2, 380)); } }
@@ -94,7 +94,7 @@ button:focus-visible{outline:2px solid #a6d46a;outline-offset:2px}
       if (!alive) return; alive = false;
       removeEventListener('resize', place); removeEventListener('scroll', place, true); removeEventListener('keydown', onKey, true);
       host.remove(); current = null;
-      if (opts.onEnd) { try { opts.onEnd(!!done); } catch (e) { /* rien */ } }
+      if (opts.onEnd) { try { opts.onEnd(!!done); } catch (e) { /* nothing */ } }
     }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(false); }

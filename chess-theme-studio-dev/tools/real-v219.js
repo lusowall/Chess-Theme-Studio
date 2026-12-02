@@ -1,6 +1,6 @@
-// Vérification sur les vrais sites (aucune réponse simulée) : une vraie partie chess.com (API publique) analysée puis ouverte dans
-// la revue : barre d'action, sortie de la théorie, problèmes Lichess regroupés par type (les vrais, 5 par type), coup jugé avec le
-// logo gris, lecture automatique qui s'arrête. node tools/real-v219.js <pseudo chess.com>
+// Check on the real sites (no simulated answer): a real chess.com game (public API) analysed then opened in
+// the review: action bar, leaving the theory, Lichess puzzles grouped by type (the real ones, 5 per type), move judged with the
+// grey logo, autoplay that stops. node tools/real-v219.js <chess.com username>
 const { launch } = require('../tests/browser');
 const path = require('path');
 const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
@@ -17,14 +17,14 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   await an.fill('#a-n', '2'); await an.selectOption('#a-depth', '10'); await an.click('#a-go');
   await until(an, () => !!document.querySelector('#a-result .updone') || !document.getElementById('a-error').hidden, 600000);
   const key = await an.evaluate(() => new Promise((r) => chrome.storage.local.get('cxLib', (x) => r(((x.cxLib || []).slice().sort((a, b) => b.at - a.at)[0] || {}).key))));
-  console.log('partie', key);
+  console.log('game', key);
   const rv = await ctx.newPage(); rv.on('pageerror', (e) => errs.push('revue: ' + String(e.message).slice(0, 200)));
   await rv.goto(`chrome-extension://${id}/review/review.html?saved=${encodeURIComponent(key)}`);
   await until(rv, () => !document.getElementById('actbar').hidden, 20000);
-  console.log('barre', await rv.evaluate(() => ['btn-practice', 'btn-puzzles', 'btn-theory'].map((k) => (document.getElementById(k).hidden ? '-' : document.getElementById(k).textContent))));
+  console.log('bar', await rv.evaluate(() => ['btn-practice', 'btn-puzzles', 'btn-theory'].map((k) => (document.getElementById(k).hidden ? '-' : document.getElementById(k).textContent))));
   if (await rv.evaluate(() => !document.getElementById('btn-theory').hidden)) {
     await rv.click('#btn-theory'); await rv.waitForTimeout(400);
-    console.log('théorie', await rv.evaluate(() => document.getElementById('explain').innerText.replace(/\s+/g, ' ').slice(0, 400)));
+    console.log('theory', await rv.evaluate(() => document.getElementById('explain').innerText.replace(/\s+/g, ' ').slice(0, 400)));
     await rv.screenshot({ path: path.join(OUT, 'real-v219-theory.png') });
   }
   await rv.click('#btn-puzzles');
@@ -33,13 +33,13 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   if (await rv.evaluate(() => !!document.querySelector('#puzzles [data-pz="all"]'))) {
     await rv.click('#puzzles [data-pz="all"]');
     await until(rv, () => !document.getElementById('trainer').hidden, 30000);
-    console.log('entraîneur', await rv.evaluate(() => ({ dots: document.querySelectorAll('#trainer .tdot').length, title: document.querySelector('#trainer .trn-top b').textContent, sub: document.querySelector('#trainer .trn-side .muted').textContent })), asked);
+    console.log('trainer', await rv.evaluate(() => ({ dots: document.querySelectorAll('#trainer .tdot').length, title: document.querySelector('#trainer .trn-top b').textContent, sub: document.querySelector('#trainer .trn-side .muted').textContent })), asked);
     await rv.click('#trainer [data-b="sol"]'); await until(rv, () => !!document.querySelector('#trainer .tdot.shown'), 20000);
     console.log('solution', await rv.evaluate(() => document.querySelector('#trainer .cxb-msg').textContent));
     await rv.screenshot({ path: path.join(OUT, 'real-v219-puzzles.png') });
     await rv.keyboard.press('Escape');
   }
-  // rejouer mes erreurs : un coup qui n'est ni le meilleur ni celui de la partie -> logo gris tout de suite, puis le verdict
+  // replay my mistakes: a move that is neither the best nor the game's -> grey logo right away, then the verdict
   if (await rv.evaluate(() => !document.getElementById('btn-practice').hidden)) {
     await rv.click('#btn-practice'); await rv.waitForTimeout(400);
     const mv = await rv.evaluate(() => {
@@ -52,14 +52,14 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
       const t0 = Date.now(); await rv.click(`#board .sq[data-s="${mv[0]}"]`); await rv.click(`#board .sq[data-s="${mv[1]}"]`);
       const spin = await until(rv, (to) => !!document.querySelector(`#board .sq[data-s="${to}"] .bdg.ld`), 800, mv[1]), shownMs = Date.now() - t0;
       await until(rv, () => !document.querySelector('#board .bdg.ld'), 60000);
-      console.log('coup', mv.join('-'), 'logo gris', spin, 'affiché en', shownMs, 'ms ; verdict en', Date.now() - t0, 'ms :', await rv.evaluate(() => document.getElementById('comment').innerText.replace(/\s+/g, ' ').slice(0, 160)));
+      console.log('move', mv.join('-'), 'grey logo', spin, 'shown in', shownMs, 'ms; verdict in', Date.now() - t0, 'ms:', await rv.evaluate(() => document.getElementById('comment').innerText.replace(/\s+/g, ' ').slice(0, 160)));
     }
     await rv.keyboard.press('Escape');
   }
-  // lecture automatique : s'arrête sur un coup marquant
+  // autoplay: stops on a key move
   await rv.keyboard.press('Home'); await rv.click('#c-play');
   await until(rv, () => document.getElementById('c-play').textContent === '⏵', 120000);
-  console.log('lecture arrêtée sur', await rv.evaluate(() => { const on = document.querySelector('#movelist .mv.on'); return on ? on.textContent + ' ' + ((on.querySelector('.cxi') || { getAttribute: () => '' }).getAttribute('class')) : null; }));
-  console.log('erreurs de page', errs);
+  console.log('autoplay stopped on', await rv.evaluate(() => { const on = document.querySelector('#movelist .mv.on'); return on ? on.textContent + ' ' + ((on.querySelector('.cxi') || { getAttribute: () => '' }).getAttribute('class')) : null; }));
+  console.log('page errors', errs);
   await ctx.close();
 })().catch((e) => { console.error(String(e).slice(0, 900)); process.exit(1); });

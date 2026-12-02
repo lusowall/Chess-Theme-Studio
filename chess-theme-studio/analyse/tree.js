@@ -1,9 +1,9 @@
-/* « Ton arbre d'ouvertures » (onglet Ouvertures de la page Analyse) : tes parties chargées, coup par coup.
-   Voir : à chaque position, ce que tu joues (ou ce que jouent tes adversaires), combien de fois, ton score avec chaque coup, les coups du
-   livre (review/book.js) ; des flèches sur l'échiquier (épaisseur = fréquence, couleur = ton score) ; ta ligne la plus jouée.
-   Apprendre : l'avis du moteur sur la position et sur ton coup habituel ; « M'entraîner sur cette ligne » (rejouer tes coups habituels
-   contre les réponses que tu rencontres le plus, dans l'entraîneur) ; tes coups à retravailler et les coups adverses qui te gênent ;
-   des vidéos sur l'ouverture. Données : les parties de l'onglet (chessOpeningsCache), avec leurs 24 premiers demi-coups (mv). */
+/* "Your opening tree" (Openings tab of the Analysis page): your loaded games, move by move.
+   See: in each position, what you play (or what your opponents play), how often, your score with each move, the book
+   moves (review/book.js); arrows on the board (thickness = frequency, colour = your score); your most played line.
+   Learn: the engine's view of the position and of your usual move; "Train this line" (replay your usual moves
+   against the replies you meet most, in the trainer); your moves to work on and the opponent moves that bother you;
+   videos about the opening. Data: the tab's games (chessOpeningsCache), with their first 24 plies (mv). */
 (function () {
   'use strict';
   const A = globalThis.CXA, T = A.t, BK = globalThis.CXBook, R = globalThis.CXReview, CX = globalThis.CX;
@@ -41,13 +41,13 @@
   const moveNo = (i) => (Math.floor(i / 2) + 1) + (i % 2 === 0 ? '.' : '…');
   const scoreCls = (x) => (x >= 0.6 ? 'good' : x >= 0.4 ? 'mid' : 'bad');
   const ARROW = { good: '#3f9b3f', mid: '#d9a441', bad: '#c0453f' };
-  /* les premiers coups d'une partie (24 demi-coups), en SAN : à garder avec la partie (onglet Ouvertures) */
+  /* the first moves of a game (24 plies), in SAN: to keep with the game (Openings tab) */
   function firstMoves(g) {
     const sans = g.sans || String(g.pgn || '').replace(/\[[^\]]*\]/g, ' ').replace(/\{[^}]*\}/g, ' ').replace(/\([^)]*\)/g, ' ').replace(/\$\d+/g, ' ')
       .replace(/\d+\.(\.\.)?/g, ' ').trim().split(/\s+/).filter((x) => x && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(x));
     return sans.slice(0, MAXP).join(' ');
   }
-  const mine = (i) => (i % 2 === 0) === (st.color === 'w'); // le demi-coup i est-il à toi ?
+  const mine = (i) => (i % 2 === 0) === (st.color === 'w'); // is ply i yours?
   function gamesAt(line) { return st.games.filter((g) => g.color === st.color && line.every((m, i) => g.mvA[i] === m)); }
   function rowsAt(line) {
     const map = new Map(), gs = gamesAt(line);
@@ -57,7 +57,7 @@
   }
   function play(line) { const c = new globalThis.ChessLib.Chess(); let last = null; for (const s of line) { try { last = c.move(s); } catch (e) { break; } } return { c, last }; }
   const sanToMove = (fen, san) => { try { return new globalThis.ChessLib.Chess(fen).move(san); } catch (e) { return null; } };
-  /* parcours de l'arbre (au moins 3 parties) : les coups adverses qui te gênent, et tes coups qui marchent mal */
+  /* walk through the tree (at least 3 games): the opponent moves that bother you, and your moves that work badly */
   function walkTree() {
     const sur = [], weak = [];
     const walk = (line) => {
@@ -73,12 +73,12 @@
     return { sur: sur.sort(by).slice(0, 5), weak: weak.sort(by).slice(0, 5) };
   }
   const lineText = (line, from) => line.map((m, k) => { const i = (from || 0) + k; return (i % 2 === 0 ? moveNo(i) : k === 0 ? moveNo(i) : '') + m; }).join(' ');
-  /* ta ligne la plus jouée d'ici (au moins 2 parties à chaque coup) */
+  /* your most played line from here (at least 2 games at each move) */
   function mainLine(line, max) { const out = []; let cur = line.slice(); for (let k = 0; k < (max || 8); k++) { const top = rowsAt(cur).rows[0]; if (!top || top.n < 2) break; out.push(top.san); cur = cur.concat(top.san); } return out; }
-  /* le nom de l'ouverture à cet endroit : le plus profond que le livre donne le long de la ligne */
+  /* the opening name at this point: the deepest the book gives along the line */
   function openingName(line) { if (!BK) return null; const c = new globalThis.ChessLib.Chess(); let name = null; const b0 = BK.at(c.fen()); if (b0 && b0.name) name = b0.name; for (const s of line) { try { c.move(s); } catch (e) { break; } const b = BK.at(c.fen()); if (b && b.name) name = b.name; } return name; }
 
-  /* ---------------- l'échiquier, avec les flèches des coups d'ici */
+  /* ---------------- the board, with the arrows of the moves from here */
   function boardHtml(c, last, rows, total) {
     const look = globalThis.CX.boardLook(st.S), pieces = look.pieces, flip = st.color === 'b';
     const url = (p) => { const k = p.color + p.type.toUpperCase(); return (pieces && pieces[k]) || (globalThis.CX_DEFAULT_PIECES && globalThis.CX_DEFAULT_PIECES[k]) || ''; };
@@ -93,18 +93,18 @@
       return `<g class="tra${san ? '' : ' eng'}"${san ? ` data-m="${esc(san)}"` : ''} opacity="${op}"><line x1="${x1 + ux * 0.18}" y1="${y1 + uy * 0.18}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="${w}" stroke-linecap="round"/><polygon points="${x2},${y2} ${bx - uy * (w + 0.1)},${by + ux * (w + 0.1)} ${bx + uy * (w + 0.1)},${by - ux * (w + 0.1)}" fill="${color}"/></g>`;
     };
     let svg = '';
-    rows.slice(0, 5).reverse().forEach((x) => { // les plus jouées par-dessus
+    rows.slice(0, 5).reverse().forEach((x) => { // the most played on top
       const m = sanToMove(c.fen(), x.san); if (!m) return;
       const share = x.n / Math.max(1, total), w = 0.09 + 0.2 * share, on = st.hover == null || st.hover === x.san;
       svg += arrow(m.from, m.to, ARROW[scoreCls(x.score)], w, on ? (st.hover === x.san ? 0.95 : 0.78) : 0.18, x.san);
     });
     const e = st.eng[c.fen()];
-    // le meilleur coup du moteur, en bleu (plus fin quand c'est déjà un de ces coups : sa flèche reste visible dessous)
+    // the engine's best move, in blue (thinner when it is already one of these moves: its arrow stays visible underneath)
     if (e && e.best) { const onRow = rows.slice(0, 5).some((x) => { const m = sanToMove(c.fen(), x.san); return m && m.from + m.to === e.best.slice(0, 4); }); svg += arrow(e.best.slice(0, 2), e.best.slice(2, 4), '#4a8fe0', onRow ? 0.06 : 0.13, 0.9, null); }
     return h + `<svg class="trsvg" viewBox="0 0 8 8">${svg}</svg></div>`;
   }
 
-  /* ---------------- le moteur : l'évaluation de la position et la valeur de ton coup habituel (même recherche, comme la revue) */
+  /* ---------------- the engine: the evaluation of the position and the value of your usual move (same search, like the review) */
   const withEngine = (fn) => { const run = st.engQ.then(async () => { if (!st.engine) { const e = CX.Engine(); await e.init(); st.engine = e; } return fn(st.engine); }); st.engQ = run.catch(() => {}); return run; };
   async function engineView(fen, usualUci) {
     if (st.eng[fen] && st.eng[fen].done) return st.eng[fen];
@@ -132,7 +132,7 @@
     return h + '</div>';
   }
 
-  /* ---------------- t'entraîner sur ta ligne : tes coups habituels contre les réponses que tu rencontres le plus */
+  /* ---------------- train your line: your usual moves against the replies you meet most */
   function trainItems() {
     const here = st.line.slice(), starts = [];
     if (mine(here.length)) starts.push(here);
@@ -145,12 +145,12 @@
         if (mine(cur.length)) mineN++;
         sol.push(m.from + m.to + (m.promotion || '')); cur = cur.concat(top.san);
       }
-      if (sol.length % 2 === 0) sol.pop(); // la suite finit sur ton coup
+      if (sol.length % 2 === 0) sol.pop(); // the line ends on your move
       if (!sol.length) return null;
       const at = rowsAt(start), top = at.rows[0], last = start.length ? play(start).last : null;
       return { fen: fen0, color: st.color, solution: sol, lastMove: last ? { from: last.from, to: last.to } : null,
         title: T('trItem', { l: start.length ? lineText(start) : T('trStart') }), sub: T('trItemSub', { m: top.n, n: at.n }),
-        // un autre coup que tu as déjà joué à cet endroit, ou un coup du livre : accepté
+        // another move you already played here, or a book move: accepted
         accept: (uci, step, fen) => {
           const lineAt = start.concat(lineSans(fen0, sol.slice(0, step))), seen = rowsAt(lineAt).rows.find((x) => { const mm = sanToMove(fen, x.san); return mm && mm.from + mm.to + (mm.promotion || '') === uci; });
           const usual = rowsAt(lineAt).rows[0], b = BK && BK.at(fen), san = (sanToMove(fen, uci) || {}).san || uci;
@@ -167,7 +167,7 @@
     if (!wrap || !box || !items.length || !globalThis.CXTrainer) return;
     wrap.hidden = false; document.body.classList.add('modal-open');
     globalThis.CXTrainer.open(box, items, { T, title: T('trTrainSet', { l: st.line.length ? lineText(st.line) : T('trStart') }), light: look.light, dark: look.dark, img: look.img, pieces: look.pieces,
-      onItemResult: () => { if (globalThis.CXDrill && globalThis.CXDrill.hit) globalThis.CXDrill.hit(); }, // compte pour la série de jours
+      onItemResult: () => { if (globalThis.CXDrill && globalThis.CXDrill.hit) globalThis.CXDrill.hit(); }, // counts for the day streak
       onClose: () => { wrap.hidden = true; document.body.classList.remove('modal-open'); } });
   }
 
@@ -175,7 +175,7 @@
     if (!st.box) return;
     const head = `<div class="row"><h2>${esc(T('trTitle2'))}</h2><div class="grow"></div><div class="seg"><button data-tc="w" class="${st.color === 'w' ? 'on' : ''}">${esc(T('trWhite'))}</button><button data-tc="b" class="${st.color === 'b' ? 'on' : ''}">${esc(T('trBlack'))}</button></div></div>`;
     if (!st.games.length) { st.box.innerHTML = `<div class="card tree">${head}<p class="hint">${esc(T(st.noMoves ? 'trReload' : 'trEmpty'))}</p></div>`; return; }
-    if (!gamesAt(st.line).length) st.line = []; // ligne gardée d'une autre fois, absente de ces parties
+    if (!gamesAt(st.line).length) st.line = []; // line kept from another time, absent from these games
     const { c, last } = play(st.line), at = rowsAt(st.line), you = mine(st.line.length), book = BK ? BK.at(c.fen()) : null, name = openingName(st.line);
     const usual = you ? at.rows[0] || null : null, crumbs = [`<button class="crumb" data-go="0">${esc(T('trStart'))}</button>`].concat(st.line.map((m, i) => `<button class="crumb${i === st.line.length - 1 ? ' on' : ''}" data-go="${i + 1}">${esc(moveNo(i) + m)}</button>`)).join('<span class="sep">›</span>');
     const inBook = (san) => { if (!book) return null; try { const d = new globalThis.ChessLib.Chess(c.fen()), m = d.move(san), u = m.from + m.to + (m.promotion || ''); if (!book.moves.some((x) => x.uci === u)) return null; const nb = BK.at(d.fen()); return (nb && nb.name) || ''; } catch (e) { return null; } };
@@ -218,10 +218,10 @@
         const items = trainItems(); if (items.length) openTrainer(items); else { const b = box.querySelector('#tr-train'); if (b) b.innerHTML = `<p class="muted small">${esc(T('trTrainNone'))}</p>`; }
       } else if (t.dataset.t === 'vids') { const name = openingName(st.line); if (name && st.hooks.fillVideos) st.hooks.fillVideos(box.querySelector('#tr-vids'), 'opening', name, st.hooks.elo, st.hooks.country); }
     });
-    // survol d'un coup : sa flèche ressort sur l'échiquier
+    // hovering a move: its arrow stands out on the board
     box.addEventListener('mouseover', (e) => { const r = e.target.closest('tr[data-m], g.tra[data-m]'), v = r ? r.dataset.m : null; if (v === st.hover) return; st.hover = v; const svg = box.querySelector('.trsvg'); if (svg) svg.querySelectorAll('g.tra[data-m]').forEach((x) => { x.setAttribute('opacity', v == null ? '0.78' : x.dataset.m === v ? '0.95' : '0.18'); }); });
   }
-  /* clavier (onglet Ouvertures affiché, rien d'autre au premier plan) : ← retour, → ton coup / leur coup le plus joué, Début */
+  /* keyboard (Openings tab shown, nothing else in front): ← back, → your move / their most played move, Home */
   document.addEventListener('keydown', (e) => {
     if (!st.box || !st.games.length || (e.target.closest && e.target.closest('input, select, textarea')) || e.ctrlKey || e.metaKey || e.altKey) return;
     const pane = st.box.closest('.pane'); if ((pane && pane.hidden) || !document.getElementById('trainer') || !document.getElementById('trainer').hidden) return;
@@ -231,8 +231,8 @@
   });
   globalThis.CXTree = {
     firstMoves,
-    /* box : où dessiner ; games : les parties de l'onglet ({ color, result, mv }) ; S : réglages (couleurs, pièces du thème) ;
-       hooks : { fillVideos, elo, country } (vidéos de la page Analyse) */
+    /* box: where to draw; games: the tab's games ({ color, result, mv }); S: settings (colours, theme pieces);
+       hooks: { fillVideos, elo, country } (Analysis page videos) */
     show(box, games, S, hooks) {
       if (st.box !== box) { st.box = box; wire(box); }
       st.S = S; st.hooks = hooks || {}; st.noMoves = games.length > 0 && !games.some((g) => g.mv);

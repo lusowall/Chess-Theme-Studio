@@ -1,11 +1,11 @@
-/* Suivi d'un plateau chess.com (ou de la maquette de la page d'options) :
-   détecte coups / prises / échecs / mats à partir du DOM et déclenche les effets de fx.js. */
+/* Tracking of a chess.com board (or of the options page mock-up):
+   detects moves / captures / checks / mates from the DOM and triggers fx.js effects. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
   const { mk, anim, gone, sparks, ring, geom, parsePiece, bgOf, E, pieceDiv, captureSlice, captureShatter, captureBurst } = CX.FX.k;
 
-  /* style effectif pour un type de pièce ('p','n','b','r','q','k') : réglage par pièce si activé, sinon réglage global */
+  /* effective style for a piece type ('p','n','b','r','q','k'): per-piece setting if enabled, otherwise the global setting */
   function styleFor(a, letter, kind) {
     const base = kind === 'move' ? a.moveStyle : a.captureStyle;
     const pp = a.perPiece;
@@ -15,7 +15,7 @@
   }
   CX.FX.styleFor = styleFor;
 
-  /* l'extension ne surveille un plateau que si au moins un effet est choisi (par défaut : aucun => aucun travail) */
+  /* the extension only watches a board if at least one effect is chosen (by default: none => no work) */
   function needsWork(s) {
     const a = s.theme.animation, pp = a.perPiece;
     const per = pp.enabled && ['p', 'n', 'b', 'r', 'q', 'k'].some((l) => ['move', 'capture'].some((k) => !['inherit', 'none'].includes(pp[l][k])));
@@ -24,7 +24,7 @@
   }
   CX.FX.needsWork = needsWork;
 
-  const ARRIVE_WINDOW = 1200; // un déplacement et la disparition de la pièce prise peuvent arriver dans des lots de mutations différents
+  const ARRIVE_WINDOW = 1200; // a move and the disappearance of the captured piece may come in different mutation batches
   const PENDING_WINDOW = 1000;
 
   class BoardFX {
@@ -41,7 +41,7 @@
       this.drag = null;
       this.dragEnd = null;
       this.mo = null;
-      if (!(this.hooks.force || needsWork(getSettings()))) return; // rien à faire : aucun observateur, aucun écouteur
+      if (!(this.hooks.force || needsWork(getSettings()))) return; // nothing to do: no observer, no listener
       this.snapshot();
       this.mo = new MutationObserver(() => this.onMutations());
       this.mo.observe(board, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
@@ -100,7 +100,7 @@
       }
       for (const [el, p] of prev) if (!cur.has(el)) goneP.push(p);
 
-      // éléments recréés par le site : on relie "disparu" et "nouveau" de même type
+      // elements recreated by the site: link "disappeared" and "new" of the same type
       for (const f of fresh.slice()) {
         let best = -1, bd = 1e9;
         goneP.forEach((g, gi) => {
@@ -115,7 +115,7 @@
         }
       }
 
-      // la pièce prise est restée dans le DOM (masquée/en fondu) : deux éléments sur la même case
+      // the captured piece stayed in the DOM (hidden/fading): two elements on the same square
       const bySq = new Map();
       for (const [el, i] of cur) { const k = i.x + ',' + i.y; if (!bySq.has(k)) bySq.set(k, []); bySq.get(k).push(el); }
       const movedEls = new Set(moved.map((m) => m.el));
@@ -126,14 +126,14 @@
         els.forEach((e) => {
           if (e !== winner && prev.has(e) && !this.dupSeen.has(e)) {
             this.dupSeen.add(e);
-            goneP.push(Object.assign({}, cur.get(e))); // on ne touche JAMAIS à l'élément du site (risque de faire disparaître une pièce)
+            goneP.push(Object.assign({}, cur.get(e))); // NEVER touch the site's element (risk of making a piece disappear)
           }
         });
       }
 
       if (!moved.length && !goneP.length) { this.resolveCaptures(a, s); return; }
       this.clearKingAnim();
-      if (moved.length > 2 || moved.length + goneP.length > 4) { this.arrivals = []; this.pending = []; return; } // saut de position / nouvelle partie
+      if (moved.length > 2 || moved.length + goneP.length > 4) { this.arrivals = []; this.pending = []; return; } // position jump / new game
 
       const g = geom(this.board);
       if (!g.sq) return;
@@ -152,7 +152,7 @@
       if (moved.length) this.scheduleAnalysis(moved[0].to.type[0], travel + 60);
     }
 
-    /* relie les pièces disparues aux arrivées récentes (même case, ou prise en passant) */
+    /* links the disappeared pieces to the recent arrivals (same square, or en passant) */
     resolveCaptures(a, s) {
       if (!this.pending.length || !this.arrivals.length) return;
       const g = geom(this.board);
@@ -222,7 +222,7 @@
     }
 
     animateCapture(p, g, a, s, delay, by) {
-      const sty = styleFor(a, by || p.type[1], 'capture'); // réglage par pièce : celui de la pièce qui prend
+      const sty = styleFor(a, by || p.type[1], 'capture'); // per-piece setting: the capturing piece's
       if (sty === 'none') return;
       const pos = g.pos(p.x, p.y);
       const bg = bgOf(p, s);
@@ -241,7 +241,7 @@
       }
     }
 
-    /* position actuelle { "52": "wp", ... } (sans les doublons masqués) */
+    /* current position { "52": "wp", ... } (without the hidden duplicates) */
     state() {
       const b = {};
       const arrived = new Set(this.arrivals.map((r) => r.el));
@@ -262,21 +262,21 @@
       if (!this.board.isConnected) return;
       const s = this.getSettings(), a = s.theme.animation;
       const b = this.state();
-      const side = CX.Chess.opp(moverColor); // le camp qui doit jouer
+      const side = CX.Chess.opp(moverColor); // the side to move
       const st = CX.Chess.status(b, side);
       if (!st.check) return;
       const g = geom(this.board);
       let kingEl = null, kingInfo = null;
       for (const [el, i] of this.pieces) if (i.type === side + 'k' && !this.dupSeen.has(el)) { kingEl = el; kingInfo = i; }
 
-      // échec simple
+      // plain check
       if (!st.mate) { if (a.check.style !== 'none') CX.FX.checkFx(g, st.king, kingEl, a.check.style, this.board); return; }
 
-      // échec et mat : animation du mat (roi + pièces), jouée que ce soit moi ou l'adversaire qui mate
+      // checkmate: mate animation (king + pieces), played whether I or the opponent mates
       if (a.mate.style !== 'none') this.kingAnim = CX.FX.mateFx(g, st.king, kingEl, { board: this.board, style: a.mate.style, bg: kingInfo ? bgOf(kingInfo, s) : '' });
       if (a.mate.winnerJump || a.mate.loserSlump) CX.FX.mateExtras(this.board, g, side, a.mate);
 
-      // victoire / défaite : effets d'écran, seulement si la partie est "en direct" (jamais sur une partie déjà jouée)
+      // win / loss: screen effects, only if the game is "live" (never on a game already played)
       const userColor = g.flipped ? 'b' : 'w';
       const live = this.hooks.live ? this.hooks.live() : true;
       if (!live) return;
@@ -289,9 +289,9 @@
     }
   }
 
-  /* ---------- détection / attache aux plateaux de la page ---------- */
+  /* ---------- detection / attaching to the page's boards ---------- */
   const boards = new Map();
-  /* repère les plateaux de la page (appel ponctuel : plus aucun timer permanent) */
+  /* spots the page's boards (one-off call: no permanent timer any more) */
   CX.FX.attach = function (getSettings, hooks) {
     const found = new Set(document.querySelectorAll('wc-chess-board, chess-board'));
     found.forEach((b) => { if (!boards.has(b)) boards.set(b, new BoardFX(b, getSettings, hooks)); });

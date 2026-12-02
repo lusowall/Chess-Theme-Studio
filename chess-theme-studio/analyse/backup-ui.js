@@ -1,4 +1,4 @@
-/* Carte « Sauvegarde » de l'onglet Historique : télécharger toutes ses données dans un fichier, ou les restaurer (shared/backup.js). */
+/* "Backup" card of the History tab: download all your data into one file, or restore it (shared/backup.js). */
 (function () {
   'use strict';
   const A = globalThis.CXA, B = globalThis.CX.Backup, T = A.t;
@@ -53,7 +53,7 @@
     try { const m = await B.restore(f); await render(); say(T('bkDone', { a: m.added, c: m.cards })); if (onRestored) onRestored(); } catch (e) { say(T('bkFail', { m: e.message || String(e) }), true); }
   }
   globalThis.CXBackupUI = {
-    /* el : où dessiner la carte ; restored : appelé après une restauration (pour rafraîchir l'historique) */
+    /* el: where to draw the card; restored: called after a restore (to refresh the history) */
     show(el, restored) {
       onRestored = restored || null;
       if (box !== el) {

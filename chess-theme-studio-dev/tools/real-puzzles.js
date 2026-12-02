@@ -1,5 +1,5 @@
-// Vrais problèmes Lichess (aucune réponse simulée) : un point faible « fourchettes » est créé dans l'historique, puis
-// « 🎯 10 problèmes » charge 10 vrais problèmes de ce thème ; pour chacun, la solution doit se jouer jusqu'au bout sur l'échiquier.
+// Real Lichess puzzles (no simulated answer): a "forks" weakness is created in the history, then
+// "🎯 10 puzzles" loads 10 real puzzles of this theme; for each, the solution must play out to the end on the board.
 const { launch } = require('../tests/browser');
 const path = require('path');
 const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
@@ -23,7 +23,7 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   await an.click('#tab-prog [data-p="puz10"]');
   const open = await until(an, () => !document.getElementById('trainer').hidden && document.querySelectorAll('#trainer .tdot').length > 0, 20000);
   const n = await an.evaluate(() => document.querySelectorAll('#trainer .tdot').length);
-  console.log('entraîneur ouvert', open, 'problèmes', n);
+  console.log('trainer opened', open, 'puzzles', n);
   const out = [];
   for (let k = 0; k < n; k++) {
     const before = await an.evaluate(() => ({ title: document.querySelector('#trainer .trn-title').textContent, sub: document.querySelector('#trainer .trn-side .muted').textContent, msg: document.querySelector('#trainer .cxb-msg').textContent, link: (document.querySelector('#trainer .cxb-acts a') || {}).href }));
@@ -35,7 +35,7 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
     await an.click('#trainer [data-t="next"]'); await an.waitForTimeout(300);
   }
   console.log(JSON.stringify(out, null, 1));
-  console.log('fin de série', await an.evaluate(() => (document.querySelector('#trainer .trn-end p') || {}).textContent));
-  console.log('erreurs de page', errs);
+  console.log('end of series', await an.evaluate(() => (document.querySelector('#trainer .trn-end p') || {}).textContent));
+  console.log('page errors', errs);
   await ctx.close();
 })().catch((e) => { console.error(String(e).slice(0, 900)); process.exit(1); });

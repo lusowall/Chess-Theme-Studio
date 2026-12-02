@@ -1,4 +1,4 @@
-/* 1er lancement : pseudo Chess.com + langue parlée (anglais par défaut). */
+/* 1st launch: Chess.com username + spoken language (English by default). */
 (function () {
   'use strict';
   const A = globalThis.CXA, T = A.t, $ = (id) => document.getElementById(id);
@@ -10,10 +10,10 @@
     wlTourGo: { fr: 'Commencer la visite', en: 'Start the tour' }, wlTourNo: { fr: 'Plus tard', en: 'Later' },
     wlTourNote: { fr: 'Tu la retrouves à tout moment avec le bouton « 🎓 Visite guidée », en haut du Studio.', en: 'You can find it any time with the “🎓 Guided tour” button at the top of the Studio.' }
   });
-  // la visite (ou « Plus tard ») : cet onglet devient le Studio, sur sa page « 👋 Bienvenue » (ensuite « ℹ️ Info »)
+  // the tour (or "Later"): this tab becomes the Studio, on its "👋 Welcome" page (then "ℹ️ Info")
   const toStudio = (hash) => { location.href = chrome.runtime.getURL('options/options.html' + hash); };
-  // la visite proposée : les boutons du compte (« Commencer » / « Plus tard ») s'effacent pour ne pas doubler ceux de la visite ;
-  // ils reviennent si on retouche au pseudo
+  // the tour is offered: the account buttons ("Start" / "Later") fade out so as not to duplicate the tour's own;
+  // they come back if the username is edited again
   const showTour = () => { $('after').hidden = false; $('go').parentNode.hidden = true; $('open').focus(); };
 
   function paint() {
@@ -25,14 +25,14 @@
   async function init() {
     const r = await store.get(['chessAnalysisProfile']), prof = r.chessAnalysisProfile || {};
     $('lang').innerHTML = A.UI_LANGS.map((l) => `<option value="${l}">${A.LANG_NAMES[l]}</option>`).join('');
-    $('lang').value = A.UI_LANGS.includes(prof.uiLang) ? prof.uiLang : 'en';   // anglais par défaut
+    $('lang').value = A.UI_LANGS.includes(prof.uiLang) ? prof.uiLang : 'en';   // English by default
     A.setLang($('lang').value); $('user').value = prof.username || ''; paint();
     $('lang').addEventListener('change', () => { A.setLang($('lang').value); paint(); });
     $('user').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('go').click(); });
     $('user').addEventListener('input', () => { $('go').parentNode.hidden = false; });
-    // sans compte (« Passer ») ou après l'avoir enregistré : la visite guidée est proposée
+    // without an account ("Skip") or after saving it: the guided tour is offered
     $('skip').addEventListener('click', async () => {
-      // pas de compte, mais la langue choisie ici vaut pour tout le reste (Studio, visite guidée…)
+      // no account, but the language chosen here applies to everything else (Studio, guided tour…)
       const old = (await store.get(['chessAnalysisProfile'])).chessAnalysisProfile || {}, lang = $('lang').value;
       await store.set({ chessWelcomeSeen: true, chessAnalysisProfile: Object.assign({}, old, { uiLang: lang, langPref: lang }) }); say(''); showTour();
     });
@@ -46,14 +46,14 @@
         const res = await fetch('https://api.chess.com/pub/player/' + encodeURIComponent(u.toLowerCase()));
         if (res.status === 404) { say(T('wlNotFound'), true); $('go').disabled = false; return; }
         if (res.ok) { const d = await res.json(); name = d.username || u; country = d.country ? String(d.country).split('/').pop() : null; }
-      } catch (e) { /* hors ligne : on enregistre quand même */ }
+      } catch (e) { /* offline: save anyway */ }
       const old = (await store.get(['chessAnalysisProfile'])).chessAnalysisProfile || {};
       const lang = $('lang').value;
       await store.set({ chessAnalysisProfile: Object.assign({ rapidN: 10 }, old, { platform: 'chesscom', username: name, uiLang: lang, langPref: lang, country }), chessWelcomeSeen: true, chessProfileCache: null });
       say(T('wlDone')); showTour(); $('go').disabled = false;
     });
   }
-  /* Chrome ne permet pas à une extension de s'épingler toute seule : on détecte si c'est fait et on explique sinon */
+  /* Chrome does not let an extension pin itself: we detect whether it is done and explain otherwise */
   async function watchPin() {
     if (!(chrome.action && chrome.action.getUserSettings)) return;
     let timer = null;

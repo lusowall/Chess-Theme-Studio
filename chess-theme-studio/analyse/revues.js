@@ -1,13 +1,13 @@
-/* « Historique » (page Analyse) : la liste des parties analysées, rangées par dossiers, filtrées par méthode (via Lichess / en local),
-   profondeur et cadence. Une ligne = une partie, un clic = sa revue (rien n'est recalculé). Le bilan de ces parties est dans « Progression ».
-   Les données viennent de CX.Lib (shared/library.js), les catégories de CXReview (review/classify.js). */
+/* "History" (Analysis page): the list of analysed games, sorted into folders, filtered by method (via Lichess / local),
+   depth and time control. One line = one game, a click = its review (nothing is recomputed). These games' report is in "Progress".
+   The data comes from CX.Lib (shared/library.js), the categories from CXReview (review/classify.js). */
 (function () {
   'use strict';
   const A = globalThis.CXA, R = globalThis.CXReview, L = globalThis.CX.Lib, T = A.t;
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PAGE = 60;
   const loadF = () => { try { return JSON.parse(localStorage.getItem('cxHistF') || '{}') || {}; } catch (e) { return {}; } };
-  // ft : cadences choisies (plusieurs à la fois, aucune = toutes ; 'none' = cadence inconnue)
+  // ft: chosen time controls (several at once, none = all; 'none' = unknown time control)
   const ftList = (x) => (Array.isArray(x) ? x : x && x !== 'all' ? [x] : []);
   const st = Object.assign({ box: null, folder: 'all', q: '', sort: 'new', shown: PAGE, idx: [], folders: [], editing: null, superOn: false, fm: 'all', fd: 'all', ft: [], fa: 'all' }, (({ fm, fd, ft, fa }) => ({ fm: fm || 'all', fd: fd || 'all', ft: ftList(ft), fa: fa || 'all' }))(loadF()));
   const keepF = () => { try { localStorage.setItem('cxHistF', JSON.stringify({ fm: st.fm, fd: st.fd, ft: st.ft, fa: st.fa })); } catch (e) { /* simple confort */ } };
@@ -53,7 +53,7 @@
     bgYou: { fr: 'Toi', en: 'You' }, bgOpp: { fr: 'Adversaires', en: 'Opponents' }
   });
 
-  /* ---------------- pastilles : cadence, méthode, profondeur (partagées avec « Progression ») */
+  /* ---------------- badges: time control, method, depth (shared with "Progress") */
   const SVG = (p) => `<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">${p}</svg>`;
   const ICON = {
     bullet: SVG('<path fill="currentColor" d="M14.6 3.4c1.9-1.9 5-1.9 6 0 1.9 1 1.9 4.1 0 6L13 17.2 6.8 11z"/><path fill="currentColor" d="M5.4 12.4l6.2 6.2-2.3 2.3-6.2-6.2z"/>'),
@@ -79,7 +79,7 @@
   const shortDate = (t) => new Date(t).toLocaleDateString(A.getLang(), { day: '2-digit', month: '2-digit', year: '2-digit' });
   const opponent = (e) => name(e, e.me === 'b' ? 'w' : 'b');
 
-  /* revues d'avant la v2.15 : leur bilan par catégorie est calculé une fois, puis gardé. Une partie à la fois, la page reste utilisable */
+  /* reviews from before v2.15: their per-category summary is computed once, then kept. One game at a time, the page stays usable */
   async function ensureSums() {
     const todo = st.idx.filter((x) => !x.sum);
     for (let i = 0; i < todo.length; i++) {
@@ -88,11 +88,11 @@
         const r = R.classify({ sans: d.data.sans, evals: d.data.evals, bestUcis: d.data.bestUcis, bookPly: d.data.bookPly, bookExact: d.data.bookExact, eng: d.data.eng || {} }, { superBrilliant: st.superOn, mateMax: 12 });
         e.sum = r.summary; if (!e.acc) e.acc = r.accuracy;
         await L.update(e.key, { sum: e.sum, acc: e.acc });
-      } catch (err) { /* partie illisible : elle reste sans bilan */ }
+      } catch (err) { /* unreadable game: it stays without a summary */ }
       if (i % 4 === 3) { render(); await new Promise((res) => setTimeout(res, 30)); }
     }
   }
-  /* filtres : dossier + recherche, puis méthode / profondeur / cadence (skip : le groupe dont on compte les choix) */
+  /* filters: folder + search, then method / depth / time control (skip: the group whose choices are counted) */
   const inFolder = (e) => st.folder === 'all' || e.folder === st.folder;
   function matches(e, skip) {
     if (skip !== 'm' && st.fm !== 'all' && L.methodOf(e) !== st.fm) return false;
@@ -108,14 +108,14 @@
   function visible() {
     let list = searched().filter((e) => matches(e));
     const acc = (e) => (myAcc(e) == null ? -1 : myAcc(e));
-    if (st.sort === 'new') list = list.slice().sort((a, b) => b.at - a.at); // date de la partie (quand on la connaît) ou de la revue
+    if (st.sort === 'new') list = list.slice().sort((a, b) => b.at - a.at); // date of the game (when known) or of the review
     else if (st.sort === 'old') list = list.slice().sort((a, b) => a.at - b.at);
     else if (st.sort === 'acc') list = list.slice().sort((a, b) => acc(b) - acc(a));
     else if (st.sort === 'low') list = list.slice().sort((a, b) => (acc(a) < 0 ? 999 : acc(a)) - (acc(b) < 0 ? 999 : acc(b)));
     return list;
   }
 
-  /* ---------------- dossiers, filtres + liste */
+  /* ---------------- folders, filters + list */
   function foldersHtml() {
     const count = (id) => st.idx.filter((e) => id === 'all' || e.folder === id).length;
     const chip = (id, label, extra) => `<button class="fchip${st.folder === id ? ' on' : ''}" data-f="${esc(id)}">${label} <span class="fn">${count(id)}</span></button>${extra || ''}`;
@@ -145,7 +145,7 @@
       <span class="lbadges">${ic('superBrilliant')}${ic('brilliant')}${ic('great')}${ic('mistake')}${ic('miss')}${ic('blunder')}</span><b class="lacc">${acc == null ? '–' : acc.toFixed(1) + ' %'}</b>
       <span class="lacts"><button class="mini" data-a="ren" title="${esc(T('libRename'))}">✎</button><select class="lmv" data-a="mv">${opts}</select><button class="mini" data-a="del" title="${esc(T('libDel'))}">🗑</button></span></div>`;
   }
-  /* parties sans cadence : pourquoi, la chercher dans les archives, ou la mettre à la main (toutes celles affichées d'un coup) */
+  /* games without a time control: why, look for it in the archives, or set it by hand (all the displayed ones at once) */
   function tcNoteHtml(list) {
     const unk = st.idx.filter((e) => !e.tc).length, only = st.ft.length === 1 && st.ft[0] === 'none';
     if (!unk) return st.tcMsg ? `<p class="good tcmsg">${esc(st.tcMsg)}</p>` : '';
@@ -153,8 +153,8 @@
       + (only && list.length ? `<span class="muted">${esc(T('tcSetAll', { n: list.length }))}</span>${L.TCS.map((t) => `<button class="hchip" data-a="tcset" data-v="${t}">${ICON[t]}${esc(T('tc_' + t))}</button>`).join('')}` : '')
       + `<span class="muted small tcmsg" id="tc-msg">${esc(st.tcMsg || '')}</span></div></div>`;
   }
-  /* la cadence (et la vraie date) d'une partie dans les archives publiques : chess.com (tous les mois du joueur, en remontant depuis
-     la date connue), Lichess (l'export de la partie). Les parties contre l'ordinateur n'y sont pas : à mettre à la main. */
+  /* the time control (and the real date) of a game in the public archives: chess.com (every month of the player, going back from
+     the known date), Lichess (the game export). Games against the computer are not there: set by hand. */
   async function findTcs(btn) {
     const UP = globalThis.CXUp, list = st.idx.filter((e) => !e.tc), arch = new Map(), months = new Map(); let found = 0;
     for (let i = 0; i < list.length; i++) {
@@ -171,16 +171,16 @@
         const a = arch.get(who), id = cc.split('/')[1], d = new Date(e.at || Date.now()), ym = d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0');
         let k = a.findIndex((u) => u.endsWith(ym)); if (k < 0) k = a.length - 1;
         let g = null;
-        for (let j = Math.min(a.length - 1, k + 1); j >= 0 && j >= k - 36 && !g; j--) { // le mois d'après (fuseau), puis jusqu'à 3 ans avant
+        for (let j = Math.min(a.length - 1, k + 1); j >= 0 && j >= k - 36 && !g; j--) { // the next month (time zone), then up to 3 years before
           if (!months.has(a[j])) months.set(a[j], (await UP.fetchJson(a[j])).games || []);
           g = months.get(a[j]).find((x) => String(x.url || '').endsWith('/' + id));
         }
         if (!g) continue;
         const p = { tc: L.tcOf(g.time_class) }; if (!p.tc) continue;
         if (L.tcParse(g.time_control) && !e.tcs) p.tcs = String(g.time_control);
-        if (g.end_time) p.at = g.end_time * 1000; // la vraie date de la partie (une revue gardait parfois la sienne)
+        if (g.end_time) p.at = g.end_time * 1000; // the real date of the game (a review sometimes kept its own)
         await L.update(e.key, p); found++;
-      } catch (err) { /* hors ligne ou API indisponible : la suivante */ }
+      } catch (err) { /* offline or API unavailable: next one */ }
     }
     const left = list.length - found; st.tcMsg = left ? T('tcFound', { n: found, m: left }) : T('tcFoundAll', { n: found });
     await reload();
@@ -213,7 +213,7 @@
       const hf = t.closest('[data-hf]');
       if (hf) {
         const v = hf.dataset.v;
-        if (hf.dataset.hf === 't') st.ft = v === 'all' ? [] : st.ft.includes(v) ? st.ft.filter((x) => x !== v) : st.ft.concat(v); // plusieurs cadences à la fois
+        if (hf.dataset.hf === 't') st.ft = v === 'all' ? [] : st.ft.includes(v) ? st.ft.filter((x) => x !== v) : st.ft.concat(v); // several time controls at once
         else st['f' + hf.dataset.hf] = v;
         st.shown = PAGE; keepF(); render(); return;
       }
@@ -227,12 +227,12 @@
       const a = t.closest('[data-a]'); if (!a || a.tagName === 'SELECT') return;
       if (a.dataset.a === 'more') { st.shown += PAGE; render(); return; }
       if (a.dataset.a === 'tcfind') { a.disabled = true; await findTcs(a); return; }
-      if (a.dataset.a === 'tcset') { // toutes les parties affichées (filtre « Inconnue ») dans cette cadence
+      if (a.dataset.a === 'tcset') { // all the displayed games ("Unknown" filter) in this time control
         const v = a.dataset.v, m = {}; if (!L.TCS.includes(v)) return; visible().forEach((e) => { m[e.key] = { tc: v }; });
         await L.updateMany(m); st.ft = []; keepF(); await reload(); return;
       }
       if (a.dataset.a === 'clearf') { st.fm = st.fd = st.fa = 'all'; st.ft = []; keepF(); render(); return; }
-      if (a.dataset.a === 'toprog') { // le bilan de ce qui est affiché : mêmes filtres dans « Progression »
+      if (a.dataset.a === 'toprog') { // the report of what is displayed: same filters in "Progress"
         if (globalThis.CXProg) globalThis.CXProg.preset({ n: 0, m: st.fm, d: st.fd === 'all' ? 0 : +st.fd, tc: st.ft.filter((x) => x !== 'none'), folder: st.folder });
         location.hash = '#prog'; return;
       }
@@ -251,11 +251,11 @@
       else await moveTo(key, v === '-' ? null : v);
     });
     box.addEventListener('input', (ev) => { if (ev.target.id !== 'lib-q') return; st.q = ev.target.value; st.shown = PAGE; const pos = ev.target.selectionStart; render(); const q = st.box.querySelector('#lib-q'); q.focus(); q.setSelectionRange(pos, pos); });
-    // renommer une partie : Entrée garde, Échap annule
+    // rename a game: Enter keeps, Esc cancels
     const commit = async (inp, keep) => { if (st.editing !== inp.dataset.k) return; const key = st.editing; st.editing = null; if (keep) await L.update(key, { title: inp.value.trim().slice(0, 80) }); await reload(); };
     box.addEventListener('keydown', (ev) => { if (!ev.target.matches('.lren')) return; if (ev.key === 'Enter') commit(ev.target, true); else if (ev.key === 'Escape') commit(ev.target, false); });
     box.addEventListener('focusout', (ev) => { if (ev.target.matches('.lren')) commit(ev.target, true); });
-    // glisser une partie sur un dossier (ou sur « Tout » pour la sortir de son dossier)
+    // drag a game onto a folder (or onto "All" to take it out of its folder)
     box.addEventListener('dragstart', (ev) => { const r = ev.target.closest && ev.target.closest('.lrow'); if (!r) return; ev.dataTransfer.setData('text/x-cx-review', r.dataset.k); ev.dataTransfer.effectAllowed = 'move'; r.classList.add('drag'); });
     box.addEventListener('dragend', () => box.querySelectorAll('.drag,.over').forEach((x) => x.classList.remove('drag', 'over')));
     box.addEventListener('dragover', (ev) => { const c = ev.target.closest && ev.target.closest('[data-f]'); if (!c || !ev.dataTransfer.types.includes('text/x-cx-review')) return; ev.preventDefault(); box.querySelectorAll('.over').forEach((x) => x !== c && x.classList.remove('over')); c.classList.add('over'); });
@@ -263,10 +263,10 @@
     box.addEventListener('drop', async (ev) => { const c = ev.target.closest && ev.target.closest('[data-f]'), key = ev.dataTransfer.getData('text/x-cx-review'); if (!c || !key) return; ev.preventDefault(); await moveTo(key, c.dataset.f === 'all' ? null : c.dataset.f); });
   }
 
-  /* outils partagés avec « Progression » */
+  /* tools shared with "Progress" */
   globalThis.CXHist = { name, titleOf, resultOf, myAcc, reviewUrl, shortDate, opponent, badges, tcBadge, methodBadge, depthBadge, ICON, ensureSums: () => ensureSums() };
   globalThis.CXRevues = {
-    /* affiche l'historique dans box ; superOn : la revue affiche les super brillants */
+    /* shows the history in box; superOn: the review shows super brilliant moves */
     async show(box, opts) {
       if (st.box !== box) { st.box = box; wire(box); }
       st.superOn = !!(opts && opts.superBrilliant);

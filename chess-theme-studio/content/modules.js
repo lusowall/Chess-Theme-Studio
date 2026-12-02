@@ -1,5 +1,5 @@
-/* Outils annexes (inchangés fonctionnellement) : bouton Chess.com -> analyse Lichess + widget stats adversaire.
-   Les deux lisent les réglages en direct : on peut les activer/désactiver sans recharger la page. */
+/* Side tools (functionally unchanged): Chess.com button -> Lichess analysis + opponent stats widget.
+   Both read the settings live: they can be turned on/off without reloading the page. */
 (function () {
   'use strict';
   const CX = (globalThis.CX = globalThis.CX || {});
@@ -18,9 +18,9 @@
 
     // LICHESS SIDE
     if (onLichess) { 
-      const gameIdOfPage = () => (/^\/(?:game\/)?([A-Za-z0-9]{8})/.exec(location.pathname) || [])[1]; // lichess.org/game/<id>, ou /<id> pour l'ancienne forme
-      // compteur d'analyses demandées (limites de Lichess) : un clic sur « Demander une analyse informatique », une seule fois par partie.
-      // Lichess compte 1 pour ta propre partie et 2 pour toute autre (une partie importée depuis chess.com n'a pas de joueur Lichess)
+      const gameIdOfPage = () => (/^\/(?:game\/)?([A-Za-z0-9]{8})/.exec(location.pathname) || [])[1]; // lichess.org/game/<id>, or /<id> for the old form
+      // counter of requested analyses (Lichess limits): a click on "Request a computer analysis", only once per game.
+      // Lichess counts 1 for your own game and 2 for any other (a game imported from chess.com has no Lichess player)
       const lq = getSettings().features?.autoLichessAnalysis?.lichessQuota;
       if (lq && lq.enabled) {
         const countAnalysis = () => {
@@ -48,9 +48,9 @@
         aTries++; 
         const form = document.querySelector('form[action*="request-analysis"]');
         if (form) {
-          // pas connecté + onglet en arrière-plan : la question « se connecter ? » de Lichess resterait invisible, on prévient la page de revue
+          // not logged in + background tab: Lichess's "log in?" question would stay invisible, so we warn the review page
           if (form.classList.contains('must-login') && document.hidden) {
-            try { chrome.runtime.sendMessage({ type: 'CX_REVIEW_NEED_LOGIN', id: gameIdOfPage() }); } catch (e) { /* contexte invalidé */ }
+            try { chrome.runtime.sendMessage({ type: 'CX_REVIEW_NEED_LOGIN', id: gameIdOfPage() }); } catch (e) { /* context invalidated */ }
             return aDone();
           }
           const b = form.querySelector('button, input[type=submit]');
@@ -66,7 +66,7 @@
           btn.click(); 
           return aDone(); 
         } 
-        if (aTries > 40) clearInterval(aTimer); // le repère reste dans l'adresse : après une vérification Cloudflare, la page se recharge et la demande repart
+        if (aTries > 40) clearInterval(aTimer); // the marker stays in the address: after a Cloudflare check, the page reloads and the request starts again
       }, 500); 
 
       function aDone() { 
@@ -120,22 +120,22 @@
       return !!board && board.classList.contains('flipped'); 
     } 
 
-    /* tes pseudos chess.com (page Analyse : ton pseudo et tes autres comptes chess.com), pour savoir de quel côté tu étais */
+    /* your chess.com usernames (Analysis page: your username and your other chess.com accounts), to know which side you were on */
     let MINE = [];
     const takeMine = (p) => { p = p || {}; MINE = [p.platform !== 'lichess' ? p.username : ''].concat((p.accounts || []).filter((a) => a && a.platform !== 'lichess').map((a) => a.username)).filter(Boolean).map((x) => String(x).trim().toLowerCase()); };
     try {
       chrome.storage.local.get('chessAnalysisProfile', (r) => takeMine(r && r.chessAnalysisProfile));
       chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c.chessAnalysisProfile) takeMine(c.chessAnalysisProfile.newValue); });
-    } catch (e) { /* hors extension */ }
+    } catch (e) { /* outside the extension */ }
     CX.myNames = () => MINE.slice();
-    /* ta couleur sur la page d'une partie : celle de la barre qui porte ton pseudo (l'échiquier peut être retourné), sinon celle du bas */
+    /* your colour on a game page: the one of the bar that carries your username (the board may be flipped), otherwise the bottom one */
     function iPlayBlack() {
       const flipped = playedBlack();
       const bars = [...document.querySelectorAll('.player-tagline')].filter((b) => b.getBoundingClientRect().width > 0).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
       if (bars.length >= 2 && MINE.length) {
         const nm = (b) => ((b.querySelector('.cc-user-username-component') || {}).textContent || '').trim().toLowerCase();
-        if (MINE.includes(nm(bars[bars.length - 1]))) return flipped; // tu es en bas : la couleur du bas
-        if (MINE.includes(nm(bars[0]))) return !flipped; // tu es en haut : l'autre couleur
+        if (MINE.includes(nm(bars[bars.length - 1]))) return flipped; // you are at the bottom: the bottom colour
+        if (MINE.includes(nm(bars[0]))) return !flipped; // you are at the top: the other colour
       }
       return flipped;
     }
@@ -190,9 +190,9 @@
       } 
       return pgn.trim(); 
     } 
-    CX.buildPgn = buildPgn; // exposé pour le bouton « copier le PGN » du popup
+    CX.buildPgn = buildPgn; // exposed for the popup's "copy the PGN" button
 
-    /* pseudos et classements affichés autour de l'échiquier, pour la page de revue */
+    /* usernames and ratings shown around the board, for the review page */
     function playersOnPage() {
       const bars = [...document.querySelectorAll('.player-tagline')].filter((b) => b.getBoundingClientRect().width > 0).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
       if (bars.length < 2) return null;
@@ -200,15 +200,15 @@
       const top = info(bars[0]), bottom = info(bars[bars.length - 1]);
       return playedBlack() ? { w: top, b: bottom } : { w: bottom, b: top };
     }
-    /* adresse de l'ouverture affichée par chess.com (son nom + la fin de la théorie), pour la revue locale */
+    /* address of the opening shown by chess.com (its name + the end of the theory), for the local review */
     const ecoOnPage = () => { const a = document.querySelector('.eco-opening-component a[href*="/openings/"]'); return a ? a.href : ''; };
-    /* « live/123 » d'après l'adresse (partie, revue ou analyse chess.com) : sert à retrouver une partie déjà analysée dans « Mes revues » */
+    /* "live/123" from the address (chess.com game, review or analysis): used to find a game already analysed in "My reviews" */
     const ccOf = (path) => { const m = /\/(live|daily)\/(\d{4,15})/.exec(path || ''); return m ? m[1] + '/' + m[2] : ''; };
     const doneText = (r) => (r.method === 'saved' ? CXU.tr('✓ revue déjà faite : rouverte') : r.method === 'site' ? CXU.tr('✓ revue de l\'extension') : r.method === 'local' ? CXU.tr('✓ revue locale') : '✓');
 
     function sendToLichess(pgn, setStatus, done) { 
       setStatus(CXU.tr('envoi…'));
-      // le service worker fait tout (import, méthode choisie, onglets). S'il est injoignable, on le dit au lieu d'ouvrir Lichess en silence : ce cas arrive quand l'extension a été rechargée sans recharger cet onglet
+      // the service worker does everything (import, chosen method, tabs). If it cannot be reached, we say so instead of silently opening Lichess: this happens when the extension was reloaded without reloading this tab
       const unreachable = () => { done(); setStatus(CXU.tr("Extension injoignable : recharge-la (chrome://extensions) puis recharge cette page")); };
       try {
         chrome.runtime.sendMessage({ type: 'CX_ANALYZE', pgn, black: iPlayBlack(), players: playersOnPage(), eco: ecoOnPage(), cc: ccOf(location.pathname) }, (r) => {
@@ -221,10 +221,10 @@
       } catch (e) { unreachable(); }
     }
 
-    /* ---------- liste de parties chess.com (archive) : un bouton 🔬 par partie, pour lancer la revue sans ouvrir la partie ---------- */
+    /* ---------- chess.com game list (archive): one 🔬 button per game, to start the review without opening the game ---------- */
     const monthCache = {};
     const getJ = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); };
-    // l'API publique ne liste que les parties terminées : une partie en cours n'est jamais trouvée (anti-triche)
+    // the public API only lists finished games: a game in progress is never found (anti-cheat)
     async function findGame(url, owner) {
       const arch = (await getJ(`https://api.chess.com/pub/player/${encodeURIComponent(owner.toLowerCase())}/games/archives`)).archives || [];
       for (const m of arch.slice(-24).reverse()) {
@@ -234,10 +234,10 @@
       }
       return null;
     }
-    /* le propriétaire de la page (l'archive ou le profil de quelqu'un), d'après l'adresse */
+    /* the page owner (someone's archive or profile), from the address */
     const pageOwner = () => ((/^\/(?:games\/archive|member)\/([\w-]+)/i.exec(location.pathname) || [])[1] || '').toLowerCase();
-    /* ton côté dans une partie de l'archive : toi si l'un de tes pseudos y joue, sinon le propriétaire de la page, sinon les Blancs.
-       Avant, sans pseudo dans l'adresse, le « propriétaire » était le 1er joueur de la ligne : toujours les Blancs */
+    /* your side in an archive game: you if one of your usernames plays it, otherwise the page owner, otherwise White.
+       Before, without a username in the address, the "owner" was the line's first player: always White */
     function whoIn(g, owner, mine) {
       const w = String((g.white && g.white.username) || '').toLowerCase(), b = String((g.black && g.black.username) || '').toLowerCase();
       const who = mine.includes(b) ? b : mine.includes(w) ? w : owner && (owner === w || owner === b) ? owner : w;
@@ -253,15 +253,15 @@
       b.addEventListener('click', async (e) => {
         e.preventDefault(); e.stopPropagation(); if (b.dataset.busy) return; b.dataset.busy = '1'; b.textContent = '⏳';
         try {
-          // la partie se cherche dans l'archive d'un de ses joueurs : toi s'il y joue, le propriétaire de la page, sinon les joueurs de la ligne
+          // the game is looked up in the archive of one of its players: you if you play it, the page owner, otherwise the line's players
           const owner = pageOwner(), names = [...row.querySelectorAll('.cc-user-username-component')].map((x) => x.textContent.trim().toLowerCase()).filter(Boolean);
           const cands = [...new Set(MINE.filter((x) => names.includes(x)).concat([owner], names))].filter(Boolean).slice(0, 3);
           let g = null; for (const o of cands) { g = await findGame(url.href, o).catch(() => null); if (g) break; }
           if (!g || !g.pgn) return done(false, CXU.tr("Partie introuvable (une partie en cours n'est jamais analysée)"));
           const sans = sansOfPgn(g.pgn), pgn = sans.map((s, i) => (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + s).join(' ');
           const black = whoIn(g, owner, MINE).black;
-          // cadence, résultat et date : la revue est rangée et filtrée avec dans l'historique
-          const game = { time_class: g.time_class || '', time_control: g.time_control || '', end_time: g.end_time || 0, pgn: g.pgn || '', white: { result: g.white.result || '' }, black: { result: g.black.result || '' } }; // + la pendule (PGN)
+          // time control, result and date: the review is filed and filtered with them in the history
+          const game = { time_class: g.time_class || '', time_control: g.time_control || '', end_time: g.end_time || 0, pgn: g.pgn || '', white: { result: g.white.result || '' }, black: { result: g.black.result || '' } }; // + the clock (PGN)
           chrome.runtime.sendMessage({ type: 'CX_ANALYZE', pgn, black, players: { w: { name: g.white.username, rating: g.white.rating }, b: { name: g.black.username, rating: g.black.rating } }, eco: g.eco || '', cc: ccOf(url.pathname), game }, (r) => {
             if (chrome.runtime.lastError || !r) return done(false, CXU.tr('Extension injoignable : recharge-la (chrome://extensions) puis recharge cette page'));
             if (r.error) return done(false, r.error === 'rate' ? CXU.tr('Lichess limite les requêtes : réessaie dans une minute') : r.error === 'network' ? CXU.tr('erreur réseau') : CXU.tr('Lichess a refusé la partie (HTTP {n})', { n: r.status }));
@@ -279,14 +279,14 @@
       rows.forEach((row) => { if (!row.querySelector('.cx-row-review')) rowButton(row); });
     }
 
-    // ---------- bouton d'analyse chess.com : repérage ----------
+    // ---------- chess.com analysis button: detection ----------
     const norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const HREF_REVIEW = /\/analysis\/game\/|game-report|\/game\/review|tab=review/;
     const sigOf = (el) => el.tagName.toLowerCase() + '.' + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).trim().replace(/\s+/g, '.');
-    // un élément qui ressemble au bouton "Game Review / Analyse" de chess.com (indépendant de la langue grâce à l'URL)
+    // an element that looks like chess.com's "Game Review / Analysis" button (language-independent thanks to the URL)
     function isReviewLike(el) {
       if (el.id === 'lichess-analyse-btn' || el.dataset.cxLichess) return 0;
-      if (el.dataset.cxAnalysis) return 3; // déjà suivi par nous (peut être caché ou réduit de moitié)
+      if (el.dataset.cxAnalysis) return 3; // already tracked by us (may be hidden or halved)
       if (el.closest('#sb, nav, header, footer, [data-cx-lichess]')) return 0;
       const r = el.getBoundingClientRect();
       if (r.width < 60 || r.height < 28) return 0;
@@ -294,7 +294,7 @@
       const dc = (el.getAttribute('data-cy') || '') + ' ' + (el.getAttribute('data-test') || '') + ' ' + (el.getAttribute('data-tooltip') || '');
       const t = norm(el.textContent);
       if (t.includes('lichess')) return 0;
-      // le résumé cliquable de chess.com (« 6 excellents coups, 25 meilleurs coups… ») mène aussi à la revue, mais ce n'est pas un bouton
+      // chess.com's clickable summary ("6 great moves, 25 best moves…") also leads to the review, but it is not a button
       if (/tally/i.test(sigOf(el)) || t.length > 30 || /^[\d ]+$/.test(t)) return 0;
       if (HREF_REVIEW.test(href)) return 3;
       if (/review|analysis/i.test(dc)) return 2;
@@ -306,36 +306,36 @@
       return [...document.querySelectorAll('a, button, [role="button"]')]
         .map((el) => ({ el, sc: isReviewLike(el) })).filter((x) => x.sc)
         .map((x) => { const r = x.el.getBoundingClientRect(); x.area = r.width * r.height; x.modal = x.el.closest('[class*="game-over"]') ? 1 : 0; return x; })
-        .sort((a, b) => b.sc - a.sc || b.modal - a.modal || b.area - a.area) // d'abord la fenêtre de fin de partie ; une fois fermée, le bouton de la colonne prend le relais
+        .sort((a, b) => b.sc - a.sc || b.modal - a.modal || b.area - a.area) // first the game-over window; once closed, the side column's button takes over
         .map((x) => x.el);
     }
 
-    // le bouton montre ce qu'il va vraiment faire : revue de l'extension (avec Lichess ou 100 % locale) ou Lichess
+    // the button shows what it will really do: extension review (with Lichess or 100% local) or Lichess
     const method = () => getSettings().features?.autoLichessAnalysis?.method;
     const isLocal = () => method() === 'local', isReview = () => method() === 'site' || isLocal();
     const btnTitle = () => (isLocal() ? CXU.tr("Ouvrir la revue locale de l'extension") : isReview() ? CXU.tr("Ouvrir la revue de l'extension") : CXU.tr('Analyser sur Lichess'));
 
-    // ---------- quota d'analyses chess.com du jour ----------
+    // ---------- today's chess.com analysis quota ----------
     let quotaUsed = 0;
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
     function loadQuota() {
       try {
         chrome.storage.local.get(['chessQuota'], (r) => { const q = r.chessQuota; quotaUsed = q && q.date === today() ? q.ids.length : 0; });
-      } catch (e) { /* hors extension */ }
+      } catch (e) { /* outside the extension */ }
     }
     try { chrome.storage.onChanged.addListener((c) => { if (c.chessQuota) loadQuota(); }); } catch (e) { /* ignore */ }
     loadQuota();
 
-    // analyses demandées sur Lichess (journal écrit côté lichess.org)
+    // analyses requested on Lichess (log written on the lichess.org side)
     let lichessLog = [];
     try {
       chrome.storage.local.get(['chessLichessLog'], (r) => { lichessLog = r.chessLichessLog || []; if (lastCtx) sync(lastCtx); });
       chrome.storage.onChanged.addListener((c) => { if (c.chessLichessLog) { lichessLog = c.chessLichessLog.newValue || []; if (lastCtx) sync(lastCtx); } });
-    } catch (e) { /* hors extension */ }
+    } catch (e) { /* outside the extension */ }
     function lqInfo() {
       const lq = getSettings().features?.autoLichessAnalysis?.lichessQuota;
-      if (!lq || !lq.enabled || isLocal()) return null; // revue 100 % locale : Lichess n'est pas utilisé, son compteur n'a rien à faire sur le bouton
-      // jour UTC et semaine de 8 jours, comme Lichess ; la semaine compte toujours, même quand on ne l'affiche pas
+      if (!lq || !lq.enabled || isLocal()) return null; // 100% local review: Lichess is not used, its counter has nothing to do on the button
+      // UTC day and 8-day week, like Lichess; the week always counts, even when not shown
       const u = CX.lichessUsage(lichessLog, lq), w = lq.weekly || {};
       let level = null;
       if (lq.colorMode === 'levels') level = u.hit ? 'red' : u.day >= lq.orangeAt ? 'orange' : 'green';
@@ -349,7 +349,7 @@
       return !!(q && q.enabled && quotaUsed >= q.perDay);
     }
 
-    // ---------- bouton flottant + clone intégré ----------
+    // ---------- floating button + built-in clone ----------
     let btnEl = null, statusEl = null, triggerFn = null;
     let applied = { mode: null, cand: null, clone: null, obs: null };
 
@@ -403,7 +403,7 @@
       btnEl = btn; statusEl = status;
     }
 
-    /* ---- style : feuille CSS à nous (un reset du style inline par le site ne l'annule pas) ---- */
+    /* ---- style: our own CSS sheet (a reset of the inline style by the site does not undo it) ---- */
     function ensureStyle() {
       if (document.getElementById('cx-lichess-style')) return;
       const st = document.createElement('style');
@@ -419,7 +419,7 @@
         '[data-cx-lq="red"]{background:#c0392b !important;border-color:#7f2218 !important;color:#fff !important}',
         '[data-cx-lq="gray"]{filter:grayscale(1) !important;opacity:.55 !important}',
         '[data-cx-lq]:not([data-cx-lq="gray"]) *{background:transparent !important;color:#fff !important}',
-        // "côte à côte" : le conteneur du bouton passe en rangée ; tous ses autres enfants gardent leur ligne complète
+        // "side by side": the button's container becomes a row; all its other children keep their full line
         '[data-cx-row]{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;gap:8px !important;align-items:stretch !important;grid-template-columns:none !important}',
         '[data-cx-row]>*{flex:1 1 100% !important}',
         '[data-cx-row]>[data-cx-analysis="beside"],[data-cx-row]>[data-cx-lichess="beside"],[data-cx-wrap]>[data-cx-analysis="beside"],[data-cx-wrap]>[data-cx-lichess="beside"]{flex:1 1 calc(50% - 4px) !important;width:auto !important;max-width:calc(50% - 4px) !important;min-width:0 !important;margin-left:0 !important;margin-right:0 !important;box-sizing:border-box !important;position:static !important;transform:none !important;float:none !important}',
@@ -450,7 +450,7 @@
       c.querySelectorAll('svg, img, i, [class*="icon"]').forEach((e) => e.remove());
       const leaves = [...c.querySelectorAll('*')].filter((e) => !e.children.length && /\S/.test(e.textContent));
       const leaf = leaves[leaves.length - 1] || c;
-      leaves.forEach((e) => { if (e !== leaf) e.remove(); }); // une seule étiquette, jamais de compteur hérité du bouton copié
+      leaves.forEach((e) => { if (e !== leaf) e.remove(); }); // a single label, never a counter inherited from the copied button
       leaf.textContent = '♞ ' + label;
       c._cxLeaf = leaf; c._cxBase = label;
       c.title = btnTitle();
@@ -458,7 +458,7 @@
       return c;
     }
 
-    /* pose / remet tous les attributs (appelé aussi par l'observateur dédié si le site retouche le bouton) */
+    /* sets / resets all the attributes (also called by the dedicated observer if the site touches the button) */
     function applyAttrs() {
       const { mode, cand, clone } = applied;
       if (!cand) return;
@@ -470,7 +470,7 @@
       const q = cfg.quota || {};
       const used = exhausted();
       const tip = CXU.tr("chess.com : {u}/{p} analyse(s) utilisée(s) aujourd'hui", { u: quotaUsed, p: q.perDay });
-      const untouched = mode === 'below'; // en dessous : le bouton de chess.com n'est PAS modifié
+      const untouched = mode === 'below'; // below: chess.com's button is NOT modified
       setAttr(cand, 'data-cx-analysis', mode === 'floating' || untouched ? null : mode);
       setAttr(cand, 'data-cx-quota', used && mode !== 'replace' && !untouched ? (q.style === 'gray' ? 'gray' : 'red') : null);
       if (used && mode !== 'replace' && !untouched) cand.title = tip;
@@ -487,7 +487,7 @@
     function restorePlacement() {
       if (applied.obs) applied.obs.disconnect();
       clearTimeout(applied.verifyT);
-      if (applied.wrap) { // on remet le bouton du site à sa place d'origine
+      if (applied.wrap) { // put the site's button back in its original place
         if (applied.cand && applied.wrap.parentNode) applied.wrap.parentNode.insertBefore(applied.cand, applied.wrap);
         applied.wrap.remove();
       }
@@ -502,8 +502,8 @@
       const clone = mode === 'floating' ? null : makeClone(cand, mode === 'beside' ? 'Lichess' : 'Analyse Lichess');
       applied = { mode, cand, clone, obs: null, wrap: null, row: cand.parentElement, verifyT: 0 };
       applyAttrs();
-      // si le site retouche le bouton (style, classe, attributs) ou son parent, on remet notre style tout de suite
-      const obs = new MutationObserver(() => { if (!cand.isConnected) { if (lastCtx) sync(lastCtx); return; } applyAttrs(); }); // bouton remplacé par le site : on retrouve le nouveau tout de suite
+      // if the site touches the button (style, class, attributes) or its parent, put our style back right away
+      const obs = new MutationObserver(() => { if (!cand.isConnected) { if (lastCtx) sync(lastCtx); return; } applyAttrs(); }); // button replaced by the site: find the new one right away
       obs.observe(cand, { attributes: true, attributeFilter: ['style', 'class', 'data-cx-analysis', 'data-cx-quota'] });
       if (cand.parentNode) obs.observe(cand.parentNode, { childList: true });
       if (cand.parentElement) obs.observe(cand.parentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-cx-row'] });
@@ -512,7 +512,7 @@
       if (mode === 'below') applied.verifyT = setTimeout(verifyBelow, 250);
     }
 
-    /* "en dessous" : si le site met les boutons côte à côte, on passe SON conteneur en colonne (le bouton lui-même reste intact) */
+    /* "below": if the site puts the buttons side by side, switch ITS container to a column (the button itself stays intact) */
     function verifyBelow() {
       const { cand, clone, mode } = applied;
       if (mode !== 'below' || !cand || !clone || !cand.isConnected || !clone.isConnected) return;
@@ -521,7 +521,7 @@
       if (cand.parentElement) { cand.parentElement.setAttribute('data-cx-col', '1'); applied.row = cand.parentElement; }
     }
 
-    /* contrôle réel de la géométrie : si les deux boutons ne sont pas sur la même ligne (mise en page du site imprévue), on les enveloppe dans un conteneur à nous */
+    /* real geometry check: if the two buttons are not on the same line (unexpected site layout), wrap them in a container of ours */
     function verifyBeside() {
       const { cand, clone, mode } = applied;
       if (mode !== 'beside' || !cand || !clone || !cand.isConnected || !clone.isConnected || applied.wrap) return;
@@ -555,7 +555,7 @@
       btnEl.title = used ? btnTitle() + ' — ' + tip : btnTitle();
     }
 
-    /* appelé par content.js quand la page change (aucun timer ici) ; ctx.canShow = partie terminée / page de revue */
+    /* called by content.js when the page changes (no timer here); ctx.canShow = game over / review page */
     let lastCtx = null;
     function sync(ctx) {
       lastCtx = ctx;
@@ -568,11 +568,11 @@
       const used = exhausted();
       const tip = CXU.tr("chess.com : {u}/{p} analyse(s) utilisée(s) aujourd'hui", { u: quotaUsed, p: q.perDay });
 
-      // on garde le bouton déjà suivi tant qu'il est dans la page (même caché / réduit) : sinon va-et-vient entre les deux boutons
+      // keep the button already tracked while it is in the page (even hidden / halved): otherwise back and forth between the two buttons
       let cand = applied.cand && applied.cand.isConnected ? applied.cand : analysisButtons()[0];
-      if (!cand) { restorePlacement(); showRound(true, used, tip); return; } // pas de bouton chess.com : le rond prend le relais
+      if (!cand) { restorePlacement(); showRound(true, used, tip); return; } // no chess.com button: the round one takes over
       if (applied.cand !== cand || applied.mode !== mode) track(cand, mode); else applyAttrs();
-      showRound(mode === 'floating', used, tip); // en mode rond : bouton rond + bouton chess.com éventuellement coloré
+      showRound(mode === 'floating', used, tip); // in round mode: round button + chess.com button possibly coloured
     }
     return { sync, syncList };
   }
@@ -690,11 +690,11 @@
         const data = el.getAttribute && el.getAttribute('data-username');
         if (data) return data.trim().toLowerCase();
         const txt = (el.textContent || '').trim();
-        return /^[A-Za-z0-9_-]{2,30}$/.test(txt) ? txt.toLowerCase() : null; // un pseudo chess.com : jamais de HTML dans le widget
+        return /^[A-Za-z0-9_-]{2,30}$/.test(txt) ? txt.toLowerCase() : null; // a chess.com username: never HTML in the widget
     } 
 
     function findUsernameEl(zone) { 
-        // le premier élément qui donne vraiment un pseudo : pas le bloc entier (trop large, le widget se placerait loin du nom)
+        // the first element that really gives a username: not the whole block (too wide, the widget would sit far from the name)
         return [...zone.querySelectorAll('a[href*="/member/"], [data-username], [class*="username"], [class*="tagline"]')].find((el) => extractUsername(el)) || null; 
     } 
 
@@ -808,7 +808,7 @@
                 fetch(`https://api.chess.com/pub/player/${username}/stats`) 
             ]); 
             const profile = await profRes.json(); 
-            if (!profRes.ok || profile.code === 0 || profile.title === 'BOT') return { bot: true }; // les bots n'ont pas de profil joueur
+            if (!profRes.ok || profile.code === 0 || profile.title === 'BOT') return { bot: true }; // bots have no player profile
             const data = await statsRes.json(); 
 
             let w = 0, l = 0, d = 0, eloMax = 0; 
@@ -906,10 +906,10 @@
     widgetContainer.style.display = 'none';
     let positioned = false, wantVisible = false;
     const botUsers = new Set();
-    const botPage = () => /^\/(play|game)\/computer/.test(location.pathname); // parties contre un bot : jamais de widget
-    // visible seulement si on est sur une partie / une revue ET qu'un adversaire est détecté (pas de widget vide sur le lobby)
+    const botPage = () => /^\/(play|game)\/computer/.test(location.pathname); // games against a bot: never a widget
+    // visible only on a game / review AND when an opponent is detected (no empty widget in the lobby)
     const updateVis = () => { widgetContainer.style.display = wantVisible && currentUsername ? '' : 'none'; };
-    /* appelé par content.js (aucun timer) : chaque page de partie (en cours ou finie) et de revue, si l'option est cochée */
+    /* called by content.js (no timer): every game page (in progress or over) and review page, if the option is ticked */
     function sync(ctx) {
       wantVisible = !!(getSettings().features?.opponentStatsWidget?.enabled && ctx.canShowWidget && !botPage());
       if (!wantVisible) { updateVis(); return; }

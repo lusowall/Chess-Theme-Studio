@@ -1,10 +1,10 @@
-/* Finales essentielles : les positions à savoir jouer, contre un adversaire parfait — la tablebase de Lichess (tablebase.lichess.ovh,
-   sans compte, jusqu'à 7 pièces) ou, au-delà et hors ligne, Stockfish à pleine force. La même tablebase juge à la fin.
-   Chaque finale : { id, group, fen (ton camp au trait), goal: 'mate' | 'win' | 'hold', moves (tes coups au plus),
-   done?: 'promote' | 'capture' (gagné dès que ton pion est promu / le pion adverse est pris) }.
-   Positions vérifiées sur la tablebase (05/11/2026) : gagnantes pour mate / win, nulles pour hold, avec souvent un seul bon coup.
-   Les cartes de répétition espacée sont dans cxEgDrill (mêmes boîtes que les positions du jour).
-   Fonctions pures (catOf, flip, doneOf, verdict, pieces) : utilisables dans Node (tests). */
+/* Essential endgames: the positions you must know how to play, against a perfect opponent — the Lichess tablebase (tablebase.lichess.ovh,
+   no account, up to 7 pieces) or, beyond that and offline, Stockfish at full strength. The same tablebase judges at the end.
+   Each endgame: { id, group, fen (your side to move), goal: 'mate' | 'win' | 'hold', moves (your moves at most),
+   done?: 'promote' | 'capture' (won as soon as your pawn promotes / the opponent's pawn is taken) }.
+   Positions checked on the tablebase (05/11/2026): winning for mate / win, drawn for hold, often with a single good move.
+   The spaced-repetition cards are in cxEgDrill (same boxes as the positions of the day).
+   Pure functions (catOf, flip, doneOf, verdict, pieces): usable in Node (tests). */
 (function (root) {
   'use strict';
   const LIST = [
@@ -22,20 +22,20 @@
   ];
   const GROUPS = ['mate', 'pawn', 'major'];
 
-  /* catégorie de la tablebase (vue du camp au trait) → win | draw | loss ; cursed-win / blessed-loss = nulle (règle des 50 coups) */
+  /* tablebase category (from the side to move) → win | draw | loss; cursed-win / blessed-loss = draw (50-move rule) */
   const WIN = ['win', 'syzygy-win', 'maybe-win'], LOSS = ['loss', 'syzygy-loss', 'maybe-loss'];
   const catOf = (c) => (!c || c === 'unknown' ? null : WIN.includes(c) ? 'win' : LOSS.includes(c) ? 'loss' : 'draw');
   const flip = (c) => (c === 'win' ? 'loss' : c === 'loss' ? 'win' : c);
   const board = (fen) => String(fen).split(' ')[0];
   const count = (fen, ch) => board(fen).split('').filter((x) => x === ch).length;
   const pieces = (fen) => board(fen).replace(/[^a-zA-Z]/g, '').length;
-  /* objectif atteint : une dame de plus qu'au départ (promotion), ou plus aucun pion ni dame adverses (pion pris) */
+  /* goal reached: one more queen than at the start (promotion), or no opponent pawn or queen left (pawn taken) */
   function doneOf(item, fen, color) {
     if (item.done === 'promote') { const q = color === 'b' ? 'q' : 'Q'; return count(fen, q) > count(item.fen, q); }
     if (item.done === 'capture') return !(color === 'b' ? ['P', 'Q'] : ['p', 'q']).some((c) => count(fen, c));
     return false;
   }
-  /* verdict d'après la tablebase vue de TON camp, quand le budget est épuisé ou l'objectif atteint : { res, key } (null : pas de tablebase) */
+  /* verdict from the tablebase seen from YOUR side, when the budget is spent or the goal reached: { res, key } (null: no tablebase) */
   function verdict(goal, cat, done) {
     if (!cat) return null;
     if (goal === 'hold') return cat === 'loss' ? { res: 'fail', key: 'egLost' } : { res: 'clean', key: 'egHeld' };
@@ -44,13 +44,13 @@
     return done ? { res: 'clean', key: 'egWon' } : { res: 'solved', key: 'egNotYet' };
   }
 
-  /* tablebase : une requête par position (gardée en mémoire) ; null au-delà de 7 pièces, hors ligne ou en cas d'erreur */
+  /* tablebase: one request per position (kept in memory); null beyond 7 pieces, offline or on error */
   const cache = new Map();
   async function tb(fen) {
     if (pieces(fen) > 7) return null;
     const k = String(fen).split(' ').slice(0, 4).join(' ');
     if (cache.has(k)) return cache.get(k);
-    for (let i = 0; i < 3; i++) { // trop de requêtes d'un coup (429) : on attend un peu et on réessaie
+    for (let i = 0; i < 3; i++) { // too many requests at once (429): wait a little and try again
       const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null, t = setTimeout(() => ctl && ctl.abort(), 6000);
       try {
         const r = await fetch('https://tablebase.lichess.ovh/standard?fen=' + encodeURIComponent(fen), ctl ? { signal: ctl.signal } : {});
@@ -63,9 +63,9 @@
     return null;
   }
 
-  /* l'adversaire. run(fn) : file d'attente du moteur d'analyse (pleine force) ; fn reçoit le moteur (CX.Engine).
-     Tablebase : il gagne au plus vite, résiste le plus longtemps ; dans une position nulle, parmi les coups qui gardent la nulle,
-     celui que Stockfish préfère (le plus gênant pour toi). Sinon Stockfish seul. */
+  /* the opponent. run(fn): queue of the analysis engine (full strength); fn receives the engine (CX.Engine).
+     Tablebase: it wins as fast as possible, resists as long as possible; in a drawn position, among the moves that keep the draw,
+     the one Stockfish prefers (the most annoying for you). Otherwise Stockfish alone. */
   function engineFor(run) {
     const sf = (fen, only) => run(async (e) => { const l = (await e.analyse(fen, 16, 1, only))[0]; return (l && l.uci) || null; });
     return {
@@ -82,7 +82,7 @@
       eval: (fen) => run(async (e) => { const l = (await e.analyse(fen, 14, 1))[0]; return l ? (l.mate != null ? { mate: l.mate } : { cp: l.cp || 0 }) : { cp: 0 }; })
     };
   }
-  /* le juge du plateau (board.js, play.judge) : la tablebase, vue de ton camp ; null = pas de tablebase, le moteur juge avec les seuils */
+  /* the board's judge (board.js, play.judge): the tablebase, from your side; null = no tablebase, the engine judges with the thresholds */
   function judgeFor(item, color, T) {
     return async (game, pn) => {
       const fen = game.fen(), t = await tb(fen); let c = t && catOf(t.category);
@@ -92,9 +92,9 @@
       return v && { res: v.res, txt: T(v.key + (v.key === 'egWon' ? '_' + (item.done || 'mate') : ''), { n: pn }) };
     };
   }
-  /* seuils du moteur quand la tablebase manque (plus de 7 pièces, hors ligne), en centipions de ton côté */
+  /* engine thresholds when the tablebase is missing (more than 7 pieces, offline), in centipawns from your side */
   const THRESH = { mate: { half: 500 }, win: { ok: 400, half: 150 }, hold: { ok: -100, half: -250 } };
-  /* les options du mode jeu de CXBoard pour une finale */
+  /* CXBoard play-mode options for an endgame */
   function playOf(item, run, T) {
     const color = item.fen.split(' ')[1];
     return Object.assign({ goal: item.goal, moves: item.moves, engine: engineFor(run), judge: judgeFor(item, color, T), done: item.done ? (g) => doneOf(item, g.fen(), color) : null }, THRESH[item.goal]);

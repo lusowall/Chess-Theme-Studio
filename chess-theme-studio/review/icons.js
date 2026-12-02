@@ -1,4 +1,4 @@
-/* Pastilles de classification (SVG) : même principe que chess.com — rond coloré + symbole. */
+/* Classification badges (SVG): same idea as chess.com — coloured circle + symbol. */
 (function (root) {
   'use strict';
   const R = (root.CXReview = root.CXReview || {});
@@ -17,7 +17,7 @@
     blunder: txt('??', 13),
     forced: '<path d="M6.5 12h10M13 8l4 4-4 4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
   };
-  /* size en px (ou '100%') */
+  /* size in px (or '100%') */
   R.icon = function (cls, size) {
     const col = R.COLORS[cls] || '#888', sz = size || 20;
     const bg = cls === 'superBrilliant'

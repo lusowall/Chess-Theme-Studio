@@ -1,11 +1,11 @@
-/* Entraîneur : une série de positions à résoudre l'une après l'autre (10 problèmes Lichess d'un thème, ou toutes mes erreurs),
-   sur le plateau interactif (board.js). Une pastille par position : verte = trouvé du premier coup, orange = trouvé après une aide
-   ou une erreur, rouge = solution vue. items : options de CXBoard.mount + { title, sub? }. */
+/* Trainer: a series of positions to solve one after another (10 Lichess puzzles of a theme, or all my mistakes),
+   on the interactive board (board.js). One dot per position: green = found at first try, orange = found after a hint
+   or a mistake, red = solution shown. items: CXBoard.mount options + { title, sub? }. */
 (function (root) {
   'use strict';
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /* textes de l'entraîneur et du plateau (page Analyse et revue) */
+  /* trainer and board texts (Analysis page and review) */
   if (root.CXA) root.CXA.extend({
    trOnLichess: { fr: '♞ Sur Lichess', en: '♞ On Lichess' },
     trRating: { fr: 'Problème Lichess · classement {r}', en: 'Lichess puzzle · rating {r}' },
@@ -18,7 +18,7 @@
     bdNext: { fr: 'À toi : continue', en: 'Your turn: keep going' }, bdCheck: { fr: 'Le moteur vérifie ce coup…', en: 'The engine is checking this move…' },
     bdAlt: { fr: '✓ {m} est aussi bon (le moteur préférait {b})', en: '✓ {m} is just as good (the engine preferred {b})' },
     bdSolLine: { fr: 'Solution : {m}', en: 'Solution: {m}' },
-    // contre le moteur (cartes « convertir / tenir »)
+    // against the engine ("convert / hold" cards)
     bdPlayGo: { fr: 'À toi : {g} ({n} coups contre le moteur)', en: 'Your move: {g} ({n} moves against the engine)' },
     bdGoalWin: { fr: 'garde l\'avantage', en: 'keep the advantage' }, bdGoalHold: { fr: 'tiens la position', en: 'hold the position' },
     bdGoalMate: { fr: 'mate', en: 'checkmate' }, bdPlayStale: { fr: 'Pat : la partie est nulle. Laisse toujours une case au roi adverse.', en: 'Stalemate: the game is a draw. Always leave the enemy king a square.' },
@@ -31,8 +31,8 @@
     bdPlayMate: { fr: '✓ Échec et mat !', en: '✓ Checkmate!' }, bdPlayMated: { fr: 'Échec et mat : le moteur gagne.', en: 'Checkmate: the engine wins.' }, bdPlayDraw: { fr: 'Nulle.', en: 'Draw.' },
     bdGiveUp: { fr: 'Abandonner', en: 'Give up' }, bdPlayGaveUp: { fr: 'Abandon : la position revient demain.', en: 'Given up: the position comes back tomorrow.' }
   });
-  /* box : où dessiner ; o : { T, title, light, dark, pieces, onClose, onItemResult(item, 'clean' | 'solved' | 'shown'),
-     onMine(item) : « C'est mon ouverture » sur une carte qui le permet (item.mine) : elle est retirée, on passe à la suivante } */
+  /* box: where to draw; o: { T, title, light, dark, pieces, onClose, onItemResult(item, 'clean' | 'solved' | 'shown'),
+     onMine(item): "This is my opening" on a card that allows it (item.mine): it is removed, on to the next one } */
   function open(box, items, o) {
     const T = o.T, res = items.map(() => null), reported = new Set();
     let k = 0;
@@ -50,9 +50,9 @@
           <div class="trn-score muted">${esc(score())}</div>${it.mine && o.onMine ? `<div class="trn-mine"><button data-t="mine">✓ ${esc(T('trMine'))}</button><small class="muted">${esc(T('trMineHint'))}</small></div>` : ''}</div></div></div>`;
       const at = k;
       root.CXBoard.mount(box.querySelector('.trn-board'), Object.assign({}, it, { T, light: o.light, dark: o.dark, img: o.img, pieces: o.pieces, onResult: (r) => {
-        if (res[at]) return; // seul le premier essai compte (répétition espacée, niveau des problèmes)
+        if (res[at]) return; // only the first try counts (spaced repetition, puzzle level)
         res[at] = r.clean ? 'clean' : r.solved ? 'solved' : 'shown'; paintDots();
-        if (o.onItemResult && !reported.has(at)) { reported.add(at); try { o.onItemResult(items[at], res[at]); } catch (e) { /* le suivi ne doit jamais bloquer l'entraîneur */ } } // « Recommencer » ne recompte pas
+        if (o.onItemResult && !reported.has(at)) { reported.add(at); try { o.onItemResult(items[at], res[at]); } catch (e) { /* tracking must never block the trainer */ } } // "Start again" does not count again
       } }));
     }
     function end() {
@@ -68,9 +68,9 @@
       else if (a === 'next') { if (k === items.length - 1) end(); else show(k + 1); }
       else if (a === 'go') show(+b.dataset.i);
       else if (a === 'again') { res.fill(null); show(0); }
-      else if (a === 'mine') { // la carte s'en va (pastille bleue, ni réussie ni ratée), on passe à la suivante
+      else if (a === 'mine') { // the card goes away (blue dot, neither solved nor missed), on to the next one
         const at = k; res[at] = 'mine'; reported.add(at); paintDots();
-        try { o.onMine(items[at]); } catch (err) { /* le suivi ne doit jamais bloquer l'entraîneur */ }
+        try { o.onMine(items[at]); } catch (err) { /* tracking must never block the trainer */ }
         if (k === items.length - 1) end(); else show(k + 1);
       }
     };

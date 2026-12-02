@@ -1,5 +1,5 @@
-/* Mini écrivain de ZIP (méthode "stockée", sans compression) + conversion data-URL -> octets.
-   Sert à "décompiler" un .cext : fond, plateau et pions en fichiers image séparés. */
+/* Mini ZIP writer ("stored" method, no compression) + data-URL -> bytes conversion.
+   Used to "decompile" a .cext: background, board and pieces as separate image files. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -37,7 +37,7 @@
   }
 
   const EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif', 'image/svg+xml': 'svg', 'image/avif': 'avif' };
-  /* "data:image/png;base64,...." (ou svg encodé) -> { bytes, ext } */
+  /* "data:image/png;base64,...." (or encoded svg) -> { bytes, ext } */
   function dataUrlToFile(url) {
     const m = /^data:([^;,]+)((?:;[^,]*)?),(.*)$/s.exec(url || '');
     if (!m) return null;
@@ -52,7 +52,7 @@
     wK: 'blanc-roi', wQ: 'blanc-dame', wR: 'blanc-tour', wB: 'blanc-fou', wN: 'blanc-cavalier', wP: 'blanc-pion',
     bK: 'noir-roi', bQ: 'noir-dame', bR: 'noir-tour', bB: 'noir-fou', bN: 'noir-cavalier', bP: 'noir-pion'
   };
-  /* thème { background, boardBackground, pieces:{wK..} } -> fichiers [{name, data}] (fond.png, plateau.jpg, pieces/blanc-roi.png …) */
+  /* theme { background, boardBackground, pieces:{wK..} } -> files [{name, data}] (fond.png, plateau.jpg, pieces/blanc-roi.png …) */
   function themeToFiles(t) {
     const files = [];
     const add = (path, url) => { const f = dataUrlToFile(url); if (f) files.push({ name: `${path}.${f.ext}`, data: f.bytes }); };

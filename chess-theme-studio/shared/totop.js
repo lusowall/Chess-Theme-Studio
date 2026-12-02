@@ -1,5 +1,5 @@
-/* Petit bouton « ↑ » pour revenir en haut des longues pages (Studio, page Analyse) : discret, il n'apparaît qu'après un peu de
-   défilement. <script src="…/totop.js" data-side="left|right"> (côté de l'écran ; dans le Studio, à gauche, sous le menu). */
+/* Small "↑" button to go back to the top of long pages (Studio, Analysis page): discreet, it only appears after a bit of
+   scrolling. <script src="…/totop.js" data-side="left|right"> (side of the screen; in the Studio, on the left, under the menu). */
 (function () {
   'use strict';
   const me = document.currentScript, side = me && me.dataset.side === 'left' ? 'left' : 'right';
@@ -13,9 +13,9 @@
   transition:opacity .2s,transform .2s,border-color .15s,color .15s}
 #cx-totop.on{opacity:.8;transform:none;pointer-events:auto}#cx-totop:hover,#cx-totop:focus-visible{opacity:1;border-color:#81b64c;color:#fff;outline:none}
 body.modal-open #cx-totop{display:none}
-@media (prefers-reduced-motion:reduce){#cx-totop{transition:none}}`; // sous les fenêtres (séance du jour…), caché quand l'une est ouverte
+@media (prefers-reduced-motion:reduce){#cx-totop{transition:none}}`; // under the windows (daily session…), hidden when one is open
   const name = () => { b.title = label(); b.setAttribute('aria-label', b.title); };
-  // le nom est relu à chaque apparition : la langue de la page peut se charger après ce script
+  // the name is read again at each appearance: the page language may load after this script
   const paint = () => { const on = scrollY > 500; if (on && !b.classList.contains('on')) name(); b.classList.toggle('on', on); };
   b.addEventListener('click', () => { scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.blur(); });
   b.addEventListener('mouseenter', name);

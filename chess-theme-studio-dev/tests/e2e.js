@@ -58,7 +58,7 @@ const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS '
   await cc.bringToFront(); await cc.waitForTimeout(1500);
   ok((await clone.textContent()).includes('Review') || (await clone.textContent()).includes('Revue'), 'button label follows the method without F5', await clone.textContent());
 
-  // --- site : vraie partie dÃ©jÃ  analysÃ©e sur Lichess, rÃ©seau rÃ©el pour l'export
+  // --- site: real game already analysed on Lichess, real network for the export
   await clone.click({ force: true }); await cc.waitForTimeout(3000);
   const u1 = urls(); const iR = u1.findIndex((u) => u.includes('review/review.html')), iL = u1.findIndex((u) => u.includes(`lichess.org/game/${GAME}`));
   ok(iR >= 0, 'site: review page opens', u1);
@@ -90,7 +90,7 @@ const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS '
   ok(rerr.length === 0, 'site: no page errors', rerr);
   await closeAllBut([o, cc]);
 
-  // --- pas d'analyse : analyse locale de secours (+ message de connexion si l'onglet est en arriÃ¨re-plan)
+  // --- no analysis: fallback local analysis (+ connection message if the tab is in the background)
   importGame = FAKE; await cc.bringToFront();
   await clone.click({ force: true }); await cc.waitForTimeout(3500);
   const rv2 = review(); ok(!!rv2, 'no analysis: review opens', urls());
@@ -112,12 +112,12 @@ const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS '
   ok(await dm.evaluate(() => !document.getElementById('summaryPane').hidden) && derr.length === 0, 'demo review renders', derr);
   await dm.close();
 
-  // --- fenÃªtre de fin de partie fermÃ©e : le jumeau passe au bouton de la colonne
+  // --- end-of-game window closed: the twin moves to the column's button
   await cc.bringToFront(); await cc.evaluate(() => document.querySelector('.game-over-modal-shell-content').remove()); await cc.waitForTimeout(1800);
   const moved = await cc.evaluate(() => { const c = document.querySelector('[data-cx-lichess]'); return { n: document.querySelectorAll('[data-cx-lichess]').length, inSidebar: !!(c && c.closest('.sidebar')), text: c && c.textContent.trim() }; });
   ok(moved.n === 1 && moved.inSidebar && /Review|Revue/.test(moved.text), 'modal closed: twin moves to the sidebar button', moved);
 
-  // --- extension rechargÃ©e, onglet chess.com pas rechargÃ©
+  // --- extension reloaded, chess.com tab not reloaded
   await cc.bringToFront(); const nb = ctx.pages().length;
   await o.evaluate(() => chrome.runtime.reload()).catch(() => {}); await cc.waitForTimeout(3000);
   await clone.click({ force: true }); await cc.waitForTimeout(1500);

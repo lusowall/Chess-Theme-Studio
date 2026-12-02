@@ -1,12 +1,12 @@
-/* Le fond du thème actif aussi sur les pages de l'extension (page Analyse, revue, Studio, petite fenêtre), comme sur chess.com :
-   image, couleur ou dégradé. Les cartes et l'en-tête gardent leur fond ; sur une image, un voile sombre garde le texte lisible.
-   Thème désactivé (interrupteur du Studio) ou sans fond : le fond habituel de la page. Suit les changements tout de suite. */
+/* The active theme's background on the extension pages too (Analysis page, review, Studio, small window), as on chess.com:
+   image, colour or gradient. Cards and the header keep their background; on an image, a dark veil keeps the text readable.
+   Theme off (Studio switch) or without a background: the page's usual background. Follows changes right away. */
 (function (root) {
   'use strict';
   const CX = root.CX || {};
   const VEIL = 'linear-gradient(rgba(12,11,10,.45),rgba(12,11,10,.45))';
   const url = (u) => 'url(' + JSON.stringify(String(u)) + ')';
-  /* le CSS du fond pour ces réglages ('' = rien à changer) */
+  /* the background CSS for these settings ('' = nothing to change) */
   function bgCSS(S) {
     const t = S && S.theme; if (!t) return '';
     if (CX.themeOn ? !CX.themeOn(S) : t.enabled === false) return '';

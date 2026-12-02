@@ -1,7 +1,7 @@
-/* Visites guidées de la page Analyse (une par onglet, précédée d'une présentation de la page la 1re fois) et de la page de revue,
-   avec le moteur shared/tour.js. Textes en français et en anglais (les autres langues de l'interface prennent l'anglais).
-   Le bouton « 🎓 Visite guidée » de l'en-tête la lance (un point vert tant qu'elle n'a jamais été ouverte).
-   Vue : chrome.storage.local cxTour = { analyse, review, studio : date }. */
+/* Guided tours of the Analysis page (one per tab, preceded by an introduction to the page the 1st time) and of the review page,
+   with the shared/tour.js engine. Texts in French and English (the other interface languages take English).
+   The header's "🎓 Guided tour" button starts it (a green dot as long as it has never been opened).
+   Seen: chrome.storage.local cxTour = { analyse, review, studio: date }. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {}), A = root.CXA;
@@ -73,8 +73,8 @@
   const vis = (e) => !!(e && e.isConnected && e.getClientRects().length && (!e.checkVisibility || e.checkVisibility()) && e.getBoundingClientRect().height > 4);
   const elOf = (s) => (typeof s.el === 'function' ? s.el() : s.el ? q(s.el) : null);
   const step = (el, title, text) => ({ el, title, text });
-  const keep = (steps) => steps.filter((s) => !s.el || vis(elOf(s))); // une zone absente (pas de données, mode aveugle…) : étape sautée
-  const until = (test, ms) => new Promise((res) => { const t0 = Date.now(); (function poll() { let v = null; try { v = test(); } catch (e) { /* pas encore */ } if (v || Date.now() - t0 > ms) return res(v); setTimeout(poll, 100); })(); });
+  const keep = (steps) => steps.filter((s) => !s.el || vis(elOf(s))); // a missing area (no data, blind mode…): step skipped
+  const until = (test, ms) => new Promise((res) => { const t0 = Date.now(); (function poll() { let v = null; try { v = test(); } catch (e) { /* not yet */ } if (v || Date.now() - t0 > ms) return res(v); setTimeout(poll, 100); })(); });
   const labels = () => ({ next: T('tgNext'), prev: T('tgPrev'), skip: T('tgSkip'), done: T('tgDone') });
   const getTour = () => new Promise((r) => (hasChrome ? chrome.storage.local.get('cxTour', (x) => r((x && x.cxTour) || {})) : r({})));
   const setTour = async (patch) => { if (!hasChrome) return; const t = await getTour(); chrome.storage.local.set({ cxTour: Object.assign(t, patch) }); };
@@ -103,7 +103,7 @@
     CX.Tour.run(keep(steps), { labels: labels(), onEnd: () => mark('analyse') });
   }
 
-  /* ---------------------------------------------------------------- page de revue */
+  /* ---------------------------------------------------------------- review page */
   function review() {
     if (CX.Tour.active()) return;
     CX.Tour.run(keep([step(null, T('tgV0T'), T('tgV0')), step('#board', T('tgV1T'), T('tgV1')), step('#evalbar', T('tgV2T'), T('tgV2')),
@@ -112,8 +112,8 @@
       step('#btn-tour', T('tgEndT'), T('tgEndV'))]), { labels: labels(), onEnd: () => mark('review') });
   }
 
-  /* ---------------------------------------------------------------- le bouton « 🎓 Visite guidée » de l'en-tête explique la page ;
-     un petit point vert tant que sa visite n'a jamais été ouverte (rien ne s'affiche par-dessus la page) */
+  /* ---------------------------------------------------------------- the header's "🎓 Guided tour" button explains the page;
+     a small green dot as long as its tour has never been opened (nothing is shown over the page) */
   const isAnalyse = !!q('.tabs .tab[data-tab="prog"]'), isReview = !!q('#comment') && !!q('#evalbar');
   const btn = q('#btn-tour'), page = isAnalyse ? 'analyse' : isReview ? 'review' : null;
   if (btn && page) {

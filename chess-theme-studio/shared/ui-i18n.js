@@ -1,5 +1,5 @@
-/* Langue globale de l'extension (réglages, hub, widgets, popup). Source unique : chessAnalysisProfile.uiLang (modifiable partout).
-   Dictionnaires : CXU.HTML (pages HTML, clés data-i18n) et CXU.EN (textes JS : clé = texte français). Langues sans dictionnaire -> anglais. */
+/* Global language of the extension (settings, hub, widgets, popup). Single source: chessAnalysisProfile.uiLang (editable everywhere).
+   Dictionaries: CXU.HTML (HTML pages, data-i18n keys) and CXU.EN (JS texts: key = French text). Languages without a dictionary -> English. */
 (function (root) {
   'use strict';
   const U = (root.CXU = root.CXU || {});
@@ -18,7 +18,7 @@
     el.querySelectorAll('[data-i18n]').forEach((n) => { const k = n.getAttribute('data-i18n'), v = D[k]; if (v == null) return; if (U.HT[k] === 't') n.textContent = v; else n.innerHTML = v; });
     ['title', 'placeholder', 'aria-label'].forEach((a) => el.querySelectorAll('[data-i18n-' + a + ']').forEach((n) => { const v = D[n.getAttribute('data-i18n-' + a)]; if (v != null) n.setAttribute(a, v); }));
   };
-  /* lit la langue dans le stockage (async) et la garde à jour si elle change dans un autre onglet */
+  /* reads the language from storage (async) and keeps it up to date if it changes in another tab */
   let watching = false;
   U.load = () => new Promise((res) => {
     try {

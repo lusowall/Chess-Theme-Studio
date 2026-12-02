@@ -1,7 +1,7 @@
-// v2.17 : page Analyse réorganisée. « Analyse de parties » ne fait que mettre l'historique à jour (partie reprise si analysée assez
-// profond, sinon refaite en gardant son nom et son dossier) ; « Historique » = la liste des parties, filtrée par méthode, profondeur et
-// cadence, avec des pastilles ; « Progression » = le bilan global filtrable, 10 problèmes Lichess par point faible et « revoir mes erreurs »
-// sur l'échiquier. Revue ouverte sur un coup donné ; nouveaux liens du hub.
+// v2.17: Analysis page reorganised. "Game analysis" only updates the history (game taken over if analysed deep
+// enough, otherwise redone keeping its name and folder); "History" = the list of games, filtered by method, depth and
+// time control, with chips; "Progress" = the filterable global overview, 10 Lichess puzzles per weakness and "review my mistakes"
+// on the board. Review opened on a given move; new hub links.
 const { chromium } = require('playwright'); const { launch } = require('./browser'); const path = require('path'), fs = require('fs'), os = require('os');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
@@ -11,7 +11,7 @@ const GAME_B = ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4', 'Nf6', 'Ng5', 'd5', 'exd5', 'Na
 const GAME_C = ['d4', 'd5', 'c4', 'e6', 'Nc3', 'Nf6', 'Bg5', 'Be7', 'e3', 'O-O'];
 const GAME_N = ['e4', 'c5', 'Nf3', 'd6', 'd4', 'cxd4', 'Nxd4', 'Nf6', 'Nc3', 'a6'];
 const pgnOf = (sans, w, b, res) => `[Event "Live Chess"]\n[Site "Chess.com"]\n[White "${w}"]\n[Black "${b}"]\n[Result "${res}"]\n\n${sans.map((s, i) => (i % 2 === 0 ? `${i / 2 + 1}. ` : '') + s).join(' ')} ${res}`;
-const PUZ = { pgn: 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6', solution: ['f3e5', 'g4d1', 'c4f7', 'e8e7', 'c3d5'] }; // mat de Légal : 3 coups à trouver, 2 réponses
+const PUZ = { pgn: 'e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6', solution: ['f3e5', 'g4d1', 'c4f7', 'e8e7', 'c3d5'] }; // Legall's mate: 3 moves to find, 2 replies
 let pass = 0, fail = 0;
 const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? '  -> ' + JSON.stringify(extra) : '')); };
 const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now() - t < ms) { if (await pg.evaluate(fn, arg).catch(() => false)) return true; await pg.waitForTimeout(250); } return false; };
@@ -38,16 +38,16 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   const errs = [];
   const watch = (p, tag) => p.on('pageerror', (e) => errs.push(tag + ': ' + String(e.message).slice(0, 200)));
 
-  // ---------------- le hub : OpenChess et ChessTempo cochés par défaut
+  // ---------------- the hub: OpenChess and ChessTempo ticked by default
   const o = await ctx.newPage(); watch(o, 'options');
   await o.goto(`chrome-extension://${id}/options/options.html`); await o.waitForTimeout(700);
   const hub = await o.evaluate(() => ({ oc: (document.querySelector('#hubPresets input[data-id="openchess"]') || {}).checked, ct: (document.querySelector('#hubPresets input[data-id="chesstempo"]') || {}).checked, rec: !!document.querySelector('#hubPresets input[data-id="chesstempo"]').closest('label').querySelector('.rec'), niche: ['listudy', 'chesstactics', 'wintrchess', 'chessvision', 'chessgames', 'chessmonitor', '365chess', 'wikibooks-openings'].filter((k) => !document.querySelector(`#hubPresets input[data-id="${k}"]`)) }));
-  ok(hub.oc && hub.ct && hub.rec && !hub.niche.length, 'hub : OpenChess et ChessTempo (recommandé) cochés, ressources de niche au catalogue', hub);
+  ok(hub.oc && hub.ct && hub.rec && !hub.niche.length, 'hub: OpenChess and ChessTempo (recommended) ticked, niche resources in the catalogue', hub);
 
-  // ---------------- historique de départ : une partie analysée trop peu profond (8), une via Lichess (14, rapide), une locale (18, cadence inconnue)
+  // ---------------- starting history: a game analysed too shallow (8), one via Lichess (14, rapid), one local (18, unknown time control)
   const an = await ctx.newPage(); watch(an, 'analyse');
   await an.goto(`chrome-extension://${id}/analyse/analyse.html`); await an.waitForTimeout(500);
-  await an.evaluate(() => localStorage.setItem('cxProgFilters', '1')); // v2.26 : les filtres de la Progression, dépliés
+  await an.evaluate(() => localStorage.setItem('cxProgFilters', '1')); // v2.26: the Progress filters, unfolded
   await an.evaluate(([lg, B, C, now]) => new Promise((r) => {
     const n = lg.moves.split(' ').length, sans = lg.moves.split(' '), H = CX.Lib.hash, ev = (k) => Array.from({ length: k + 1 }, (_, i) => ({ cp: 20 + (i % 3) * 5 }));
     const P0 = () => ({ moves: 0, inacc: 0, mist: 0, miss: 0, blund: 0, loss: 0 }), z = () => Object.fromEntries(CXReview.CLASSES.map((k) => [k, 0]));
@@ -66,11 +66,11 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
       ['cxRev:' + Cm.key]: { sans: C, evals: ev(C.length), bestUcis: null, vars: null, bookPly: 0, eng: {}, local: true, depth: 18 }
     }, r);
   }), [LG, GAME_B, GAME_C, now]);
-  await an.goto(`chrome-extension://${id}/analyse/analyse.html#revues`); await an.reload(); // même page : sans rechargement, le profil (français) ne serait pas relu
-  ok(await until(an, () => document.querySelectorAll('#tab-revues .lrow').length === 3, 8000), 'historique : 3 parties, une ligne chacune');
+  await an.goto(`chrome-extension://${id}/analyse/analyse.html#revues`); await an.reload(); // same page: without a reload, the (French) profile would not be read again
+  ok(await until(an, () => document.querySelectorAll('#tab-revues .lrow').length === 3, 8000), 'history: 3 games, one row each');
   const rowB = await an.evaluate(() => { const r = document.querySelector('.lrow[data-k="li:Bbbbbbbb"]'); return { tc: !!r.querySelector('.bdg.tc-rapid'), m: !!r.querySelector('.bdg.m-lichess'), d: (r.querySelector('.bdg.dp') || {}).textContent }; });
   const rowC = await an.evaluate(() => { const r = document.querySelector('.lrow[data-k="mv:ccc"]'); return { tc: !!r.querySelector('.bdg.tc-none'), m: !!r.querySelector('.bdg.m-local') }; });
-  ok(rowB.tc && rowB.m && /14/.test(rowB.d || '') && rowC.tc && rowC.m, 'pastilles : cadence, méthode (Lichess / local), profondeur', { rowB, rowC });
+  ok(rowB.tc && rowB.m && /14/.test(rowB.d || '') && rowC.tc && rowC.m, 'chips: time control, method (Lichess / local), depth', { rowB, rowC });
   const rows = () => an.evaluate(() => [...document.querySelectorAll('#tab-revues .lrow')].map((r) => r.dataset.k).sort());
   await an.click('[data-hf="m"][data-v="lichess"]'); await an.waitForTimeout(150);
   const byM = await rows();
@@ -78,94 +78,94 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   const byD = await rows();
   await an.click('[data-hf="d"][data-v="all"]'); await an.click('[data-hf="t"][data-v="none"]'); await an.waitForTimeout(150);
   const byT = await rows();
-  ok(byM.join() === 'li:Bbbbbbbb' && byD.join() === 'mv:ccc' && byT.join() === 'cc:live/186394337882,mv:ccc', 'filtres : via Lichess, profondeur 18, cadence inconnue', { byM, byD, byT });
-  ok(/2 sur 3 parties/.test(await an.evaluate(() => document.getElementById('h-count').textContent)), 'compteur : 2 sur 3 parties');
+  ok(byM.join() === 'li:Bbbbbbbb' && byD.join() === 'mv:ccc' && byT.join() === 'cc:live/186394337882,mv:ccc', 'filters: via Lichess, depth 18, unknown time control', { byM, byD, byT });
+  ok(/2 sur 3 parties/.test(await an.evaluate(() => document.getElementById('h-count').textContent)), 'counter: 2 out of 3 games');
   await an.click('[data-a="clearf"]'); await an.waitForTimeout(150);
-  ok((await rows()).length === 3, 'effacer les filtres : les 3 parties');
+  ok((await rows()).length === 3, 'clear the filters: the 3 games');
   await an.screenshot({ path: path.join(OUT, 'v217-history.png'), fullPage: true });
 
-  // ---------------- analyse de parties : la partie analysée à 8 est refaite à 10 (nom, dossier gardés), la nouvelle est ajoutée
+  // ---------------- game analysis: the game analysed at 8 is redone at 10 (name, folder kept), the new one is added
   await an.click('.tab[data-tab="ana"]'); await an.fill('#a-n', '2'); await an.selectOption('#a-depth', '10');
   await an.click('#a-go');
-  ok(await until(an, () => !!document.querySelector('#a-result .updone') || !document.getElementById('a-error').hidden, 300000) && await an.evaluate(() => !!document.querySelector('#a-result .updone')), 'historique mis à jour (2 parties, profondeur 10)', await an.evaluate(() => ({ err: document.getElementById('a-error').hidden ? '' : document.getElementById('a-error').textContent, step: document.getElementById('pg-step').textContent })));
+  ok(await until(an, () => !!document.querySelector('#a-result .updone') || !document.getElementById('a-error').hidden, 300000) && await an.evaluate(() => !!document.querySelector('#a-result .updone')), 'history updated (2 games, depth 10)', await an.evaluate(() => ({ err: document.getElementById('a-error').hidden ? '' : document.getElementById('a-error').textContent, step: document.getElementById('pg-step').textContent })));
   const up1 = await an.evaluate(() => document.querySelector('#a-result .upills').textContent);
   const lib = await an.evaluate(() => new Promise((r) => chrome.storage.local.get(null, (x) => r({ idx: x.cxLib, eng: Object.values((x['cxRev:cc:live/186394337882'] || {}).eng || {}) }))));
   const A1 = lib.idx.find((e) => e.key === 'cc:live/186394337882'), N1 = lib.idx.find((e) => e.key === 'cc:live/186400000009');
-  ok(/1 nouvelle/.test(up1) && /1 refaite/.test(up1) && A1 && A1.depth === 10 && A1.title === 'Ma partie' && A1.folder === 'f1' && A1.tc === 'blitz' && N1 && N1.tc === 'rapid' && N1.winner === 'black' && lib.idx.length === 4, 'refaite plus profond en gardant nom et dossier, nouvelle partie avec cadence et résultat', { up1, A1: A1 && { d: A1.depth, t: A1.title, f: A1.folder, tc: A1.tc }, N1: N1 && { tc: N1.tc, w: N1.winner } });
-  ok(lib.eng.length >= 60 && lib.eng.every((e) => e.played && e.depth >= 10) && lib.eng.some((e) => e.depth >= 14), 'même calcul que la revue : chaque coup avec le meilleur coup dans la même recherche, coups clés vérifiés à 14', { coups: lib.eng.length, verif: lib.eng.filter((e) => e.depth >= 14).length });
+  ok(/1 nouvelle/.test(up1) && /1 refaite/.test(up1) && A1 && A1.depth === 10 && A1.title === 'Ma partie' && A1.folder === 'f1' && A1.tc === 'blitz' && N1 && N1.tc === 'rapid' && N1.winner === 'black' && lib.idx.length === 4, 'redone deeper keeping name and folder, new game with time control and result', { up1, A1: A1 && { d: A1.depth, t: A1.title, f: A1.folder, tc: A1.tc }, N1: N1 && { tc: N1.tc, w: N1.winner } });
+  ok(lib.eng.length >= 60 && lib.eng.every((e) => e.played && e.depth >= 10) && lib.eng.some((e) => e.depth >= 14), 'same computation as the review: each move with the best move in the same search, key moves checked at 14', { coups: lib.eng.length, verif: lib.eng.filter((e) => e.depth >= 14).length });
   await an.screenshot({ path: path.join(OUT, 'v217-update.png'), fullPage: true });
   const t0 = Date.now(); await an.click('#a-go');
-  ok(await until(an, () => /2 déjà à jour/.test((document.querySelector('#a-result .upills') || {}).textContent || ''), 30000) && Date.now() - t0 < 20000, 'relancée à la même profondeur : tout est repris, rien n\'est recalculé', Date.now() - t0);
+  ok(await until(an, () => /2 déjà à jour/.test((document.querySelector('#a-result .upills') || {}).textContent || ''), 30000) && Date.now() - t0 < 20000, 'restarted at the same depth: everything is taken over, nothing is recomputed', Date.now() - t0);
 
-  // ---------------- progression : le bilan suit les filtres
+  // ---------------- progress: the overview follows the filters
   await an.click('[data-go="prog"]');
   const kpi = () => an.evaluate(() => { const k = document.querySelector('#tab-prog .kpi b'); return k ? k.textContent : null; });
-  ok(await until(an, () => !!document.querySelector('#tab-prog .kpi') && !!document.querySelector('#tab-prog .prog'), 60000), 'progression : bilan affiché');
+  ok(await until(an, () => !!document.querySelector('#tab-prog .kpi') && !!document.querySelector('#tab-prog .prog'), 60000), 'progress: overview displayed');
   const pf = async (g, v) => { await an.click(`#tab-prog [data-pf="${g}"][data-v="${v}"]`); await until(an, () => !document.querySelector('#tab-prog .bar'), 30000); await an.waitForTimeout(900); return kpi(); };
   const all = await pf('n', '0'), blitz = await pf('tc', 'blitz');
   await pf('tc', 'all'); const lichess = await pf('m', 'lichess');
   await pf('m', 'all'); const deep = await pf('d', '14');
-  ok(all === '4' && blitz === '1' && lichess === '1' && deep === '2', 'filtres du bilan : toutes (4), blitz (1), via Lichess (1), profondeur 14+ (2)', { all, blitz, lichess, deep });
-  ok(/prof\. 14\+/.test(await an.evaluate(() => document.getElementById('pg-scope').textContent)), 'le titre du bilan dit ce qui est filtré', await an.evaluate(() => document.getElementById('pg-scope').textContent));
+  ok(all === '4' && blitz === '1' && lichess === '1' && deep === '2', 'overview filters: all (4), blitz (1), via Lichess (1), depth 14+ (2)', { all, blitz, lichess, deep });
+  ok(/prof\. 14\+/.test(await an.evaluate(() => document.getElementById('pg-scope').textContent)), "the overview's title says what is filtered", await an.evaluate(() => document.getElementById('pg-scope').textContent));
   const weak = await an.evaluate(() => [...document.querySelectorAll('#tab-prog .weak h4')].map((h) => h.textContent));
-  ok(weak.some((t) => /Fourchette/i.test(t)) && await an.evaluate(() => !!document.querySelector('#tab-prog [data-p="puz10"]') && !!document.querySelector('#tab-prog a[href="https://lichess.org/training/fork"]')), 'point faible « fourchettes » : bouton Lichess du thème + « 10 problèmes »', weak);
+  ok(weak.some((t) => /Fourchette/i.test(t)) && await an.evaluate(() => !!document.querySelector('#tab-prog [data-p="puz10"]') && !!document.querySelector('#tab-prog a[href="https://lichess.org/training/fork"]')), '"forks" weakness: Lichess button for the theme + "10 puzzles"', weak);
   await an.screenshot({ path: path.join(OUT, 'v217-progress.png'), fullPage: true });
 
-  // ---------------- 10 problèmes Lichess du point faible, résolus sur l'échiquier de la page (réponses de l'adversaire jouées toutes seules)
+  // ---------------- 10 Lichess puzzles on the weakness, solved on the page's board (opponent's replies played automatically)
   await an.click('#tab-prog [data-p="puz10"]');
-  ok(await until(an, () => !document.getElementById('trainer').hidden && document.querySelectorAll('#trainer .tdot').length === 10, 15000), '10 problèmes : l\'entraîneur s\'ouvre (10 pastilles)', asked);
-  ok(asked.some((a) => /^fork\?nb=10/.test(a)), 'problèmes demandés à Lichess sur le thème du point faible', asked);
+  ok(await until(an, () => !document.getElementById('trainer').hidden && document.querySelectorAll('#trainer .tdot').length === 10, 15000), '10 puzzles: the trainer opens (10 chips)', asked);
+  ok(asked.some((a) => /^fork\?nb=10/.test(a)), 'puzzles requested from Lichess on the theme of the weakness', asked);
   const play = async (u) => { await an.click(`#trainer .trn-board .sq[data-s="${u.slice(0, 2)}"]`); await an.click(`#trainer .trn-board .sq[data-s="${u.slice(2, 4)}"]`); };
-  await play('f3e5'); ok(await until(an, () => /À toi/.test(document.querySelector('#trainer .cxb-msg').textContent), 4000), 'bon coup : l\'adversaire répond tout seul, à toi de continuer');
+  await play('f3e5'); ok(await until(an, () => /À toi/.test(document.querySelector('#trainer .cxb-msg').textContent), 4000), 'good move: the opponent replies by itself, your turn to continue');
   await play('c4f7'); await until(an, () => /À toi/.test(document.querySelector('#trainer .cxb-msg').textContent), 4000);
   await play('c3d5');
-  ok(await until(an, () => /Problème résolu/.test(document.querySelector('#trainer .cxb-msg').textContent) && !!document.querySelector('#trainer .tdot.clean'), 4000), 'problème en 3 coups résolu : pastille verte');
+  ok(await until(an, () => /Problème résolu/.test(document.querySelector('#trainer .cxb-msg').textContent) && !!document.querySelector('#trainer .tdot.clean'), 4000), '3-move puzzle solved: green chip');
   await an.click('#trainer [data-t="next"]'); await an.waitForTimeout(200);
   await play('a2a3');
-  ok(await until(an, () => !!document.querySelector('#trainer .cxb.wrong .xbad'), 3000), 'mauvais coup : croix rouge sur l\'échiquier');
+  ok(await until(an, () => !!document.querySelector('#trainer .cxb.wrong .xbad'), 3000), 'bad move: red cross on the board');
   await an.click('#trainer [data-b="sol"]');
-  ok(await until(an, () => !!document.querySelector('#trainer .tdot.shown') && /Solution : 5\. Nxe5 Bxd1 6\. Bxf7\+ Ke7 7\. Nd5#/.test(document.querySelector('#trainer .cxb-msg').textContent), 8000), 'solution montrée coup par coup, puis toute la suite : pastille rouge', await an.evaluate(() => document.querySelector('#trainer .cxb-msg').textContent));
+  ok(await until(an, () => !!document.querySelector('#trainer .tdot.shown') && /Solution : 5\. Nxe5 Bxd1 6\. Bxf7\+ Ke7 7\. Nd5#/.test(document.querySelector('#trainer .cxb-msg').textContent), 8000), 'solution shown move by move, then the whole line: red chip', await an.evaluate(() => document.querySelector('#trainer .cxb-msg').textContent));
   await an.screenshot({ path: path.join(OUT, 'v217-puzzles.png') });
   await an.keyboard.press('Escape'); await an.waitForTimeout(200);
-  ok(await an.evaluate(() => document.getElementById('trainer').hidden), 'Échap ferme l\'entraîneur');
+  ok(await an.evaluate(() => document.getElementById('trainer').hidden), 'Esc closes the trainer');
 
-  // ---------------- mes positions du point faible : le coup de la revue est accepté, le coup de la partie refusé, un autre coup jugé par le moteur
+  // ---------------- my positions for the weakness: the review's move is accepted, the game's move refused, another move judged by the engine
   await an.click('#tab-prog [data-p="mine"]');
-  ok(await until(an, () => !document.getElementById('trainer').hidden && document.querySelectorAll('#trainer .tdot').length === 2, 8000), 'mes 2 positions « fourchette » dans l\'entraîneur');
+  ok(await until(an, () => !document.getElementById('trainer').hidden && document.querySelectorAll('#trainer .tdot').length === 2, 8000), 'my 2 "fork" positions in the trainer');
   const first = await an.evaluate(() => document.querySelector('#trainer .trn-title').textContent);
   await play('d2d4');
-  ok(await until(an, () => /meilleur coup/.test(document.querySelector('#trainer .cxb-msg').textContent), 3000), 'le meilleur coup de la revue : trouvé', first);
+  ok(await until(an, () => /meilleur coup/.test(document.querySelector('#trainer .cxb-msg').textContent), 3000), "the review's best move: found", first);
   await an.click('#trainer [data-t="next"]'); await an.waitForTimeout(200);
   await play('e4d5');
-  ok(await until(an, () => /coup que tu as joué/.test(document.querySelector('#trainer .cxb-msg').textContent), 3000), 'le coup joué dans la partie : refusé');
+  ok(await until(an, () => /coup que tu as joué/.test(document.querySelector('#trainer .cxb-msg').textContent), 3000), 'the move played in the game: refused');
   await an.waitForTimeout(1100); await play('a2a3');
-  ok(await until(an, () => /n.est pas le meilleur coup/.test(document.querySelector('#trainer .cxb-msg').textContent), 40000), 'un autre coup : jugé par le moteur (ici trop faible)');
+  ok(await until(an, () => /n.est pas le meilleur coup/.test(document.querySelector('#trainer .cxb-msg').textContent), 40000), 'another move: judged by the engine (here too weak)');
   const links = await an.evaluate(() => [...document.querySelectorAll('#trainer .cxb-acts a')].map((a) => a.getAttribute('href')));
-  ok(links.some((h) => /review\.html\?saved=li%3ABbbbbbbb&p=9$/.test(h)), 'lien « ouvrir la revue » sur ce coup', links);
+  ok(links.some((h) => /review\.html\?saved=li%3ABbbbbbbb&p=9$/.test(h)), '"open the review" link on this move', links);
   await an.keyboard.press('Escape');
 
-  // ---------------- revoir toutes mes erreurs (toutes les parties)
+  // ---------------- review all my mistakes (all games)
   await pf('d', '0');
   const btn = await an.evaluate(() => (document.querySelector('#tab-prog [data-p="allerr"]') || {}).textContent || '');
   const nErr = +((/\((\d+)\)/.exec(btn) || [])[1] || 0);
   await an.click('#tab-prog [data-p="allerr"]');
-  ok(nErr >= 3 && await until(an, () => document.querySelectorAll('#trainer .tdot').length === +document.querySelector('#trainer .trn-top .tag').textContent.split('/')[1], 5000) && await an.evaluate((n) => document.querySelectorAll('#trainer .tdot').length === n, nErr), 'revoir toutes mes erreurs : une position par erreur', nErr);
+  ok(nErr >= 3 && await until(an, () => document.querySelectorAll('#trainer .tdot').length === +document.querySelector('#trainer .trn-top .tag').textContent.split('/')[1], 5000) && await an.evaluate((n) => document.querySelectorAll('#trainer .tdot').length === n, nErr), 'review all my mistakes: one position per mistake', nErr);
   await an.keyboard.press('Escape');
   await an.click('#tab-prog [data-p="txt"]');
-  ok(await until(an, () => !document.getElementById('toast').hidden && /txt/.test(document.getElementById('toast').textContent), 3000), 'bilan exporté en .txt');
+  ok(await until(an, () => !document.getElementById('toast').hidden && /txt/.test(document.getElementById('toast').textContent), 3000), 'overview exported as .txt');
 
-  // ---------------- depuis l'historique : « Bilan de ces parties » reprend les filtres
+  // ---------------- from the history: "Overview of these games" keeps the filters
   await an.click('.tab[data-tab="revues"]'); await an.waitForTimeout(400);
   await an.click('[data-hf="m"][data-v="lichess"]'); await an.waitForTimeout(150);
   await an.click('[data-a="toprog"]');
-  ok(await until(an, () => location.hash === '#prog' && (document.querySelector('#tab-prog .kpi b') || {}).textContent === '1' && document.querySelector('#tab-prog .hchip.on[data-pf="m"]').dataset.v === 'lichess', 15000), 'historique → progression avec les mêmes filtres');
+  ok(await until(an, () => location.hash === '#prog' && (document.querySelector('#tab-prog .kpi b') || {}).textContent === '1' && document.querySelector('#tab-prog .hchip.on[data-pf="m"]').dataset.v === 'lichess', 15000), 'history → progress with the same filters');
 
-  // ---------------- revue ouverte sur un coup donné
+  // ---------------- review opened on a given move
   const rv = await ctx.newPage(); watch(rv, 'revue');
   await rv.goto(`chrome-extension://${id}/review/review.html?saved=${encodeURIComponent('cc:live/186394337882')}&o=w&p=13`);
-  ok(await until(rv, () => { const b = document.querySelector('#movelist .mv.on'); return !!b && b.dataset.p === '13' && !document.getElementById('movelist').hidden; }, 10000), 'revue ouverte directement sur le coup demandé');
+  ok(await until(rv, () => { const b = document.querySelector('#movelist .mv.on'); return !!b && b.dataset.p === '13' && !document.getElementById('movelist').hidden; }, 10000), 'review opened directly on the requested move');
 
-  ok(errs.length === 0, 'aucune erreur de page', errs);
+  ok(errs.length === 0, 'no page error', errs);
   console.log(`\n${pass} passed, ${fail} failed`);
   await ctx.close();
   process.exit(fail ? 1 : 0);

@@ -1,6 +1,6 @@
-// Vérification réelle de la v2.25 (réseau) : le hub sur la vraie page d'accueil de chess.com, avec des boutons du bas choisis
-// (ordre, nombre), un clic qui ouvre le bon onglet de la page Analyse, et le panneau qui tient toujours sans défiler.
-// Usage : node tools/real-v225.js [dossier de l'extension]
+// Real check of v2.25 (network): the hub on chess.com's real home page, with chosen bottom buttons
+// (order, number), a click that opens the right tab of the Analysis page, and the panel that still fits without scrolling.
+// Usage: node tools/real-v225.js [extension folder]
 const { launch } = require('../tests/browser'); const path = require('path'), fs = require('fs');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
 fs.mkdirSync(OUT, { recursive: true });
@@ -21,17 +21,17 @@ const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS '
     for (let i = 0; i < 40 && !(await cc.evaluate(() => !!document.getElementById('cx-hub'))); i++) await cc.waitForTimeout(250);
     await openHub(); await cc.waitForTimeout(700);
     const r = await foot();
-    ok(r.b.length === f.length && !r.scroll && r.bottom <= r.vh, `vrai chess.com : ${f.length} bouton(s) en bas, dans l'ordre choisi, panneau sans défilement`, r);
+    ok(r.b.length === f.length && !r.scroll && r.bottom <= r.vh, `real chess.com: ${f.length} button(s) at the bottom, in the chosen order, panel without scrolling`, r);
     if (f[0] === 'prog') {
       const wait = ctx.waitForEvent('page');
       await cc.evaluate(() => document.getElementById('cx-hub').shadowRoot.querySelector('.foot [data-tab="prog"]').click());
       const p = await wait; await p.waitForTimeout(1500);
       const t = await p.evaluate(() => ({ hash: location.hash, shown: [...document.querySelectorAll('.pane')].filter((x) => !x.hidden).map((x) => x.id).join() }));
-      ok(t.shown === 'tab-prog', '« 📈 Progression » ouvre la Progression', t); await p.close();
+      ok(t.shown === 'tab-prog', '"📈 Progress" opens Progress', t); await p.close();
       await cc.screenshot({ path: path.join(OUT, 'real-v225-hub.png') });
     }
   }
-  ok(errs.length === 0, 'aucune erreur de page', errs);
+  ok(errs.length === 0, 'no page error', errs);
   await ctx.close();
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

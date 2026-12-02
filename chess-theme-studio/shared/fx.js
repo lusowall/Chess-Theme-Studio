@@ -1,5 +1,5 @@
-/* Moteur d'effets : animation des coups, animation des prises, célébration de victoire.
-   Fonctionne sur le DOM de chess.com (<wc-chess-board> + .piece.wp.square-52) et sur la maquette de la page d'options. */
+/* Effects engine: move animation, capture animation, victory celebration.
+   Works on chess.com's DOM (<wc-chess-board> + .piece.wp.square-52) and on the options page's mock-up. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});
@@ -14,7 +14,7 @@
     outBack: (t) => { const s = 1.9, c = s + 1; return 1 + c * Math.pow(t - 1, 3) + s * Math.pow(t - 1, 2); }
   };
 
-  /* ---------- calque plein écran pour les effets ---------- */
+  /* ---------- full-screen layer for the effects ---------- */
   function layer() {
     let l = document.getElementById('cx-fx-layer');
     if (!l) {
@@ -34,7 +34,7 @@
   function gone(el, ms) { setTimeout(() => el.remove(), ms); }
   const anim = (el, frames, opt) => { try { return el.animate(frames, opt); } catch (e) { return null; } };
 
-  /* ---------- géométrie du plateau ---------- */
+  /* ---------- board geometry ---------- */
   function geom(board) {
     const r = board.getBoundingClientRect();
     const sq = r.width / 8;
@@ -64,7 +64,7 @@
     return mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;background-image:${bg};background-size:100% 100%;background-repeat:no-repeat;${extra || ''}`);
   }
 
-  /* ---------- particules DOM (étincelles, poussière) ---------- */
+  /* ---------- DOM particles (sparks, dust) ---------- */
   function sparks(cx, cy, n, opt) {
     opt = opt || {};
     const colors = opt.colors || ['#ffffff', '#ffe08a', '#ffd23f', '#ffb347'];
@@ -92,7 +92,7 @@
   }
 
   /* =========================================================
-     ANIMATION DES PRISES
+     CAPTURE ANIMATION
      ========================================================= */
   function captureSlice(left, top, sq, bg, delay) {
     const box = mk(`left:${left}px;top:${top}px;width:${sq}px;height:${sq}px;`);
@@ -107,10 +107,10 @@
     const clip = (s) => `polygon(${P(p1.x, p1.y)}, ${P(p2.x, p2.y)}, ${P(p2.x + n.x * L * s, p2.y + n.y * L * s)}, ${P(p1.x + n.x * L * s, p1.y + n.y * L * s)})`;
 
     const cutAt = delay + 110;
-    // la pièce reste entière jusqu'au passage de la lame
+    // the piece stays whole until the blade goes through
     anim(whole, [{ opacity: 1 }, { opacity: 0 }], { duration: 1, delay: cutAt, fill: 'forwards' });
 
-    // éclair de lame
+    // blade flash
     const slash = mk(`left:${left + sq / 2 - sq * 1.1}px;top:${top + sq / 2 - 2}px;width:${sq * 2.2}px;height:4px;border-radius:4px;background:linear-gradient(90deg,transparent,#fff 30%,#fff 70%,transparent);box-shadow:0 0 14px 3px rgba(255,255,255,.9),0 0 30px 6px rgba(255,210,90,.6);transform:rotate(${ang}deg);opacity:0;`);
     anim(slash, [
       { opacity: 1, transform: `rotate(${ang}deg) translate(${-sq}px,0) scaleX(.2)` },
@@ -119,7 +119,7 @@
     ], { duration: 260, delay: delay, easing: 'ease-out', fill: 'both' });
     gone(slash, delay + 360);
 
-    // les deux moitiés
+    // the two halves
     [1, -1].forEach((sgn) => {
       const half = mk(`inset:0;background-image:${bg};background-size:100% 100%;clip-path:${clip(sgn)};opacity:0;`, box);
       const rot = sgn * rand(14, 38);
@@ -136,7 +136,7 @@
       anim(half, fr, { duration: 720, delay: cutAt, easing: 'linear', fill: 'both' });
     });
 
-    // étincelles le long de la coupe
+    // sparks along the cut
     sparks(left + sq / 2, top + sq / 2, 16, { angle: th, spread: 0.5, speed: sq * 1.1, gravity: sq * 0.8, delay: cutAt - 30 });
     sparks(left + sq / 2, top + sq / 2, 10, { angle: th + Math.PI, spread: 0.5, speed: sq * 1.1, gravity: sq * 0.8, delay: cutAt - 30 });
     gone(box, cutAt + 900);
@@ -178,7 +178,7 @@
   }
 
   /* =========================================================
-     CÉLÉBRATION DE VICTOIRE (aucune bannière : que des effets)
+     VICTORY CELEBRATION (no banner: only effects)
      ========================================================= */
   CX.FX = CX.FX || {};
   let celebrating = false;
@@ -200,7 +200,7 @@
         o.start(t0); o2.start(t0); o.stop(t0 + 1.5); o2.stop(t0 + 1.5);
       });
       setTimeout(() => ctx.close().catch(() => {}), 2500);
-    } catch (e) { /* audio bloqué : tant pis */ }
+    } catch (e) { /* audio blocked: never mind */ }
   }
 
   function makeCanvas(z, trails) {
@@ -235,7 +235,7 @@
     if (c.soundEnabled) fanfare(c);
     if (CX.FX.extraCelebrate) CX.FX.extraCelebrate(settings, W, H, DURATION);
 
-    // flash + ondes de choc
+    // flash + shock waves
     if (c.shockwave) {
       const fl = mk(`inset:0;background:radial-gradient(circle at ${cx}px ${cy}px,rgba(255,255,255,.85),rgba(255,230,150,.25) 40%,transparent 70%);opacity:0;`);
       anim(fl, [{ opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 700, fill: 'both' });
@@ -248,7 +248,7 @@
       }
     }
 
-    // rayons de lumière qui tournent derrière le plateau
+    // light rays spinning behind the board
     if (c.rays) {
       const size = Math.max(W, H) * 2.4;
       const rays = mk(`left:${cx - size / 2}px;top:${cy - size / 2}px;width:${size}px;height:${size}px;background:repeating-conic-gradient(from 0deg,rgba(255,225,120,.2) 0deg 6deg,transparent 7deg 22deg);-webkit-mask-image:radial-gradient(circle,#000 3%,transparent 46%);mask-image:radial-gradient(circle,#000 3%,transparent 46%);mix-blend-mode:screen;opacity:0;`);
@@ -261,7 +261,7 @@
       gone(rays, DURATION);
     }
 
-    // canvas : feux d'artifice (avec traînées) + confettis / pluie d'or (sans traînées)
+    // canvas: fireworks (with trails) + confetti / golden rain (without trails)
     const fw = c.fireworks ? makeCanvas(2, true) : null;
     const cf = (c.confetti || c.goldRain) ? makeCanvas(3, false) : null;
     if (fw) cleanup.push(fw.cv);
@@ -388,7 +388,7 @@
 
 
   /* =========================================================
-     ÉCHEC / MAT : effets sur le roi
+     CHECK / MATE: effects on the king
      ========================================================= */
   function dangerGlow(left, top, sq, pulses, strong) {
     const gl = mk(`left:${left - sq * 0.25}px;top:${top - sq * 0.25}px;width:${sq * 1.5}px;height:${sq * 1.5}px;border-radius:50%;background:radial-gradient(circle,rgba(255,40,40,${strong ? 0.95 : 0.8}),rgba(255,40,40,0) 68%);opacity:0;`);
@@ -420,7 +420,7 @@
     return anim(el, fr, { duration: ms, easing: 'linear', composite: 'add' });
   }
 
-  /* éclair qui frappe une case depuis le haut de l'écran */
+  /* lightning striking a square from the top of the screen */
   function bolt(tx, ty, delay) {
     const x0 = tx + rand(-120, 120), y0 = -20;
     const pts = [[x0, y0]];
@@ -481,7 +481,7 @@
     if (f) f(g, king, kingEl, board);
   };
 
-  /* fissures qui partent d'un point (SVG animé) */
+  /* cracks spreading from a point (animated SVG) */
   function cracks(cx, cy, len, n, color, delay) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', len * 2); svg.setAttribute('height', len * 2);
@@ -495,7 +495,7 @@
         a += rand(-0.55, 0.55);
         x += Math.cos(a) * (L / steps); y += Math.sin(a) * (L / steps);
         d += ` L${x.toFixed(1)} ${y.toFixed(1)}`;
-        if (Math.random() < 0.25) { // petite branche
+        if (Math.random() < 0.25) { // small branch
           const b = a + rand(-1, 1);
           paths.push({ d: `M${x.toFixed(1)} ${y.toFixed(1)} L${(x + Math.cos(b) * L * 0.25).toFixed(1)} ${(y + Math.sin(b) * L * 0.25).toFixed(1)}`, w: 1.2 });
         }
@@ -517,7 +517,7 @@
   }
   CX.FX.cracks = cracks;
 
-  /* ---- mat ---- le style gère le roi ; impact commun (flash, ondes, secousse) ; extras optionnels sur les pièces */
+  /* ---- mate ---- the style handles the king; shared impact (flash, waves, shake); optional extras on the pieces */
   CX.FX.mateStyles = {
     topple(c) {
       const dir = Math.random() < 0.5 ? 1 : -1, { g, cx, cy, kingEl } = c;
@@ -539,7 +539,7 @@
     lightning(c) { bolt(c.cx, c.cy, 0); return CX.FX.mateStyles.topple(c); }
   };
 
-  /* extras sur les pièces (indépendants de qui gagne) : le camp qui a maté saute, le camp maté s'affaisse */
+  /* extras on the pieces (regardless of who wins): the mating side jumps, the mated side slumps */
   function mateExtras(board, g, matedColor, opts) {
     const winner = matedColor === 'w' ? 'b' : 'w';
     [...board.querySelectorAll('.piece')].forEach((el) => {
@@ -570,7 +570,7 @@
   }
   CX.FX.mateExtras = mateExtras;
 
-  /* retourne l'animation du roi (à annuler dès que la position change) */
+  /* returns the king's animation (to cancel as soon as the position changes) */
   CX.FX.mateFx = function (g, king, kingEl, opts) {
     opts = opts || {};
     const style = opts.style || 'none';
@@ -594,7 +594,7 @@
   };
 
   /* =========================================================
-     DÉFAITE
+     DEFEAT
      ========================================================= */
   let defeating = false;
   function sadSound(d) {
@@ -612,7 +612,7 @@
         o.connect(lp); lp.connect(g); g.connect(ctx.destination); o.start(t0); o.stop(t0 + 1.8);
       });
       setTimeout(() => ctx.close().catch(() => {}), 4000);
-    } catch (e) { /* audio bloqué */ }
+    } catch (e) { /* audio blocked */ }
   }
 
   /* opts: { board, userColor } */
@@ -625,7 +625,7 @@
     const W = innerWidth, H = innerHeight;
     const board = opts.board && opts.board.isConnected ? opts.board : null;
     const g = board ? geom(board) : null;
-    const lvl = d.intensity || 2, DUR = 4200 + 1000 * lvl;   // normal = 6200 ms comme avant ; discret plus court, maximum plus long
+    const lvl = d.intensity || 2, DUR = 4200 + 1000 * lvl;   // normal = 6200 ms as before; subtle is shorter, maximum longer
     const cleanup = [];
     if (d.sound) sadSound(d);
     if (CX.FX.extraDefeat) CX.FX.extraDefeat(settings, W, H, DUR);

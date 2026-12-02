@@ -1,4 +1,4 @@
-/* Charge la langue choisie (stockage partagé), traduit la page, remplit le sélecteur de langue, puis lance options.js. */
+/* Loads the chosen language (shared storage), translates the page, fills the language selector, then starts options.js. */
 (function () {
   'use strict';
   const U = globalThis.CXU;

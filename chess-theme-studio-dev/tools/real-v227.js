@@ -1,9 +1,9 @@
-// Vérification réelle de la v2.27 (réseau, sans compte) :
-// 1) chess.com : pendant une pause, le bandeau sur l'accueil, « Play Online » arrêté, « Play Bots » libre, la page « jouer en ligne »
-//    recouverte ; le thème coupé et rallumé sans recharger ;
-// 2) chess.com : le bouton 🔬 d'une vraie archive publique prend ton côté quand ton pseudo joue la partie, sinon celui du propriétaire ;
-// 3) Lichess : le bandeau sur l'accueil et la présence des tuiles de partie rapide (jamais cliquées : ce serait une vraie recherche).
-// Usage : node tools/real-v227.js [pseudo chess.com public, par défaut hikaru]
+// Real check of v2.27 (network, without an account):
+// 1) chess.com: during a break, the banner on the home page, "Play Online" stopped, "Play Bots" free, the "play online" page
+//    covered; the theme turned off and back on without reloading;
+// 2) chess.com: the 🔬 button of a real public archive takes your side when your username plays the game, otherwise the owner's;
+// 3) Lichess: the banner on the home page and the presence of the quick pairing tiles (never clicked: it would be a real search).
+// Usage: node tools/real-v227.js [public chess.com username, hikaru by default]
 const { launch } = require('../tests/browser'); const path = require('path'), fs = require('fs');
 const EXT = path.resolve(path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out'), WHO = (process.argv[2] || 'hikaru').toLowerCase();
 fs.mkdirSync(OUT, { recursive: true });
@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     chrome.storage.local.clear(() => chrome.storage.local.set(Object.assign({ chessSettings: s, chessAnalysisProfile: { uiLang: 'fr', platform: 'chesscom', username: user }, chessWelcomeSeen: true, cxAuto: { on: false } }, block ? { chessTiltBlock: { until: Date.now() + 10 * 60000, n: 5, why: 'loss' } } : {}), r));
   }), [user, block, pieces]);
 
-  // ---- 1) la pause sur le vrai chess.com
+  // ---- 1) the break on the real chess.com
   await setup('CtsTestUser', true);
   const cc = await ctx.newPage(); cc.on('pageerror', (e) => errs.push(String(e.message).slice(0, 160)));
   await cc.goto('https://www.chess.com/', { waitUntil: 'domcontentloaded' }); await cc.waitForTimeout(5000);
@@ -29,34 +29,34 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const els = [...document.querySelectorAll('a, button')].filter(vis).map((e) => ({ t: (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30), h: e.getAttribute('href') || '' })).filter((x) => /play|jouer/i.test(x.t) || /\/play/.test(x.h));
     return { pill: pill ? pill.shadowRoot.textContent.replace(/\s+/g, ' ') : null, els: els.slice(0, 12), cover: !!document.getElementById('cx-tilt-block') };
   });
-  ok(home.pill && /Pause/.test(home.pill) && !home.cover, 'vrai chess.com, accueil : le bandeau de pause, sans cacher la page', home);
-  // « Play » de l'accueil mène à la page des choix (/play) : une navigation, libre ; là, ce qui lance le jeu en ligne est arrêté
+  ok(home.pill && /Pause/.test(home.pill) && !home.cover, 'real chess.com, home page: the break banner, without hiding the page', home);
+  // the home page's "Play" leads to the choices page (/play): a navigation, free; there, what starts online play is stopped
   const hub = home.els.find((x) => /\/play$/.test(x.h.replace(/\/$/, '')));
   if (hub) {
     await cc.evaluate((h) => { const a = [...document.querySelectorAll('a')].find((x) => x.getAttribute('href') === h && x.getBoundingClientRect().width > 0); a.click(); }, hub.h);
     await cc.waitForTimeout(5000);
-    ok(/\/play(\/)?$/.test(new URL(cc.url()).pathname), `« ${hub.t} » (vers la page des choix /play) : libre, c'est de la navigation`, cc.url());
+    ok(/\/play(\/)?$/.test(new URL(cc.url()).pathname), `"${hub.t}" (to the choices page /play): free, it is navigation`, cc.url());
     const els = await cc.evaluate(() => [...document.querySelectorAll('a, button')].filter((e) => e.getBoundingClientRect().width > 0).map((e) => ({ t: (e.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30), h: e.getAttribute('href') || '' })).filter((x) => /\/play\/online/.test(x.h) || /^play( online)?$/i.test(x.t)));
     const target = els.find((x) => /\/play\/online/.test(x.h)) || els[0];
     if (target) {
       const before = cc.url();
       await cc.evaluate((x) => { const e = [...document.querySelectorAll('a, button')].find((n) => n.getBoundingClientRect().width > 0 && ((n.getAttribute('href') || '') === x.h && x.h) || (!x.h && (n.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 30) === x.t)); if (e) e.click(); }, target);
       await cc.waitForTimeout(2500);
-      ok(!/\/play\/online/.test(cc.url()) && cc.url() === before && /Pause : encore/.test(await cc.evaluate(() => document.body.innerText)), `/play : « ${target.t || target.h} » (jeu en ligne) arrêté, avec le temps restant`, { target, url: cc.url() });
-    } else console.log('  (aucun bouton de jeu en ligne visible sur /play sans compte)', els);
-  } else ok(false, 'le lien « Play » de l\'accueil', home.els);
+      ok(!/\/play\/online/.test(cc.url()) && cc.url() === before && /Pause : encore/.test(await cc.evaluate(() => document.body.innerText)), `/play: "${target.t || target.h}" (online play) stopped, with the time left`, { target, url: cc.url() });
+    } else console.log('  (no online play button visible on /play without an account)', els);
+  } else ok(false, 'the home page\'s "Play" link', home.els);
   const bots = home.els.find((x) => /\/play\/computer/.test(x.h));
   if (bots) {
     await cc.goto('https://www.chess.com/', { waitUntil: 'domcontentloaded' }); await cc.waitForTimeout(4000);
     await cc.evaluate((h) => { const a = [...document.querySelectorAll('a')].find((x) => x.getAttribute('href') === h && x.getBoundingClientRect().width > 0); a.click(); }, bots.h);
     await cc.waitForTimeout(4000);
-    ok(/\/play\/computer/.test(cc.url()), `« ${bots.t} » (les bots) : libre`, cc.url());
+    ok(/\/play\/computer/.test(cc.url()), `"${bots.t}" (the bots): free`, cc.url());
   }
   await cc.goto('https://www.chess.com/play/online', { waitUntil: 'domcontentloaded' }); await cc.waitForTimeout(5000);
-  ok(await cc.evaluate(() => !!document.getElementById('cx-tilt-block')), 'vrai chess.com, « jouer en ligne » : recouvert pendant la pause');
+  ok(await cc.evaluate(() => !!document.getElementById('cx-tilt-block')), 'real chess.com, "play online": covered during the break');
   await cc.screenshot({ path: path.join(OUT, 'real-v227-play.png') });
 
-  // ---- 1 bis) le thème, coupé et rallumé sans recharger
+  // ---- 1a) the theme, turned off and back on without reloading
   await setup('CtsTestUser', false, 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45"><circle cx="22" cy="22" r="18" fill="gold"/></svg>'));
   await cc.goto('https://www.chess.com/', { waitUntil: 'domcontentloaded' }); await cc.waitForTimeout(4000);
   const css = () => cc.evaluate(() => (document.getElementById('chess-custom-theme-style') || {}).textContent || '');
@@ -65,13 +65,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await sleep(1500); const off = /--cx-wk/.test(await css());
   await ex.evaluate(() => new Promise((r) => chrome.storage.local.get('chessSettings', (x) => { x.chessSettings.theme.enabled = true; chrome.storage.local.set({ chessSettings: x.chessSettings }, r); })));
   await sleep(1500); const on = /--cx-wk/.test(await css());
-  ok(before && !off && on, 'vrai chess.com : thème coupé puis rallumé, sans recharger la page', { before, off, on });
+  ok(before && !off && on, 'real chess.com: theme turned off then back on, without reloading the page', { before, off, on });
 
-  // ---- 2) le bouton 🔬 d'une vraie archive publique
+  // ---- 2) the 🔬 button of a real public archive
   const arch = (await (await fetch(`https://api.chess.com/pub/player/${WHO}/games/archives`)).json()).archives || [];
   let game = null, month = null;
   for (const m of arch.slice(-3).reverse()) { const gs = ((await (await fetch(m)).json()).games || []).filter((g) => g.rules === 'chess' && g.black.username.toLowerCase() === WHO); if (gs.length) { game = gs[gs.length - 1]; month = m; break; } }
-  if (!game) { ok(false, 'une partie récente de ' + WHO + ' avec les Noirs'); }
+  if (!game) { ok(false, 'a recent game by ' + WHO + ' with Black'); }
   else {
     const y = month.split('/').slice(-2).join('/'), opp = game.white.username;
     const rowReview = async () => {
@@ -86,22 +86,22 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     };
     await setup('CtsTestUser', false);
     const a = await rowReview();
-    ok(a.clicked ? a.o === 'b' : true, `vraie archive de ${WHO} (partie ${y} avec les Noirs), ton pseudo n'y joue pas : le côté du propriétaire (Noirs)`, a);
+    ok(a.clicked ? a.o === 'b' : true, `real archive of ${WHO} (game ${y} with Black), your username does not play in it: the owner's side (Black)`, a);
     await setup(opp, false); await sleep(4500);
     const b = await rowReview();
-    ok(b.clicked ? b.o === 'w' && b.wn && b.wn.toLowerCase() === opp.toLowerCase() : true, `même partie, ton pseudo = ${opp} (les Blancs) : la revue s'ouvre de ton côté`, b);
-    if (!a.clicked) console.log('  (la partie n\'est pas sur la 1re page de l\'archive : essai du bouton sauté)');
+    ok(b.clicked ? b.o === 'w' && b.wn && b.wn.toLowerCase() === opp.toLowerCase() : true, `same game, your username = ${opp} (White): the review opens on your side`, b);
+    if (!a.clicked) console.log("  (the game is not on the archive's 1st page: button test skipped)");
   }
 
-  // ---- 3) Lichess : le bandeau, sans cliquer sur une vraie recherche de partie
+  // ---- 3) Lichess: the banner, without clicking a real game search
   await setup('CtsTestUser', true);
   const li = await ctx.newPage(); li.on('pageerror', (e) => errs.push('lichess: ' + String(e.message).slice(0, 160)));
   await li.goto('https://lichess.org/', { waitUntil: 'domcontentloaded' }); await li.waitForTimeout(5000);
   const lih = await li.evaluate(() => ({ pill: !!document.getElementById('cx-tilt-pill'), cover: !!document.getElementById('cx-tilt-block'), pools: document.querySelectorAll('.lpools [data-id]').length, start: document.querySelectorAll('.lobby__start button, .lobby__start .button').length }));
-  ok(lih.pill && !lih.cover && lih.pools > 0, 'vrai Lichess, accueil : le bandeau, la page visible ; tuiles de partie rapide reconnues par leur sélecteur', lih);
+  ok(lih.pill && !lih.cover && lih.pools > 0, 'real Lichess, home page: the banner, the page visible; quick pairing tiles recognised by their selector', lih);
   await li.close();
 
-  ok(errs.length === 0, 'aucune erreur de page de l\'extension', errs);
+  ok(errs.length === 0, 'no page error in the extension', errs);
   await ctx.close();
   console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

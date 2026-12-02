@@ -1,6 +1,6 @@
-// v2.15 : « Mes revues » (dossiers, renommer, glisser-déposer, bilan de toutes les parties), analyse groupée qui reprend les revues,
-// exploration libre + flèches + coup raté visible, profondeur de la revue locale, compteurs Lichess / chess.com, thème des petits échiquiers
-// d'accueil, bouton « Revue » en mode local, « Quand elle prend », recommandés et réglages par défaut du hub.
+// v2.15: "My reviews" (folders, rename, drag and drop, overview of all the games), group analysis that reuses the reviews,
+// free exploration + arrows + visible missed move, local review depth, Lichess / chess.com counters, theme of the small home
+// boards, "Review" button in local mode, "When it captures", recommended and hub default settings.
 process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = '1';
 const { chromium } = require('playwright'); const { launch } = require('./browser'); const path = require('path'), fs = require('fs'), os = require('os');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), OUT = path.join(__dirname, '..', 'out');
@@ -40,7 +40,7 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   const watch = (p, tag) => p.on('pageerror', (e) => errs.push(tag + ': ' + String(e.message).slice(0, 200)));
   const o = await ctx.newPage(); watch(o, 'options');
   await o.goto(`chrome-extension://${id}/options/options.html`); await o.waitForTimeout(500);
-  // profil français ; une revue d'avant la v2.15 (ancien format cxReviews) pour tester la migration
+  // French profile; a review from before v2.15 (old cxReviews format) to test the migration
   await o.evaluate(([lg]) => new Promise((r) => {
     const n = lg.moves.split(' ').length, ev = CXReview.evalsFromLichess(lg.analysis, n), sans = lg.moves.split(' ');
     const base = { key: 'li:UgIXtZYh', id: 'UgIXtZYh', local: false, at: Date.now() - 3 * 864e5, me: 'w', players: { w: { name: 'LusoWall', rating: 794 }, b: { name: 'ali8-10', rating: 747 } }, opening: 'London', winner: 'white', status: 'mate', result: '', sans, evals: ev, bestUcis: CXReview.bestFromLichess(lg.analysis, n), vars: null, bookPly: lg.opening.ply, eng: {}, acc: { w: 54.7, b: 47.2 } };
@@ -49,7 +49,7 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   }), [LG]);
   await o.reload(); await o.waitForTimeout(900);
 
-  // ---------------- réglages : recommandés, défauts du hub, « Quand elle prend », profondeur locale, compteur Lichess
+  // ---------------- settings: recommended, hub defaults, "When it captures", local depth, Lichess counter
   const opt = await o.evaluate(() => {
     const rec = (sel) => { const el = document.querySelector(sel); const box = el && (el.closest('label') || el); return !!(box && box.querySelector('.rec')); };
     return {
@@ -61,37 +61,37 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
       depth: document.getElementById('rvDepth').value
     };
   });
-  ok(!opt.rec.length, 'badges « Recommandé » sur les réglages conseillés', opt.rec);
-  ok(opt.hubRating && opt.presets.every(Boolean) && opt.discord, 'hub : carte Elo, ChessCard et Discord activés par défaut', opt);
-  ok(/Quand elle prend/.test(opt.ppHead) && !opt.kingCap, 'animations par pièce : « Quand elle prend » (le roi aussi)', opt.ppHead);
-  ok(opt.depth === '14', 'profondeur de la revue locale : 14 par défaut', opt.depth);
+  ok(!opt.rec.length, '"Recommended" badges on the advised settings', opt.rec);
+  ok(opt.hubRating && opt.presets.every(Boolean) && opt.discord, 'hub: Elo card, ChessCard and Discord on by default', opt);
+  ok(/Quand elle prend/.test(opt.ppHead) && !opt.kingCap, 'per-piece animations: "When it captures" (the king too)', opt.ppHead);
+  ok(opt.depth === '14', 'local review depth: 14 by default', opt.depth);
   await o.click('.nav[data-tab="tab-abtn"]'); await o.waitForTimeout(200);
   await o.selectOption('#rvDepth', '10'); await o.waitForTimeout(400);
-  ok(await o.evaluate(() => new Promise((r) => chrome.storage.local.get('chessSettings', (x) => r(x.chessSettings && x.chessSettings.features.autoLichessAnalysis.review.localDepth)))) === 10, 'profondeur choisie : appliquée tout de suite');
-  // compteur Lichess : 2 analyses importées aujourd'hui (2 points chacune) + 1 de ta partie hier (1 point)
+  ok(await o.evaluate(() => new Promise((r) => chrome.storage.local.get('chessSettings', (x) => r(x.chessSettings && x.chessSettings.features.autoLichessAnalysis.review.localDepth)))) === 10, 'chosen depth: applied right away');
+  // Lichess counter: 2 imported analyses today (2 points each) + 1 of your game yesterday (1 point)
   await o.evaluate(() => new Promise((r) => { const now = Date.now(); chrome.storage.local.set({ chessLichessLog: [{ id: 'aaaaaaaa', t: now - 6e4, c: 2 }, { id: 'bbbbbbbb', t: now - 12e4, c: 2 }, { id: 'cccccccc', t: now - 864e5, c: 1 }] }, r); }));
   await o.waitForTimeout(500);
   const lq = await o.evaluate(() => ({ day: document.getElementById('lqDay').textContent, wk: document.getElementById('lqWk').textContent, next: document.getElementById('lqNext').textContent }));
-  ok(lq.day === '4/40' && lq.wk === '5/200' && /remise à zéro à \d/.test(lq.next), 'compteur Lichess : points du jour (UTC), semaine de 8 jours, heure de remise à zéro', lq);
+  ok(lq.day === '4/40' && lq.wk === '5/200' && /remise à zéro à \d/.test(lq.next), 'Lichess counter: points of the day (UTC), 8-day week, reset time', lq);
   await o.click('#lqReset'); await o.waitForTimeout(300);
 
-  // ---------------- « Mes revues » (page Analyse) : migration, bilan, dossiers, renommer, déplacer, supprimer
+  // ---------------- "My reviews" (Analysis page): migration, overview, folders, rename, move, delete
   const an = await ctx.newPage(); watch(an, 'analyse');
   await an.goto(`chrome-extension://${id}/analyse/analyse.html#revues`);
-  ok(await until(an, () => document.querySelectorAll('#tab-revues .lrow').length === 2 && !!document.querySelector('#tab-revues .hfilters') && !document.querySelector('.libsum'), 8000), 'anciennes revues reprises dans l\'historique (filtres, sans bilan au-dessus)');
+  ok(await until(an, () => document.querySelectorAll('#tab-revues .lrow').length === 2 && !!document.querySelector('#tab-revues .hfilters') && !document.querySelector('.libsum'), 8000), 'old reviews taken over in the history (filters, without the overview above)');
   const mig = await an.evaluate(() => new Promise((r) => chrome.storage.local.get(['cxReviews', 'cxLib'], (x) => r({ old: x.cxReviews === undefined, n: (x.cxLib || []).length, sum: !!((x.cxLib || [])[0] || {}).sum }))));
-  ok(mig.old && mig.n === 2 && mig.sum, 'migration : ancien stockage remplacé, bilan par catégorie calculé une fois', mig);
+  ok(mig.old && mig.n === 2 && mig.sum, 'migration: old storage replaced, overview per category computed once', mig);
   an.once('dialog', (d) => d.accept('Tournoi')); await an.click('[data-fa="new"]'); await an.waitForTimeout(400);
-  ok(await an.evaluate(() => [...document.querySelectorAll('.fchip')].some((c) => /Tournoi/.test(c.textContent) && c.classList.contains('on')) && !!document.querySelector('#tab-revues .empty')), 'nouveau dossier créé et ouvert (vide)');
+  ok(await an.evaluate(() => [...document.querySelectorAll('.fchip')].some((c) => /Tournoi/.test(c.textContent) && c.classList.contains('on')) && !!document.querySelector('#tab-revues .empty')), 'new folder created and opened (empty)');
   await an.click('[data-f="all"]'); await an.waitForTimeout(200);
   const fid = await an.evaluate(() => (document.querySelector('.fchip[data-f^="f"]') || {}).dataset.f);
   await an.selectOption('.lrow[data-k="li:UgIXtZYh"] .lmv', fid); await an.waitForTimeout(400);
-  ok(await an.evaluate((f) => /\b1\b/.test(document.querySelector(`.fchip[data-f="${f}"] .fn`).textContent), fid), 'partie rangée dans le dossier (menu « Ranger dans… »)');
+  ok(await an.evaluate((f) => /\b1\b/.test(document.querySelector(`.fchip[data-f="${f}"] .fn`).textContent), fid), 'game filed in the folder ("File in…" menu)');
   await an.click('.lrow[data-k="li:UgIXtZYh"] [data-a="ren"]'); await an.fill('.lren', 'Ma belle partie'); await an.press('.lren', 'Enter'); await an.waitForTimeout(400);
-  ok(await an.evaluate(() => document.querySelector('.lrow[data-k="li:UgIXtZYh"] .lt').textContent === 'Ma belle partie'), 'partie renommée');
+  ok(await an.evaluate(() => document.querySelector('.lrow[data-k="li:UgIXtZYh"] .lt').textContent === 'Ma belle partie'), 'game renamed');
   an.once('dialog', (d) => d.accept('Blitz')); await an.click('[data-fa="new"]'); await an.waitForTimeout(300); await an.click('[data-f="all"]'); await an.waitForTimeout(200);
   const fid2 = await an.evaluate(() => [...document.querySelectorAll('.fchip[data-f^="f"]')].find((c) => /Blitz/.test(c.textContent)).dataset.f);
-  // le glisser-déposer natif ne se simule pas sans fenêtre (aucun événement ne part) : mêmes événements, créés dans la page
+  // native drag and drop cannot be simulated headless (no event fires): same events, created in the page
   await an.evaluate((f) => {
     const dt = new DataTransfer(), row = document.querySelector('.lrow[data-k="test:del"] .lmain'), chip = document.querySelector(`.fchip[data-f="${f}"]`);
     row.dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer: dt }));
@@ -99,49 +99,49 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
     chip.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }));
   }, fid2);
   await an.waitForTimeout(500);
-  ok(await an.evaluate((f) => /\b1\b/.test(document.querySelector(`.fchip[data-f="${f}"] .fn`).textContent), fid2), 'glisser-déposer une partie sur un dossier');
+  ok(await an.evaluate((f) => /\b1\b/.test(document.querySelector(`.fchip[data-f="${f}"] .fn`).textContent), fid2), 'drag and drop a game onto a folder');
   await an.click(`.fchip[data-f="${fid}"]`); await an.waitForTimeout(300);
-  ok(await an.evaluate(() => document.querySelectorAll('#tab-revues .lrow').length === 1 && /^1 parties$/.test(document.getElementById('h-count').textContent)), 'le compteur suit le dossier choisi');
+  ok(await an.evaluate(() => document.querySelectorAll('#tab-revues .lrow').length === 1 && /^1 parties$/.test(document.getElementById('h-count').textContent)), 'the counter follows the chosen folder');
   await an.click('[data-f="all"]'); await an.fill('#lib-q', 'zzzz'); await an.waitForTimeout(300);
-  ok(await an.evaluate(() => !document.querySelectorAll('#tab-revues .lrow').length && !!document.querySelector('#tab-revues .empty')), 'recherche sans résultat');
+  ok(await an.evaluate(() => !document.querySelectorAll('#tab-revues .lrow').length && !!document.querySelector('#tab-revues .empty')), 'search without results');
   await an.fill('#lib-q', ''); await an.waitForTimeout(200);
   an.once('dialog', (d) => d.accept()); await an.click('.lrow[data-k="test:del"] [data-a="del"]'); await an.waitForTimeout(500);
-  ok(await an.evaluate(() => document.querySelectorAll('#tab-revues .lrow').length === 1), 'revue supprimée');
+  ok(await an.evaluate(() => document.querySelectorAll('#tab-revues .lrow').length === 1), 'review deleted');
   await an.screenshot({ path: path.join(OUT, 'v215-library.png'), fullPage: true });
 
-  // ---------------- analyse de parties = mise à jour de l'historique : la revue d'avant (sans profondeur) est refaite, son nom et son dossier gardés
+  // ---------------- game analysis = history update: the earlier review (without depth) is redone, its name and folder kept
   await an.click('.tab[data-tab="ana"]'); await an.fill('#a-n', '2'); await an.selectOption('#a-depth', '10');
   await an.click('#a-go');
-  ok(await until(an, () => !!document.querySelector('#a-result .updone'), 240000), 'historique mis à jour');
+  ok(await until(an, () => !!document.querySelector('#a-result .updone'), 240000), 'history updated');
   const up = await an.evaluate(() => document.querySelector('#a-result .upills').textContent);
   const lib2 = await an.evaluate(() => new Promise((r) => chrome.storage.local.get('cxLib', (x) => r((x.cxLib || []).map((e) => ({ k: e.key, src: e.src, d: e.depth, tc: e.tc, title: e.title, folder: !!e.folder, local: e.local }))))));
   const redo = lib2.find((e) => e.k === 'li:UgIXtZYh'), added = lib2.find((e) => e.k === 'cc:live/186400000001');
-  ok(/1 nouvelle/.test(up) && /1 refaite/.test(up) && lib2.length === 2 && redo && redo.d === 10 && redo.local && redo.title === 'Ma belle partie' && redo.folder && redo.tc === 'blitz' && added && added.src === 'bulk' && added.d === 10 && added.tc === 'blitz', 'revue trop peu profonde refaite (nom et dossier gardés), nouvelle partie rangée avec sa cadence', { up, lib2 });
+  ok(/1 nouvelle/.test(up) && /1 refaite/.test(up) && lib2.length === 2 && redo && redo.d === 10 && redo.local && redo.title === 'Ma belle partie' && redo.folder && redo.tc === 'blitz' && added && added.src === 'bulk' && added.d === 10 && added.tc === 'blitz', 'review too shallow redone (name and folder kept), new game filed with its time control', { up, lib2 });
   await an.screenshot({ path: path.join(OUT, 'v215-bulk.png'), fullPage: true });
 
-  // ---------------- revue : exploration libre, flèches, coup raté
+  // ---------------- review: free exploration, arrows, missed move
   const rv = await ctx.newPage(); watch(rv, 'revue');
   await rv.goto(`chrome-extension://${id}/review/review.html?saved=${encodeURIComponent('li:UgIXtZYh')}&o=w`);
-  // v2.26 : partie analysée en arrière-plan, jamais ouverte : la revue propose l'analyse à l'aveugle ; ici on va droit à l'analyse
+  // v2.26: game analysed in the background, never opened: the review offers the blind analysis; here we go straight to the analysis
   if (await until(rv, () => !document.getElementById('blindAsk').hidden, 4000)) await rv.click('#blindAsk [data-bl="skip"]');
-  ok(await until(rv, () => !document.getElementById('summaryPane').hidden && document.getElementById('wait').hidden, 8000), 'revue rouverte depuis la bibliothèque, sans calcul');
-  // la revue d'avant (sans calcul « même recherche ») est remise à niveau : on attend la fin pour ne pas cliquer pendant un nouveau dessin
-  ok(await until(rv, () => /coups clés vérifiés à \d+$/.test(document.getElementById('engStatus').textContent), 240000), 'revue enregistrée remise à niveau par le moteur local');
+  ok(await until(rv, () => !document.getElementById('summaryPane').hidden && document.getElementById('wait').hidden, 8000), 'review reopened from the library, without computation');
+  // the earlier review (without the "same search" computation) is brought up to date: wait for the end so as not to click during a redraw
+  ok(await until(rv, () => /coups clés vérifiés à \d+$/.test(document.getElementById('engStatus').textContent), 240000), 'saved review brought up to date by the local engine');
   await rv.click('.tabb[data-tab="moves"]'); await rv.keyboard.press('Home'); await rv.waitForTimeout(200);
   await rv.click('#board .sq[data-s="d2"]'); await rv.click('#board .sq[data-s="d4"]'); await rv.waitForTimeout(300);
-  ok(await rv.evaluate(() => !document.querySelector('.xline') && document.querySelector('#movelist .mv.on') && document.querySelector('#movelist .mv.on').dataset.p === '1'), 'jouer le coup de la partie : on avance simplement dans la partie');
+  ok(await rv.evaluate(() => !document.querySelector('.xline') && document.querySelector('#movelist .mv.on') && document.querySelector('#movelist .mv.on').dataset.p === '1'), "playing the game's move: simply moves forward in the game");
   await rv.click('#board .sq[data-s="g8"]'); await rv.click('#board .sq[data-s="f6"]');
-  ok(await until(rv, () => !!document.querySelector('.xline') && /très bien|meilleur|bon|imprécision|erreur|gaffe/i.test(document.getElementById('comment').textContent), 30000), 'jouer un autre coup : exploration, coup jugé par le moteur', await rv.evaluate(() => document.getElementById('comment').innerText.replace(/\s+/g, ' ').slice(0, 120)));
+  ok(await until(rv, () => !!document.querySelector('.xline') && /très bien|meilleur|bon|imprécision|erreur|gaffe/i.test(document.getElementById('comment').textContent), 30000), 'playing another move: exploration, move judged by the engine', await rv.evaluate(() => document.getElementById('comment').innerText.replace(/\s+/g, ' ').slice(0, 120)));
   const sqc = async (s) => { const b = await rv.locator(`#board .sq[data-s="${s}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
   const [e2, e4, f3] = [await sqc('e2'), await sqc('e4'), await sqc('f3')];
   await rv.mouse.move(...e2); await rv.mouse.down({ button: 'right' }); await rv.mouse.move(...e4, { steps: 5 }); await rv.mouse.up({ button: 'right' });
   await rv.mouse.move(...f3); await rv.mouse.down({ button: 'right' }); await rv.mouse.up({ button: 'right' }); await rv.waitForTimeout(150);
-  ok(await rv.evaluate(() => document.querySelectorAll('#board svg.draw line').length === 1 && document.querySelectorAll('#board svg.draw circle').length === 1), 'clic droit : une flèche et un cercle');
+  ok(await rv.evaluate(() => document.querySelectorAll('#board svg.draw line').length === 1 && document.querySelectorAll('#board svg.draw circle').length === 1), 'right click: an arrow and a circle');
   await rv.mouse.move(...f3); await rv.mouse.down(); await rv.mouse.up(); await rv.waitForTimeout(150);
-  ok(await rv.evaluate(() => !document.querySelector('#board svg.draw line, #board svg.draw circle')), 'clic gauche : dessins effacés');
+  ok(await rv.evaluate(() => !document.querySelector('#board svg.draw line, #board svg.draw circle')), 'left click: drawings erased');
   await rv.keyboard.press('ArrowLeft'); await rv.keyboard.press('ArrowLeft'); await rv.waitForTimeout(250);
-  ok(await rv.evaluate(() => !document.querySelector('.xline')), '← : retour à la partie');
-  // coup raté en « Rejouer mes erreurs » : on joue un coup légal du roi (presque jamais le bon), on retente si par hasard c'était bon
+  ok(await rv.evaluate(() => !document.querySelector('.xline')), '←: back to the game');
+  // missed move in "Replay my mistakes": play a legal king move (almost never the right one), retry if by chance it was right
   await rv.click('.tabb[data-tab="summary"]'); await rv.click('#btn-practice'); await rv.waitForTimeout(300);
   let wrong = false;
   for (let k = 0; k < 6 && !wrong; k++) {
@@ -156,10 +156,10 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
     wrong = await until(rv, () => !!document.querySelector('#board .bd.wrong .xbad') && document.getElementById('comment').classList.contains('ko'), 15000);
     if (!wrong) { await rv.click('[data-act="quit"]').catch(() => {}); await rv.click('.tabb[data-tab="summary"]'); await rv.click('#btn-practice'); await rv.waitForTimeout(300); }
   }
-  ok(wrong, 'coup raté : croix rouge, l\'échiquier tremble, le message passe au rouge');
+  ok(wrong, 'missed move: red cross, the board shakes, the message turns red');
   await rv.screenshot({ path: path.join(OUT, 'v215-wrong.png') });
 
-  // ---------------- chess.com : bouton « 🔬 Revue » en mode local (pas de compteur Lichess), thème des petits échiquiers d'accueil
+  // ---------------- chess.com: "🔬 Review" button in local mode (no Lichess counter), theme of the small home boards
   await o.bringToFront();
   await o.evaluate(() => new Promise((r) => chrome.storage.local.get('chessSettings', (x) => {
     const s = CX.migrate(x.chessSettings); const a = s.features.autoLichessAnalysis;
@@ -171,26 +171,26 @@ const until = async (pg, fn, ms, arg) => { const t = Date.now(); while (Date.now
   const cc = await ctx.newPage(); watch(cc, 'chess.com');
   await cc.goto('https://www.chess.com/game/live/777'); await cc.waitForTimeout(2500);
   const lbl = await cc.evaluate(() => { const b = document.querySelector('[data-cx-lichess]'); return b ? b.textContent.trim() : null; });
-  ok(lbl && /🔬 Revue/.test(lbl) && !/Lichess|\/40/.test(lbl), 'mode local : le bouton dit « 🔬 Revue », sans compteur Lichess', lbl);
+  ok(lbl && /🔬 Revue/.test(lbl) && !/Lichess|\/40/.test(lbl), 'local mode: the button says "🔬 Review", without the Lichess counter', lbl);
   await cc.goto('https://www.chess.com/home'); await cc.waitForTimeout(1500);
   const home = await cc.evaluate(() => ({ board: getComputedStyle(document.querySelector('img.game-preview-lazy-board')).content, bp: getComputedStyle(document.querySelector('img.game-preview-lazy-piece[src$="/bp.png"]')).content, wk: getComputedStyle(document.querySelector('img.game-preview-lazy-piece[src$="/wk.png"]')).content }));
-  ok(/data:image\/svg\+xml/.test(home.board) && /data:image\/png/.test(home.bp) && !/data:/.test(home.wk), 'accueil chess.com : petit échiquier et pièces au thème (pièce sans image perso : celle du site)', { board: home.board.slice(0, 40), bp: home.bp.slice(0, 40), wk: home.wk.slice(0, 40) });
+  ok(/data:image\/svg\+xml/.test(home.board) && /data:image\/png/.test(home.bp) && !/data:/.test(home.wk), "chess.com home: small board and pieces in the theme (piece without a custom image: the site's one)", { board: home.board.slice(0, 40), bp: home.bp.slice(0, 40), wk: home.wk.slice(0, 40) });
 
-  // ---------------- compteur Lichess : partie importée = 2 points, ta partie = 1
+  // ---------------- Lichess counter: imported game = 2 points, your game = 1
   const li = await ctx.newPage(); watch(li, 'lichess');
   await li.goto('https://lichess.org/game/Imp12345'); await li.waitForTimeout(1200); await li.click('form button').catch(() => {}); await li.waitForTimeout(800);
   await li.goto('https://lichess.org/game/Own12345'); await li.waitForTimeout(1200); await li.click('form button').catch(() => {}); await li.waitForTimeout(800);
   const log = await o.evaluate(() => new Promise((r) => chrome.storage.local.get('chessLichessLog', (x) => r((x.chessLichessLog || []).map((e) => e.id + ':' + e.c)))));
-  ok(log.includes('Imp12345:2') && log.includes('Own12345:1'), 'Lichess : une partie importée compte double, ta propre partie simple', log);
+  ok(log.includes('Imp12345:2') && log.includes('Own12345:1'), 'Lichess: an imported game counts double, your own game single', log);
 
-  // ---------------- bilan chess.com : rouvrir le bilan d'une partie revue un autre jour ne compte pas
+  // ---------------- chess.com Game Review: reopening the Game Review of a game reviewed on another day does not count
   await o.evaluate(() => new Promise((r) => chrome.storage.local.set({ chessQuota: { date: CX.localDay(), ids: [] }, chessReviewSeen: { 555: CX.localDay(Date.now() - 864e5) } }, r)));
   await cc.goto('https://www.chess.com/analysis/game/live/555?tab=review'); await cc.waitForTimeout(1500);
   await cc.goto('https://www.chess.com/analysis/game/live/556?tab=review'); await cc.waitForTimeout(1500);
   const q = await o.evaluate(() => new Promise((r) => chrome.storage.local.get('chessQuota', (x) => r(x.chessQuota.ids))));
-  ok(!q.includes('555') && q.includes('556'), 'bilan chess.com : une partie déjà revue un autre jour ne recompte pas', q);
+  ok(!q.includes('555') && q.includes('556'), 'chess.com Game Review: a game already reviewed on another day does not count again', q);
 
-  ok(errs.length === 0, 'aucune erreur de page', errs);
+  ok(errs.length === 0, 'no page error', errs);
   console.log(`\n${pass} passed, ${fail} failed`);
   await ctx.close();
   process.exit(fail ? 1 : 0);

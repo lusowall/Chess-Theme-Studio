@@ -1,5 +1,5 @@
-/* Document hors écran : il n'a pas accès à chrome.storage (seulement à chrome.runtime). Ses lectures et écritures passent par le
-   service worker (message CX_STORE), sous la même forme que chrome.storage.local : la bibliothèque et les cartes s'en servent telles quelles. */
+/* Offscreen document: it has no access to chrome.storage (only to chrome.runtime). Its reads and writes go through the
+   service worker (CX_STORE message), in the same shape as chrome.storage.local: the library and the cards use it as is. */
 (function (root) {
   'use strict';
   const CX = (root.CX = root.CX || {});

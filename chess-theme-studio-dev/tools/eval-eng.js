@@ -1,6 +1,6 @@
-// Pour chaque position des 36 parties du jeu de données : les 2 meilleures lignes ET le coup joué, dans la même recherche
-// (go depth N, puis searchmoves si le coup joué n'est pas dans les 2 lignes), avec le Stockfish de l'extension dans Edge.
-// Sortie : fixtures/eng<profondeur>.json = { url: [ { lines: [{ uci, cp, mate }], played: { uci, cp, mate } } , ... ] } (vu des Blancs)
+// For each position of the dataset's 36 games: the 2 best lines AND the played move, in the same search
+// (go depth N, then searchmoves if the played move is not among the 2 lines), with the extension's Stockfish in Edge.
+// Output: fixtures/eng<depth>.json = { url: [ { lines: [{ uci, cp, mate }], played: { uci, cp, mate } } , ... ] } (from White's point of view)
 const { launch } = require('../tests/browser'); const path = require('path'), fs = require('fs'), os = require('os');
 const EXT = path.resolve(process.argv[2] || path.join(__dirname, '..', '..', 'chess-theme-studio')), DEPTH = +process.argv[3] || 14;
 const WORKERS = +process.argv[4] || 6, DS = path.join(__dirname, '..', 'fixtures', 'dataset.json'), OUT = path.join(__dirname, '..', 'fixtures', `eng${DEPTH}.json`);
@@ -46,10 +46,10 @@ const WORKERS = +process.argv[4] || 6, DS = path.join(__dirname, '..', 'fixtures
   const t0 = Date.now(); let k = 0;
   for (const g of games) {
     k++; if (done[g.url]) continue;
-    try { done[g.url] = await p.evaluate(({ sans, depth }) => window.__engGame(sans, depth), { sans: g.sans, depth: DEPTH }); } catch (e) { console.log('échec', g.url, String(e).slice(0, 120)); continue; }
+    try { done[g.url] = await p.evaluate(({ sans, depth }) => window.__engGame(sans, depth), { sans: g.sans, depth: DEPTH }); } catch (e) { console.log('failed', g.url, String(e).slice(0, 120)); continue; }
     fs.writeFileSync(OUT, JSON.stringify(done));
-    console.log(`${k}/${games.length} ${g.url.split('/').pop()} ${g.n} coups, ${Math.round((Date.now() - t0) / 1000)} s`);
+    console.log(`${k}/${games.length} ${g.url.split('/').pop()} ${g.n} moves, ${Math.round((Date.now() - t0) / 1000)} s`);
   }
   await ctx.close();
-  console.log('terminé', Object.keys(done).length, 'parties ->', path.basename(OUT));
+  console.log('done', Object.keys(done).length, 'games ->', path.basename(OUT));
 })().catch((e) => { console.error(String(e).slice(0, 600)); process.exit(1); });
