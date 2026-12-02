@@ -3,7 +3,7 @@
 A Chrome, Edge and Brave extension that makes **chess.com** and **Lichess** look the way you want and helps you improve from your own games.
 **Nothing helps you during a game in progress**: the analysis tools only appear once the game is over.
 
-- 🎨 **Themes**: background, board and pieces (PNG, JPG, WebP or SVG images), `.cext` theme files, a switch to go back to the original look.
+- 🎨 **Themes**: background, board and pieces (PNG, JPG, WebP or SVG images), `.cext` theme files, a 🗃️ Library of 100+ ready-made themes and piece sets (each with its licence), a switch to go back to the original look.
 - 🎬 **Animations**: moves, captures, checks, mates, clock; win and loss effects.
 - 🔬 **Game review**, free and unlimited, "Game Review" style: Stockfish in your browser (or Lichess), every move rated, mistakes to replay, blind analysis.
 - 📈 **Analysis page**: a plan for your level, a daily session, positions to review, essential endgames, your opening tree, the history of your reviews.

@@ -27,7 +27,7 @@ const ok = (c, name, extra) => { (c ? pass++ : fail++); console.log((c ? 'PASS '
 
   const o = await ctx.newPage(); const errs = []; o.on('pageerror', (e) => errs.push(e.message));
   await o.goto(`chrome-extension://${id}/options/options.html`); await o.waitForTimeout(800);
-  ok(await o.textContent('.ver') === 'v2.32.0', 'version shown from manifest');
+  ok(await o.textContent('.ver') === 'v2.33.0', 'version shown from manifest');
   await o.click('.nav[data-tab="tab-abtn"]'); await o.waitForTimeout(600);
   await o.check('#fLichess'); await o.check('input[name=lmode][value=beside]'); await o.click('#btn-save'); await o.waitForTimeout(300);
 

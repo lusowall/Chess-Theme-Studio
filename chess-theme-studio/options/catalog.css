@@ -1,0 +1,48 @@
+/* 🗃️ The Library window (options/catalog-ui.js) and its buttons */
+.cat-titlerow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.cat-titlerow h2 { margin:0; }
+.card > .cat-titlerow { margin-bottom:12px; }
+.btn.cat-open { white-space:nowrap; }
+
+.cat-dlg { width:min(1180px, 94vw); height:min(860px, 92vh); padding:0; border:1px solid var(--line); border-radius:14px; background:var(--panel); color:var(--txt); box-shadow:0 20px 60px rgba(0,0,0,.55); }
+.cat-dlg::backdrop { background:rgba(10,10,9,.72); }
+.cat-in { display:flex; flex-direction:column; height:100%; }
+.cat-head { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+.cat-ttl { flex:1; min-width:240px; } .cat-ttl h2 { margin:0; font-size:21px; } .cat-sub { color:var(--acc2); font-size:15.5px; }
+#catQ { min-width:260px; font-size:15px; padding:8px 11px; }
+.cat-x { font-size:16px; padding:6px 12px; }
+.cat-tabs { display:flex; gap:6px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--line); background:#24221f; }
+.cat-tabs button { background:var(--panel2); color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font:inherit; font-size:15px; cursor:pointer; }
+.cat-tabs button b { color:var(--txt); font-weight:700; margin-left:3px; }
+.cat-tabs button:hover { color:#fff; border-color:#58554f; } .cat-tabs button.on { background:var(--acc); border-color:var(--acc); color:#10200a; } .cat-tabs button.on b { color:#10200a; }
+.cat-body { flex:1; overflow:auto; padding:6px 18px 18px; }
+.csec h3 { margin:16px 0 2px; font-size:18.5px; display:flex; align-items:center; gap:8px; }
+.ccount { font-size:12.5px; font-weight:700; color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:0 9px; }
+.cnote { color:var(--mut); font-size:14px; margin:2px 0 10px; line-height:1.5; }
+.cgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(196px, 1fr)); gap:12px; }
+.cempty { color:var(--mut); font-size:15px; grid-column:1/-1; margin:8px 0; }
+.ccard { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px; display:flex; flex-direction:column; gap:5px; }
+.ccard:hover { border-color:#58554f; }
+.cname { font-weight:700; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px; }
+.ccred { color:var(--mut); font-size:12.5px; line-height:1.45; } .ccred a { color:#b9d98f; }
+.chas { display:flex; gap:4px; flex-wrap:wrap; } .chas span { font-size:11.5px; border:1px solid var(--line); border-radius:999px; padding:0 7px; color:var(--mut); }
+.cvars { display:flex; gap:4px; flex-wrap:wrap; }
+.cvars button { background:var(--panel); color:var(--mut); border:1px solid var(--line); border-radius:999px; padding:1px 9px; font:inherit; font-size:12px; cursor:pointer; }
+.cvars button:hover { color:#fff; } .cvars button.on { color:#10200a; background:var(--acc2); border-color:var(--acc2); }
+.cerr { color:#ff8a80; font-size:12.5px; line-height:1.4; }
+.cbtns { display:flex; flex-wrap:wrap; gap:6px; margin-top:auto; padding-top:3px; } .cbtns .btn { flex:1 1 auto; justify-content:center; white-space:nowrap; } .cbtns .btn[data-a=del] { flex:0 0 auto; }
+.cbtns .btn:disabled { opacity:.6; cursor:wait; }
+
+/* thumbnails */
+.cprev { position:relative; border-radius:8px; overflow:hidden; background:#312e2b; display:flex; align-items:center; justify-content:center; }
+.cprev .cload { color:var(--mut); font-size:20px; }
+.cp-all, .cp-pieces { aspect-ratio:1/1; }
+.cp-piece { aspect-ratio:1/1; background:conic-gradient(#ebecd0 0 25%, #739552 0 50%, #ebecd0 0 75%, #739552 0) 0 0/50% 50%; }
+.cp-board { aspect-ratio:1/1; } .cp-background { aspect-ratio:16/10; }
+.cmini { width:100%; height:100%; padding:9px; background:#312e2b center/cover no-repeat; }
+.cmb { position:relative; width:100%; aspect-ratio:1/1; background-size:200% 200%; background-position:0 0; border-radius:3px; overflow:hidden; }
+.cmb i { position:absolute; width:25%; height:25%; background-size:100% 100%; background-repeat:no-repeat; }
+.cpiece { width:78%; height:78%; background:center/contain no-repeat; }
+.cboard, .cbg { position:absolute; inset:0; background:center/cover no-repeat; }
+.cat-foot { display:flex; align-items:center; gap:14px; justify-content:space-between; padding:10px 18px; border-top:1px solid var(--line); color:var(--mut); font-size:13px; line-height:1.45; }
+.cat-foot a { color:#b9d98f; white-space:nowrap; font-size:14px; }

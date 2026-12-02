@@ -1,4 +1,4 @@
-Chess Theme Studio v2.32.0
+Chess Theme Studio v2.33.0
 
 INSTALL (Chrome / Edge / Brave):
 1. unzip this folder
@@ -7,6 +7,12 @@ INSTALL (Chrome / Edge / Brave):
 
 UPDATE: unzip OVER the same chess-theme-studio folder (do not delete or rename it), click "reload" in chrome://extensions, then F5 on your chess.com tabs.
 Chrome ties the extension and its settings to the folder path: another folder = another extension, with empty settings.
+
+NEW IN v2.33.0
+- 🗃️ The Library: a "🗃️ Library" button next to "📚 My themes" (the former "Theme library") opens a window with more than 100 ready-made themes and piece sets, sorted by source (Chess.com, Lichess, ShareChess, RhosGFX, Personal), each with its author and licence (all of them in library/CREDITS.txt). Search by name, author or licence; colour variants on each card.
+- The Chess.com themes (bots and events: pieces, board, background, © Chess.com) are not in the extension: their images are downloaded from chess.com when you take one, for your personal use.
+- Take just what you need: "🗃️ From the Library" in the Background and Board cards (e.g. only the Halloween background), "🗃️ A whole set" next to "♞ Pieces" (the 12 pieces), and a click on a piece chooses that piece only (or a file from your computer, as before).
+- 🗄️ Archive: each thumbnail of "📚 My themes" has a 🗄️ button that saves the theme in the Library, in the "Personal" category. It stays there for good, even if you delete it from My themes; apply it or add it back from the Library.
 
 NEW IN v2.32.0
 - ♟️ The extension's boards also use your theme's board, not only its pieces: daily session and every trainer (positions, openings, endgames, against the engine), opening tree, review puzzles. Image board: the image under the squares; colour board: the theme's colours; "Site's own" or theme switched off: the usual board (before, the small board stayed brown with an image board, and the tree kept the theme's pieces even when switched off).
