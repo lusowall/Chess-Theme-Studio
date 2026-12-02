@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Chess Theme Studio</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{width:300px;padding:14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#1b1a18;color:#f0f0f5}
+    .head{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid #3f3f4a;font-size:15px}
+    .head img{width:38px;height:38px;border-radius:8px;flex:none}
+    .who{flex:1;min-width:0;cursor:pointer}
+    .name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .elo{display:flex;align-items:baseline;gap:6px;font-size:12px;color:#a0a0b0}
+    .elo b{font-size:20px;color:#81b64c;line-height:1.1}
+    .delta.up{color:#81b64c}.delta.down{color:#e07070}
+    .spark{width:92px;height:36px;flex:none}
+    .spark polyline{fill:none;stroke:#81b64c;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+    .spark path{fill:rgba(129,182,76,.15);stroke:none}.spark circle{fill:#81b64c}
+    .msg{font-size:12px;color:#a0a0b0}
+    a.setup{color:#81b64c;font-weight:700;font-size:13px;text-decoration:none;cursor:pointer}
+    button{width:100%;padding:10px;margin-bottom:8px;border-radius:6px;font-weight:700;font-size:13px;cursor:pointer;color:#fff;border:1px solid #3d3b37;background:#282834;display:flex;align-items:center;justify-content:center;gap:8px}
+    button:hover{border-color:#81b64c}
+    button.main{background:#81b64c;border-color:#81b64c}button.main:hover{background:#96cb5c}
+    button.alt{background:#312e2b;border-color:#81b64c}
+    button:last-child{margin-bottom:0}
+    .cx-themed-bg .head{text-shadow:0 1px 3px rgba(0,0,0,.85)}
+    a.tourlink{display:block;text-align:center;margin-top:10px;color:#81b64c;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none}a.tourlink:hover{text-decoration:underline}
+    @media (prefers-reduced-motion:no-preference){
+      @keyframes p-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+      @keyframes p-logo{0%{transform:scale(.6) rotate(-14deg);opacity:0}60%{transform:scale(1.12) rotate(6deg);opacity:1}100%{transform:none}}
+      @keyframes p-sheen{from{transform:translateX(-120%)}to{transform:translateX(120%)}}
+      .head{animation:p-in .35s ease both}
+      .head img{animation:p-logo .6s cubic-bezier(.2,.9,.3,1.2) both;transition:transform .3s}
+      .head:hover img{transform:rotate(12deg) scale(1.08)}
+      button{position:relative;overflow:hidden;transition:transform .14s,border-color .15s,background .15s,box-shadow .2s;animation:p-in .4s ease both}
+      #btn-reload{animation-delay:.08s}#btn-analyse{animation-delay:.14s}#btn-reviews{animation-delay:.2s}#btn-options{animation-delay:.26s}
+      button:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.4)}
+      button:active{transform:scale(.97)}
+      button.main:hover{box-shadow:0 6px 18px rgba(129,182,76,.4)}
+      button::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.18) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+      button:hover::after{animation:p-sheen .6s ease}
+      .who{animation:p-in .4s ease .1s both}
+      .spark polyline{stroke-dasharray:400;stroke-dashoffset:400;animation:p-draw 1s ease .25s forwards}
+      @keyframes p-draw{to{stroke-dashoffset:0}}
+      .elo b{display:inline-block;animation:p-logo .5s ease .2s both}
+    }
+  </style>
+</head>
+<body>
+  <div class="head"><img src="../icons/icon48.png" alt=""><b>Chess Theme Studio</b></div>
+  <button id="btn-reload">🔄 <span id="t-reload"></span></button>
+  <button id="btn-analyse" class="alt">📊 <span id="t-analyse"></span></button>
+  <button id="btn-reviews" class="alt">🗂 <span id="t-reviews"></span></button>
+  <button id="btn-options" class="main">⚙️ <span id="t-studio"></span></button>
+  <a id="btn-tour" class="tourlink" href="#">🎓 <span id="t-tour"></span></a>
+  <script src="../shared/defaultSettings.js"></script>
+  <script src="../shared/pagebg.js"></script>
+  <script src="../analyse/lib/i18n.js"></script>
+  <script src="../analyse/lib/i18n-extra.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

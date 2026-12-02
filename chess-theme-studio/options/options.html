@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <title>Chess Theme Studio</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="logo">♟️</span><h1 data-i18n="o1">Chess Theme Studio</h1><span class="ver">v2.32.0</span></div>
+    <div class="actions">
+      <span id="status" class="status"></span>
+      <button id="btn-tour-tab" class="btn tourbtn" data-i18n="o378">🎓 Visite guidée</button>
+      <select id="uiLang" class="btn" data-i18n-title="o236" title="Language"></select>
+      <span class="sep"></span>
+      <span id="dirty" class="dirty ok" data-i18n="o2">✓ à jour</span>
+      <button id="btn-revert" class="btn" hidden="" data-i18n="o3">↩ Annuler</button>
+      <button id="btn-save" class="btn save" disabled="" data-i18n="o4">💾 Enregistrer</button>
+    </div>
+  </header>
+  <div id="reloadBanner" class="banner" hidden="">
+    <span data-i18n="o7">✓ Enregistré ! N'oublie pas de <b>recharger tes onglets chess.com / lichess (F5)</b> pour appliquer les changements ;)</span>
+    <button class="btn small" id="btn-reload-tabs" data-i18n="o8">🔄 Recharger mes onglets</button>
+    <button class="btn small" id="btn-banner-close">✕</button>
+  </div>
+
+  <div class="layout">
+    <nav class="side">
+      <button class="nav active" data-tab="tab-theme" data-i18n="o9">🎨 Thème</button>
+      <button class="nav" data-tab="tab-anim" data-i18n="o10">🎬 Animations</button>
+      <button class="nav" data-tab="tab-celeb" data-i18n="o11">🏆 Victoire &amp; défaite</button>
+      <button class="nav" data-tab="tab-abtn" data-i18n="o300">🔬 Bouton d'analyse</button>
+      <button class="nav" data-tab="tab-tools" data-i18n="o12">⚙️ Outils</button>
+      <button class="nav" data-tab="tab-hub" data-i18n="o13">🧭 Hub</button>
+      <button class="nav" data-tab="tab-info" data-i18n="o237">ℹ️ Info</button>
+    </nav>
+
+    <main class="content">
+
+      <!-- ===== UN SEUL ONGLET : fond + plateau + pions ===== -->
+      <section id="tab-theme" class="tab active">
+        <div class="card" id="libCard">
+          <div class="lib-head">
+            <h2 data-i18n="o14">📚 Bibliothèque de thèmes</h2>
+            <div class="lib-actions">
+              <label class="switch" title=""><input type="checkbox" id="themeOn"><span class="sl"></span><span class="swt" data-i18n="o339">Thème activé</span></label>
+              <button class="btn small" id="btn-lib-new" data-i18n="o340">✨ Nouveau thème vide</button>
+              <label class="btn small primary" for="input-import" data-i18n="o15">➕ Importer des .cext</label>
+              <input type="file" id="input-import" accept=".cext,.json" multiple="" hidden="">
+              <button class="btn small" id="btn-export" data-i18n="o5">⬇ Exporter .cext</button>
+              <button class="btn small" id="btn-lib-addcurrent" data-i18n="o16">💾 Ajouter le thème actuel</button>
+            </div>
+          </div>
+          <div class="drop" id="drop" data-i18n="o17">Glisse des fichiers <b>.cext</b> ici (un .cext contient uniquement : le fond, le plateau et les pions). Chaque import est ajouté à la bibliothèque et appliqué.</div>
+          <p class="hint" id="themeOffHint" data-i18n="o341" hidden>Thème désactivé : chess.com et Lichess gardent leur fond, leur plateau et leurs pièces d'origine. Ton thème n'est pas perdu : rallume l'interrupteur pour le retrouver.</p>
+          <div class="lib-grid" id="libGrid"></div>
+          <p class="hint" data-i18n="o18">Clique sur une vignette pour l'appliquer · ✎ renommer · ⬇ exporter en .cext · 🗑 supprimer. Pense à <b>Enregistrer</b> (en haut) pour garder la bibliothèque.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o19">🧰 Décompiler un .cext</h2>
+          <p class="hint" data-i18n="o20">Transforme un fichier <b>.cext</b> en <b>ZIP</b> : le fond, le plateau et chaque pièce en fichiers image séparés (<code>fond.png</code>, <code>plateau.jpg</code>, <code>pieces/blanc-roi.png</code>…) pour les récupérer un par un. Rien n'est importé dans la bibliothèque. Les vignettes ci-dessus ont aussi un bouton 🗜️ (images allégées à l'import ; pour les originaux, passe par cet outil).</p>
+          <label class="btn small" for="input-unpack" data-i18n="o21">📦 Choisir un .cext → télécharger le ZIP</label>
+          <input type="file" id="input-unpack" accept=".cext,.json" hidden="">
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o22">🖼️ Fond de la page <small class="sub-note">(thème actuel)</small></h2>
+          <div class="row">
+            <label><span data-i18n="o23">Type</span>
+              <select id="bgType">
+                <option value="none" data-i18n="o24">Celui du site</option>
+                <option value="color" data-i18n="o25">Couleur unie</option>
+                <option value="gradient" data-i18n="o26">Dégradé</option>
+                <option value="image" data-i18n="o27">Image</option>
+              </select>
+            </label>
+            <label class="f f-color"><span data-i18n="o28">Couleur</span> <input type="color" id="bgColor"></label>
+            <label class="f f-gradient grow"><span data-i18n="o29">Dégradé CSS</span> <input type="text" id="bgGradient"></label>
+            <label class="f f-image"><span data-i18n="o30">Image</span> <input type="file" id="bgFile" accept="image/*,.svg"></label>
+            <button class="btn small f f-image" id="bgClear" data-i18n="o31">✕ retirer</button>
+          </div>
+          <div class="thumb f f-image" id="bgThumb"></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o32">♟️ Plateau</h2>
+          <div class="row">
+            <label><span data-i18n="o33">Type</span>
+              <select id="boardMode">
+                <option value="default" data-i18n="o34">Celui du site</option>
+                <option value="colors" data-i18n="o35">Couleurs des cases</option>
+                <option value="image" data-i18n="o36">Image (8×8)</option>
+              </select>
+            </label>
+            <label class="g g-colors"><span data-i18n="o37">Cases claires</span> <input type="color" id="lightColor"></label>
+            <label class="g g-colors"><span data-i18n="o38">Cases foncées</span> <input type="color" id="darkColor"></label>
+            <label class="g g-image"><span data-i18n="o39">Image</span> <input type="file" id="boardFile" accept="image/*,.svg"></label>
+            <button class="btn small g g-image" id="boardClear" data-i18n="o40">✕ retirer</button>
+          </div>
+          <div class="thumb g g-image" id="boardThumb"></div>
+          <div class="row">
+            <label><span><span data-i18n="o41">Contour</span> (<span data-i18n="o42">px</span>)</span> <input type="number" id="borderWidth" min="0" max="20" value="0"></label>
+            <label><span data-i18n="o43">Couleur du contour</span> <input type="color" id="borderColor"></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o44">♞ Pions</h2>
+          <p class="hint" data-i18n="o45">Un pion vide garde le dessin d'origine du site. Image carrée avec fond transparent conseillée.</p>
+          <div class="pieces" id="pieces"></div>
+        </div>
+      </section>
+
+      <section id="tab-anim" class="tab">
+        <div class="card intro">
+          <p class="hint" style="margin:0" data-i18n="o46">Tout est sur <b>« Aucune »</b> par défaut : l'extension ne fait rien tant que tu ne choisis pas. Chaque animation se règle avec <b>un seul menu</b> (« Aucune » = désactivée). Chaque menu a son bouton ▶ et se joue dès que tu changes le choix : tu vois le rendu sur l'aperçu à droite.</p>
+          <button class="btn small" id="btn-reset-none" data-i18n="o47">↺ Tout remettre sur « Aucune »</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o48">🏃 Déplacement des pièces</h2>
+          <div class="row">
+            <label><span data-i18n="o49">Animation d'un coup</span> <span class="selplay"><select id="moveStyle"></select><button class="btn small play" id="pv-move" title="Voir cette animation sur l'aperçu" data-i18n-title="o50">▶</button></span></label>
+            <label class="grow"><span><span data-i18n="o51">Durée :</span> <b id="durVal">300</b> <span data-i18n="o52">ms</span></span><input type="range" id="animDuration" min="120" max="900" step="20"></label>
+          </div>
+          <label class="chk"><input type="checkbox" id="trail"> <span data-i18n="o53">Traînée derrière la pièce (arc, glissade, ressort, éclair)</span></label>
+          <label class="chk"><input type="checkbox" id="landing"> <span data-i18n="o54">Onde + éclats à l'arrivée</span></label>
+          <p class="hint" data-i18n="o55">Les coups joués au glisser-déposer ne sont pas ré-animés (la pièce est déjà arrivée) : seuls l'arrivée et la prise se jouent.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o56">⚔️ Prise d'une pièce</h2>
+          <div class="row"><label><span data-i18n="o57">Quand une pièce est prise</span> <span class="selplay"><select id="captureStyle"></select><button class="btn small play" id="pv-capture" title="Voir cette animation sur l'aperçu" data-i18n-title="o58">▶</button></span></label></div>
+          <label class="chk"><input type="checkbox" id="shake"> <span data-i18n="o59">Secousse du plateau à l'impact</span></label>
+          <p class="hint" data-i18n="o60">La pièce prise reste en place jusqu'à l'arrivée de l'attaquant, puis se fait détruire.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o61">⚠️ Échec</h2>
+          <div class="row"><label><span data-i18n="o62">Quand un roi est en échec</span> <span class="selplay"><select id="checkStyle"></select><button class="btn small play" id="pv-check" title="Voir cette animation sur l'aperçu" data-i18n-title="o63">▶</button></span></label></div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o64">♚ Échec et mat</h2>
+          <p class="hint" data-i18n="o65">Se joue à chaque mat, <b>que ce soit toi ou ton adversaire qui mate</b>. C'est ici que se règlent les effets sur les pièces (le roi qui tombe, les pièces qui sautent…). La victoire et la défaite (onglet suivant) sont des effets d'écran séparés.</p>
+          <div class="row"><label><span data-i18n="o66">Animation du roi maté</span> <span class="selplay"><select id="mateStyle"></select><button class="btn small play" id="pv-mate" title="Voir cette animation sur l'aperçu" data-i18n-title="o67">▶</button></span></label></div>
+          <label class="chk"><input type="checkbox" id="winnerJump"> <span data-i18n="o68">🕺 Les pièces du camp qui a maté sautent en vague</span></label>
+          <label class="chk"><input type="checkbox" id="loserSlump"> <span data-i18n="o69">😔 Les pièces du camp maté s'affaissent et se grisent</span></label>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o70">⏱️ Horloge (zeitnot)</h2>
+          <p class="hint" data-i18n="o71">Effets sur le compte à rebours de la pendule, <b>de plus en plus forts</b> à mesure que le temps baisse (couleur qui vire du jaune au rouge, battements qui s'accélèrent…). Fait en CSS pur : aucun script qui tourne en continu.</p>
+          <div class="row">
+            <label><span data-i18n="o72">Style</span> <span class="selplay"><select id="clockStyle"></select><button class="btn small play" id="pv-clock" title="Simuler un zeitnot" data-i18n-title="o73">▶</button></span></label>
+            <label><span data-i18n="o74">Zeitnot à partir de</span>
+              <select id="clockThreshold"><option value="10" data-i18n="o75">10 secondes</option><option value="20" data-i18n="o76">20 secondes</option><option value="30" data-i18n="o77">30 secondes</option><option value="60" data-i18n="o78">1 minute</option><option value="120" data-i18n="o79">2 minutes</option></select>
+            </label>
+            <label><span data-i18n="o80">Quelle horloge</span>
+              <select id="clockScope"><option value="mine" data-i18n="o81">La mienne</option><option value="both" data-i18n="o82">Les deux</option><option value="opponent" data-i18n="o83">Celle de l'adversaire</option></select>
+            </label>
+          </div>
+          <label class="chk"><input type="checkbox" id="clockBar"> <span data-i18n="o84">Barre de temps restant sous le chiffre</span></label>
+          <label class="chk"><input type="checkbox" id="clockTick"> <span data-i18n="o85">🔊 « tic » chaque seconde sous 10 s</span></label>
+          <div class="clockdemo">
+            <div id="mockClock" class="clock-component cx-mock-clock"><span class="clock-time-monospace">0:30</span></div>
+            <label class="grow"><span><span data-i18n="o86">Temps restant :</span> <b id="clockVal">30</b> s</span><input type="range" id="clockSlider" min="0" max="60" value="30"></label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o87">🛡️ Animations natives de chess.com</h2>
+          <label class="chk"><input type="checkbox" id="blockNative"> <span data-i18n="o88">Bloquer l'animation de chess.com (roi qui tremble + case rouge) et garder mon roi du thème</span></label>
+          <p class="hint" data-i18n="o89">Si elle se joue encore, désactive aussi « Effets du plateau » dans chess.com : ⚙️ Paramètres → Tous les paramètres → Plateau et pièces (l'extension ne peut pas toucher aux effets que le site dessine sur un calque à part).</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o90">🎛️ Réglages par type de pièce</h2>
+          <label class="chk"><input type="checkbox" id="ppEnabled"> <span data-i18n="o91">Régler l'animation séparément pour chaque type de pièce</span></label>
+          <p class="hint" data-i18n="o92">« Déplacement » = comment cette pièce se déplace. « Quand elle est prise » = comment elle est détruite. « Comme le réglage global » reprend les menus ci-dessus.</p>
+          <div id="ppTable" class="pptable"></div>
+        </div>
+      </section>
+
+      <section id="tab-celeb" class="tab">
+        <div class="card intro">
+          <p class="hint" style="margin:0" data-i18n="o93">Effets <b>d'écran uniquement</b> : rien ne touche aux pièces (pour ça, voir l'onglet Animations → Échec et mat). Désactivés par défaut.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o94">🏆 Victoire</h2>
+          <p class="hint" style="margin-top:0" data-i18n="o95">Coche les effets que tu veux quand tu gagnes. Rien de coché = rien ne se passe.</p>
+          <div class="grid2">
+            <label class="chk"><input type="checkbox" id="cConfetti"> <span data-i18n="o96">🎊 Confettis (canons + pluie)</span></label>
+            <label class="chk"><input type="checkbox" id="cFireworks"> <span data-i18n="o97">🎆 Feux d'artifice</span></label>
+            <label class="chk"><input type="checkbox" id="cGold"> <span data-i18n="o98">✨ Pluie d'étoiles dorées</span></label>
+            <label class="chk"><input type="checkbox" id="cRays"> <span data-i18n="o99">☀️ Rayons de lumière</span></label>
+            <label class="chk"><input type="checkbox" id="cShock"> <span data-i18n="o100">💥 Flash + ondes de choc</span></label>
+            <label class="chk"><input type="checkbox" id="cBalloons"> <span data-i18n="o251">🎈 Ballons qui s'envolent</span></label>
+            <label class="chk"><input type="checkbox" id="cAurora"> <span data-i18n="o253">🌌 Aurore boréale</span></label>
+            <label class="chk"><input type="checkbox" id="cDisco"> <span data-i18n="o254">🪩 Faisceaux disco</span></label>
+            <label class="chk"><input type="checkbox" id="cPetals"> <span data-i18n="o255">🌸 Pétales qui tourbillonnent</span></label>
+            <label class="chk"><input type="checkbox" id="cSparkle"> <span data-i18n="o256">🌟 Étoiles qui scintillent</span></label>
+            <label class="chk"><input type="checkbox" id="cSound"> <span data-i18n="o101">🔊 Fanfare</span></label>
+          </div>
+          <div class="row">
+            <label><span data-i18n="o102">Intensité</span>
+              <select id="intensity"><option value="1" data-i18n="o103">Discrète</option><option value="2" data-i18n="o104">Normale</option><option value="3" data-i18n="o105">Maximum</option></select>
+            </label>
+            <label class="grow"><span data-i18n="o106">Son perso (optionnel)</span> <input type="file" id="soundFile" accept="audio/*"></label>
+            <button class="btn small" id="soundClear">✕</button>
+          </div>
+          <button class="btn primary" id="btn-celeb" data-i18n="o107">🏆 Tester sur l'aperçu</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o108">💀 Défaite</h2>
+          <p class="hint" style="margin-top:0" data-i18n="o109">Coche les effets que tu veux quand tu perds. Rien de coché = rien ne se passe.</p>
+          <div class="grid2">
+            <label class="chk"><input type="checkbox" id="dVignette"> <span data-i18n="o110">🌑 Écran qui se grise et s'assombrit</span></label>
+            <label class="chk"><input type="checkbox" id="dAshes"> <span data-i18n="o111">🌫️ Cendres et braises qui tombent</span></label>
+            <label class="chk"><input type="checkbox" id="dCracks"> <span data-i18n="o112">⚡ Fissures sur le plateau</span></label>
+            <label class="chk"><input type="checkbox" id="dRain"> <span data-i18n="o252">🌧️ Pluie sur l'écran</span></label>
+            <label class="chk"><input type="checkbox" id="dFog"> <span data-i18n="o257">🌁 Brouillard qui glisse</span></label>
+            <label class="chk"><input type="checkbox" id="dInk"> <span data-i18n="o258">🖋️ Encre noire qui coule</span></label>
+            <label class="chk"><input type="checkbox" id="dGlitch"> <span data-i18n="o259">📺 Écran qui bugge (glitch)</span></label>
+            <label class="chk"><input type="checkbox" id="dStorm"> <span data-i18n="o260">⛈️ Orage et éclairs</span></label>
+            <label class="chk"><input type="checkbox" id="dSound"> <span data-i18n="o113">🔊 Son triste</span></label>
+          </div>
+          <div class="row">
+            <label><span data-i18n="o102">Intensité</span>
+              <select id="dIntensity"><option value="1" data-i18n="o103">Discrète</option><option value="2" data-i18n="o104">Normale</option><option value="3" data-i18n="o105">Maximum</option></select>
+            </label>
+            <label class="grow"><span data-i18n="o106">Son perso (optionnel)</span> <input type="file" id="dSoundFile" accept="audio/*"></label>
+            <button class="btn small" id="dSoundClear">✕</button>
+          </div>
+          <button class="btn primary" id="btn-defeat" data-i18n="o114">💀 Tester sur l'aperçu</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o115">ℹ️ Quand ça se déclenche</h2>
+          <ul class="hint list">
+            <li data-i18n="o116"><b>Échec et mat</b> : immédiatement après le coup (victoire si tu mates, défaite si tu te fais mater). L'extension calcule elle-même le mat.</li>
+            <li data-i18n="o117"><b>Abandon, temps écoulé…</b> : dès que le message de fin apparaît pendant que tu regardes la partie.</li>
+            <li data-i18n="o118"><b>Jamais</b> sur une partie déjà terminée que tu ouvres, que tu revois ou que tu analyses.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="tab-abtn" class="tab">
+        <div class="card">
+          <h2 data-i18n="o119">🐴 Analyse Chess.com ➜ Lichess</h2>
+          <p class="hint" data-i18n="o120">Envoie la partie en cours / terminée sur Lichess pour l'analyser gratuitement avec Stockfish (sans limite journalière). L'extension lit la liste des coups, crée la partie sur lichess.org puis l'ouvre dans un nouvel onglet, orientée comme ton échiquier.</p>
+          <label class="chk"><input type="checkbox" id="fLichess"> <span data-i18n="o121">Activer le bouton d'analyse Lichess</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <p class="hint" data-i18n="o122">🔑 <b>Connecte-toi à lichess.org dans ce navigateur</b> pour l'utiliser : une fois connecté, l'analyse informatique (Stockfish) se lance <b>automatiquement</b> à l'ouverture de la partie sur Lichess. Sans compte, Lichess te demandera de te connecter et il faudra relancer l'analyse à la main.</p>
+          <p class="hint" data-i18n="o123">🔒 Anti-triche : le bouton n'apparaît que sur une page de <b>revue</b> ou quand la <b>partie est terminée</b>. Jamais pendant une partie en cours.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o301">🔬 Méthode d'analyse</h2>
+          <p class="hint" data-i18n="o302">Choisis ce que fait le bouton quand tu cliques dessus.</p>
+          <div class="modes three">
+            <label class="mode"><input type="radio" name="amethod" value="simple"><b data-i18n="o303">♞ Simple : ouvrir Lichess</b><span data-i18n="o304">Envoie la partie sur Lichess et ouvre la page d'analyse de Lichess (comme avant).</span></label>
+            <label class="mode"><input type="radio" name="amethod" value="site"><b data-i18n="o305">🔬 Revue de l'extension (style chess.com)</b><span class="rec" data-i18n="o319">Recommandé</span><span data-i18n="o306">Envoie aussi la partie sur Lichess (onglet en arrière-plan), mais le résultat revient à une page de l'extension qui refait sa propre analyse : brillants, géniaux, excellents, bons coups, erreurs, occasions manquées, précision… avec une interface proche de chess.com.</span></label>
+            <label class="mode"><input type="radio" name="amethod" value="local"><b data-i18n="o320">💻 Revue 100 % locale (sans Lichess)</b><span data-i18n="o321">La même revue, mais Stockfish analyse la partie directement dans ton navigateur : pas besoin de compte Lichess ni de quota. Environ 30 secondes à 1 minute, un peu moins précis que l'analyse de Lichess.</span></label>
+          </div>
+          <p class="hint" data-i18n="o307">🔑 Il faut être connecté à lichess.org dans ce navigateur. Si Lichess ne répond pas, la page de revue propose une analyse 100 % locale (Stockfish).</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o124">📍 Où mettre le bouton ?</h2>
+          <div class="modes">
+            <label class="mode"><input type="radio" name="lmode" value="floating"><b data-i18n="o125">⚪ Bouton rond</b><span data-i18n="o126">Flotte en bas à droite de la page (comme avant).</span></label>
+            <label class="mode"><input type="radio" name="lmode" value="replace"><b data-i18n="o127">🔁 Remplace « Game Review »</b><span data-i18n="o128">Cache le bouton d'analyse de chess.com et met le tien à sa place, même style.</span></label>
+            <label class="mode"><input type="radio" name="lmode" value="below"><b data-i18n="o129">⬇️ En dessous (bouton chess.com intact)</b><span class="rec" data-i18n="o319">Recommandé</span><span data-i18n="o130">On ne touche pas au bouton de chess.com : un bouton identique est ajouté juste en dessous.</span></label>
+            <label class="mode"><input type="radio" name="lmode" value="beside"><b data-i18n="o131">↔️ Les deux côte à côte</b><span data-i18n="o132">Le bouton chess.com est réduit de moitié, un bouton identique « Lichess » prend l'autre moitié.</span></label>
+          </div>
+          <div class="mock" id="mockPanel">
+            <div class="mock-title" data-i18n="o133">Aperçu (maquette du panneau de fin de partie chess.com)</div>
+            <div class="mock-body" id="mockBody"></div>
+          </div>
+          <p class="hint" data-i18n="o134">Si le bouton « Game Review » n'est pas affiché (partie en cours, autre page), le bouton rond prend automatiquement le relais.</p>
+        </div>
+
+        <div class="card" id="rvCard">
+          <h2 data-i18n="o308">⚙️ Réglages de la revue</h2>
+          <p class="hint" data-i18n="o309">Ne sert que pour la méthode « Revue de l'extension ».</p>
+          <label class="chk"><input type="checkbox" id="rvSuper"> <span data-i18n="o310">⭐ Super brillant : un sacrifice qui mène à un mat forcé</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <p class="hint" data-i18n="o311">Un brillant qui ne fait pas juste « arranger la position » : le sacrifice de matériel doit aboutir à un échec et mat forcé (d'après les évaluations de Lichess). Marqué d'une pastille dorée.</p>
+          <label class="chk"><input type="checkbox" id="rvEngine"> <span data-i18n="o312">Moteur local (Stockfish) pour repérer les coups « géniaux »</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <p class="hint" data-i18n="o313">Après la réception de l'analyse Lichess, ton navigateur vérifie une quarantaine de moments critiques avec 2 lignes de calcul pour trouver les « seul bon coup ». Quelques secondes de calcul, rien n'est envoyé.</p>
+          <label class="chk"><input type="checkbox" id="rvClose"> <span data-i18n="o314">Fermer l'onglet Lichess quand la revue est prête</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <label class="chk"><input type="checkbox" id="rvBlind"> <span data-i18n="o337">📝 Me proposer d'annoter ma partie à l'aveugle avant de voir l'analyse</span> <span class="rec" id="rvBlindRec" data-i18n="o319" hidden>Recommandé</span></label>
+          <p class="hint" data-i18n="o338">Tu notes tes coups (gaffe, erreur, manqué, brillant…) sans voir le moteur, puis tu révèles : combien tu en as trouvé, et ta note d'analyse. Tu peux toujours passer. Recommandé, et proposé d'office, à partir de 1000 Elo (chess.com rapide ; environ 1400 sur Lichess), tant que tu n'as pas choisi.</p>
+          <div class="row">
+            <label><span data-i18n="o322">Profondeur de la revue 100 % locale</span>
+              <select id="rvDepth"><option value="10" data-i18n="o324">10 · rapide</option><option value="12" data-i18n="o325">12 · normal</option><option value="14" data-i18n="o326">14 · précis (recommandé)</option><option value="16" data-i18n="o327">16 · très précis</option><option value="18" data-i18n="o328">18 · maximum</option></select>
+            </label>
+          </div>
+          <p class="hint" data-i18n="o323">Plus c'est profond, plus la revue se rapproche de celle de chess.com (mats lointains, vrai meilleur coup), mais plus elle est longue. Une partie déjà analysée n'est jamais recalculée : elle se rouvre telle quelle depuis « Mes revues ».</p>
+
+          <h3 class="sub" data-i18n="o315">Les catégories (comme chess.com)</h3>
+          <div class="rv-legend" id="rvLegend"></div>
+          <p class="hint" data-i18n="o316">Méthode : chaque coup est comparé au meilleur coup en « points attendus » (probabilité de gain, de 0 à 100 %). Brillant = vrai sacrifice (vérifié par une recherche des échanges) + coup quasi parfait + position ni déjà gagnée ni perdue après.</p>
+          <button class="btn" id="btn-rv-demo" data-i18n="o317">▶ Ouvrir une revue de démonstration</button>
+          <p class="hint" data-i18n="o318">Partie de l'Opéra (Morphy, 1858), super brillant activé : tu vois l'interface sans lancer d'analyse.</p>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o135">📊 Quota d'analyses Lichess</h2>
+          <p class="hint" data-i18n="o136">Lichess limite les analyses informatiques demandées par jour et par semaine glissante. Ces limites ont déjà changé plusieurs fois et dépendent du compte (plus hautes pour les mécènes) : règle-les ici. L'extension compte les analyses que tu demandes <b>depuis ce navigateur</b> (automatiques ou manuelles, une par partie). Ce n'est pas le compteur officiel de Lichess : c'est une estimation.</p>
+          <label class="chk"><input type="checkbox" id="lqEnabled"> <span data-i18n="o137">Suivre mes analyses Lichess et colorer le bouton Lichess</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <div class="row">
+            <label><span data-i18n="o138">Limite par jour</span> <input type="number" id="lqDaily" min="1" max="999"></label>
+            <label><span data-i18n="o139">Orange à partir de</span> <input type="number" id="lqOrange" min="1" max="999"></label>
+            <label><span data-i18n="o140">Couleur du bouton</span>
+              <select id="lqMode"><option value="levels" data-i18n="o141">Vert → orange → rouge</option><option value="limit" data-i18n="o142">Seulement quand la limite est atteinte</option></select>
+            </label>
+            <label><span data-i18n="o143">Quand elle est atteinte</span>
+              <select id="lqStyle"><option value="red" data-i18n="o144">Rouge</option><option value="gray" data-i18n="o145">Grisé</option></select>
+            </label>
+          </div>
+          <label class="chk"><input type="checkbox" id="lqShow"> <span data-i18n="o146">Afficher le compteur du jour sur le bouton (ex : 12/40)</span></label>
+          <label class="chk"><input type="checkbox" id="lqWeek"> <span data-i18n="o147">Afficher aussi le quota de la semaine</span></label>
+          <div class="row">
+            <label><span data-i18n="o148">Limite par semaine</span> <input type="number" id="lqWeekLimit" min="1" max="9999"></label>
+            <label class="chk" style="margin-top:20px"><input type="checkbox" id="lqNear"> <span data-i18n="o149">Ne l'afficher que si je suis à</span> <input type="number" id="lqNearN" min="1" max="999" style="width:64px;min-width:0"> <span data-i18n="o150">analyses de la fin</span></label>
+          </div>
+          <div class="row">
+            <label><span><span data-i18n="o151">Aujourd'hui</span> <b id="lqDay">0</b> <span data-i18n="o152">· cette semaine</span> <b id="lqWk">0</b></span><small class="hint" id="lqNext"></small></label>
+            <label class="grow"><span><span data-i18n="o153">Simuler (pour voir les couleurs) :</span> <b id="lqSimV" data-i18n="o154">désactivé</b></span><input type="range" id="lqSim" min="0" max="80" value="0"></label>
+            <button class="btn small" id="lqReset" data-i18n="o155">↺ Remettre à 0</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o156">🚦 Bilan gratuit du jour (chess.com)</h2>
+          <p class="hint" data-i18n="o157">Chess.com offre <b>1 bilan (« Game Review ») gratuit par jour</b>. Quand il est utilisé, le bouton chess.com se <b>grise ou rougit</b> pour te rappeler d'utiliser Lichess à la place. Rien à saisir : l'extension le détecte toute seule, de deux façons :</p>
+          <ul class="hint list">
+            <li data-i18n="o158">dès que tu <b>ouvres un bilan</b> (clic sur le bouton ou page de revue), il est compté ;</li>
+            <li data-i18n="o159">si chess.com t'affiche son <b>écran « limite atteinte / passe en Diamond »</b>, la limite est marquée atteinte, même si le bilan a été fait ailleurs.</li>
+          </ul>
+          <p class="hint" data-i18n="o160">⚠️ <b>Cette option ne sert à rien si tu as le Platinum ou plus</b> (bilans illimités) : laisse-la décochée. Le compteur repart à zéro chaque jour à minuit (heure locale).</p>
+          <p class="hint" data-i18n="o161">Le bouton change <b>dès que tu as fait ton bilan</b> (à la prochaine fois que tu le vois, et tout de suite dans tes autres onglets), pas seulement quand chess.com te le refuse.</p>
+          <label class="chk"><input type="checkbox" id="qEnabled"> <span data-i18n="o162">Griser / rougir le bouton chess.com quand mon bilan du jour est utilisé</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <div class="row">
+            <label><span data-i18n="o163">Couleur quand c'est utilisé</span>
+              <select id="qStyle"><option value="red" data-i18n="o164">Rouge</option><option value="gray" data-i18n="o165">Grisé</option></select>
+            </label>
+            <label><span data-i18n="o166">Aujourd'hui</span> <b id="qUsed">0</b> / 1</label>
+            <label class="grow"><span data-i18n="o167">Dernière détection</span> <b id="qLog" data-i18n="o168">jamais</b></label>
+            <button class="btn small" id="qReset" data-i18n="o169">↺ Remettre à 0</button>
+            <button class="btn small" id="qSim" data-i18n="o170">👁️ Simuler « utilisé »</button>
+          </div>
+        </div>
+      </section>
+      <section id="tab-tools" class="tab">
+        <div class="card">
+          <h2 data-i18n="o171">📊 Stats de l'adversaire</h2>
+          <p class="hint" data-i18n="o172">Un petit widget déplaçable (📌 pour le verrouiller) qui apparaît à côté du pseudo de ton adversaire sur chess.com, sur <b>chaque page de partie</b> (en cours ou terminée) et de revue — jamais sur l'accueil ou les autres pages. Il interroge l'API publique de chess.com (aucun compte, aucune clé) et affiche :</p>
+          <div class="mockstat">
+            <div class="mockstat-card">
+              <div class="nm" data-i18n="o173">🔴 <span class="tb">GM</span> exemple_joueur</div>
+              <div class="sr"><span data-i18n="o174">Membre depuis</span><strong>2019 <small data-i18n="o175">(7 ans)</small></strong></div>
+              <div class="sr"><span data-i18n="o176">Pays</span><strong data-i18n="o177">🇧🇪 BE</strong></div>
+              <div class="sr"><span data-i18n="o178">Rapide / Blitz / Bullet</span><strong>1620 · 1580 · 1490</strong></div>
+              <div class="sr"><span data-i18n="o179">Tactiques / Puzzle Rush</span><strong>2150 · 32</strong></div>
+              <div class="sr"><span data-i18n="o180">Bilan</span><strong><i class="vic">812V</i> / <i class="def">790D</i> / 95N</strong></div>
+              <div class="sr"><span data-i18n="o181">Winrate · Parties</span><strong>48 % · 1 697</strong></div>
+              <div class="sr"><span data-i18n="o182">Statut · Vu</span><strong data-i18n="o183">actif · il y a 2 h</strong></div>
+            </div>
+            <ul class="hint list">
+              <li data-i18n="o184">Le titre (GM, IM…), le 🔴 streamer et le statut « compte fermé / banni » sont signalés.</li>
+              <li data-i18n="o185">Le pseudo est repéré automatiquement ; les infos sont mises en cache pour ne pas surcharger l'API.</li>
+              <li data-i18n="o186">Le bouton 📊 réduit/agrandit le widget, il se rappelle de sa position.</li>
+            </ul>
+          </div>
+          <label class="chk"><input type="checkbox" id="fStats"> <span data-i18n="o187">Afficher le widget de stats adversaire</span></label>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o188">📈 Résumé du jour + alerte pause</h2>
+          <p class="hint" data-i18n="o189">Compte tes victoires / nulles / défaites de la journée (affichées dans le popup de l'extension) et la série en cours. L'alerte te propose une pause après plusieurs défaites d'affilée : on joue mal quand on est en <i>tilt</i>.</p>
+          <label class="chk"><input type="checkbox" id="fSession"> <span data-i18n="o190">Compter mes résultats du jour</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <label class="chk"><input type="checkbox" id="fTilt"> <span data-i18n="o191">M'alerter après</span> <input type="number" id="fTiltN" min="2" max="10" style="width:56px;min-width:0"> <span data-i18n="o192">défaites d'affilée</span> <span class="rec" data-i18n="o319">Recommandé</span></label>
+          <label class="chk"><input type="checkbox" id="fTiltBlock"> <span data-i18n="o329">Bloquer le jeu après</span> <input type="number" id="fTiltBlockN" min="2" max="20" style="width:56px;min-width:0"> <span data-i18n="o330">défaites d'affilée, pendant</span> <input type="number" id="fTiltBlockM" min="1" max="240" style="width:64px;min-width:0"> <span data-i18n="o331">minutes</span></label>
+          <label class="chk"><span data-i18n="o333">Pause aussi après</span> <input type="number" id="fSessLim" min="0" max="30" style="width:56px;min-width:0"> <span data-i18n="o334">parties d'affilée (0 = jamais ; même durée de blocage)</span></label>
+          <p class="hint" data-i18n="o332">Pendant le blocage, les pages pour lancer une partie (chess.com, Lichess) sont recouvertes par un compte à rebours ; une partie déjà commencée n'est jamais touchée. L'alerte et le blocage se règlent séparément (par exemple : alerte à 3 défaites, blocage de 10 minutes à 5). Pour arrêter un blocage plus tôt, décoche la case.</p>
+          <button class="btn small" id="btn-reset-day" data-i18n="o193">↺ Remettre le résumé à 0</button>
+        </div>
+
+        <div class="card">
+          <h2 data-i18n="o194">📋 Copier le PGN</h2>
+          <p class="hint" data-i18n="o195">Ajoute dans le popup de l'extension un bouton qui copie la liste des coups de la partie (format PGN) pour la coller dans n'importe quel outil. 🔒 Disponible uniquement sur une partie terminée ou une revue (jamais pendant une partie).</p>
+          <label class="chk"><input type="checkbox" id="fPgn"> <span data-i18n="o196">Activer « Copier le PGN » dans le popup</span></label>
+        </div>
+
+
+      </section>
+      <section id="tab-hub" class="tab">
+        <div class="card" data-hubhl=".panel">
+          <h2><span data-i18n="o205">🧭 Hub sur le site</span> <button class="qm" data-help="hh-site">?</button></h2>
+          <p class="hhelp" id="hh-site" data-i18n="o370" hidden>Le hub est un petit bouton « ♟ Hub » sur chess.com. Clique dessus : un panneau s'ouvre avec ta séance du jour, tes liens et des raccourcis vers l'extension. L'aperçu en bas de cette page le montre tel quel.</p>
+          <p class="hint" data-i18n="o206">Un petit bouton <b>« ♟ Hub »</b> affiché directement sur chess.com, qui ouvre un panneau avec les liens que tu choisis (résumé du jour et copie du PGN inclus si activés). 🔒 Il <b>disparaît pendant une partie en cours</b> (des liens d'analyse seraient de la triche) et revient quand la partie est terminée.</p>
+          <div class="hrow" data-hubhl="pill"><label class="chk"><input type="checkbox" id="hubEnabled"> <span data-i18n="o207">Afficher le hub sur chess.com</span> <span class="rec" data-i18n="o319">Recommandé</span></label><button class="qm" data-help="hh-on">?</button></div>
+          <p class="hhelp" id="hh-on" data-i18n="o371" hidden>Coché, le bouton « ♟ Hub » apparaît sur chess.com (jamais pendant une partie en cours).</p>
+          <div class="row hrow" data-hubhl="pill">
+            <label><span data-i18n="o208">Position</span>
+              <select id="hubPos"><option value="top-right" data-i18n="o209">En haut à droite</option><option value="top-left" data-i18n="o210">En haut à gauche</option><option value="bottom-right" data-i18n="o211">En bas à droite</option><option value="bottom-left" data-i18n="o212">En bas à gauche</option></select>
+            </label>
+            <div class="miniscreen" id="hubMini" aria-hidden="true"><i>♟ Hub</i></div><button class="qm" data-help="hh-pos">?</button>
+          </div>
+          <p class="hhelp" id="hh-pos" data-i18n="o372" hidden>Le coin de l'écran où se place le bouton : le petit écran à côté le montre.</p>
+          <div class="hrow" data-hubhl=".rc"><label class="chk"><input type="checkbox" id="hubRating"> <span data-i18n="o233"></span> <span class="rec" data-i18n="o319">Recommandé</span></label><button class="qm" data-help="hh-rc">?</button></div>
+          <p class="hhelp" id="hh-rc" data-i18n="o373" hidden>En haut du panneau : ton classement et sa courbe des derniers jours (un clic : une autre cadence).</p>
+          <p class="hint" data-i18n="o234"></p>
+        </div>
+        <div class="card" data-hubhl=".cols">
+          <h2><span data-i18n="o213">🔗 Liens du hub</span> <button class="qm" data-help="hh-links">?</button></h2>
+          <p class="hhelp" id="hh-links" data-i18n="o374" hidden>Les sites que tu veux avoir sous la main. Chaque lien a un badge de prix : vert gratuit, jaune la version gratuite suffit, orange gratuit limité, rouge payant.</p>
+          <p class="hint" data-i18n="o214">Coche les liens à afficher (tout est décoché par défaut). Ce sont des sites tiers : leur adresse peut changer.</p>
+          <div id="hubPresets"></div>
+        </div>
+        <div class="card" data-hubhl=".grp.mine">
+          <h2><span data-i18n="o215">⭐ Mes liens</span> <button class="qm" data-help="hh-custom">?</button></h2>
+          <p class="hhelp" id="hh-custom" data-i18n="o375" hidden>Tes propres liens (ton club, un site d'entraînement…) : ils vont dans « ⭐ Mes liens » du panneau.</p>
+          <div id="hubCustom"></div>
+          <div class="row">
+            <label><span data-i18n="o216">Nom</span> <input type="text" id="hubCName" maxlength="30" placeholder="Mon club" data-i18n-placeholder="o217"></label>
+            <label class="grow"><span data-i18n="o218">Adresse</span> <input type="text" id="hubCUrl" placeholder="https://..." data-i18n-placeholder="o219"></label>
+            <button class="btn small primary" id="hubCAdd" data-i18n="o220">➕ Ajouter</button>
+          </div>
+        </div>
+        <div class="card" data-hubhl=".foot">
+          <h2><span data-i18n="o335">🔘 Boutons du bas du hub</span> <button class="qm" data-help="hh-foot">?</button></h2>
+          <p class="hhelp" id="hh-foot" data-i18n="o376" hidden>Les gros boutons en bas du panneau : de 1 à 4, vers les réglages ou un onglet de la page Analyse.</p>
+          <p class="hint" data-i18n="o336">De 1 à 4 boutons, dans l'ordre que tu veux : les réglages et les onglets de la page Analyse. Coche-les, puis range-les avec ↑ ↓ ou en les faisant glisser.</p>
+          <div id="hubFoot" class="hfoots"></div>
+        </div>
+        <div class="card">
+          <h2 data-i18n="o221">👁️ Aperçu du hub</h2>
+          <p class="hint" data-i18n="o377">Passe la souris sur un réglage plus haut : sa partie du panneau s'éclaire ici.</p>
+          <div id="hubPreview" class="hubprev"></div>
+        </div>
+      </section>
+      <section id="tab-info" class="tab">
+        <div class="card welcome"><h2 class="wtitle" id="infoTitle" data-i18n="o380">ℹ️ Chess Theme Studio, en bref</h2><p class="lead" data-i18n="o343">Ton chess.com et ton Lichess plus beaux, et une aide pour progresser à partir de tes propres parties. Rien ne t'aide pendant une partie en cours.</p>
+          <div class="wbtns"><button class="btn primary" id="btn-tour" data-i18n="o344">🎓 Visite guidée · 1 min</button><button class="btn" id="btn-open-analyse" data-i18n="o345">📊 Ouvrir la page Analyse</button></div></div>
+        <div class="feat-grid">
+          <div class="feat card"><h3 data-i18n="o346">🎨 Change le look</h3><p class="fsum" data-i18n="o347">Fond, plateau et pièces, sur chess.com et Lichess.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o348">Importe un thème .cext, crée le tien (images PNG, JPG, WebP ou SVG) ou pars d'un thème vide. L'interrupteur « Thème activé » le coupe et le rallume d'un clic, et l'aperçu à droite montre tout avant d'enregistrer.</p></details>
+            <button class="btn go" data-go="tab-theme" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o349">🎬 Des animations</h3><p class="fsum" data-i18n="o350">Coups, prises, échecs et mats animés.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o351">Choisis un style pour chaque animation, ou un style par pièce. Essaie-les avec les boutons sous l'aperçu : coup suivant, prise, échec, mat.</p></details>
+            <button class="btn go" data-go="tab-anim" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o352">🏆 Victoire et défaite</h3><p class="fsum" data-i18n="o353">Des confettis quand tu gagnes, un effet quand tu perds.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o354">Feux d'artifice, pluie d'or, ballons… et des effets plus sobres pour les défaites, avec ou sans son. Les boutons 🎉 et 💀 sous l'aperçu les montrent.</p></details>
+            <button class="btn go" data-go="tab-celeb" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o355">🔬 Revois tes parties</h3><p class="fsum" data-i18n="o356">Une revue comme le « Game Review » de chess.com, gratuite et illimitée.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o357">À la fin d'une partie, un bouton apparaît sur chess.com, et un 🔬 dans ta liste de parties. La revue classe chaque coup (brillant, gaffe…), explique tes erreurs, te les fait rejouer, et peut te proposer de noter tes coups à l'aveugle avant de voir le moteur.</p></details>
+            <button class="btn go" data-go="tab-abtn" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o358">📈 Progresse</h3><p class="fsum" data-i18n="o359">Ton plan selon ton niveau, ta séance du jour, tes erreurs en exercices, les finales.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o360">La page Analyse étudie tes parties sur ta machine, puis te dit quoi travailler en priorité. Chaque jour, une courte séance : tes erreurs à retrouver, une finale, quelques problèmes. Elle a sa propre visite guidée.</p></details>
+            <button class="btn go" data-go="analyse" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o361">🧭 Le hub sur chess.com</h3><p class="fsum" data-i18n="o362">Un bouton « ♟ Hub » : tes liens, ta séance du jour, ton Elo.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o363">Tu choisis ses liens (avec leur prix : gratuit, gratuit limité…), ses boutons du bas et la place du bouton. Il disparaît pendant une partie en cours.</p></details>
+            <button class="btn go" data-go="tab-hub" data-i18n="o368">Y aller →</button></div>
+          <div class="feat card"><h3 data-i18n="o364">⏸ Joue sereinement</h3><p class="fsum" data-i18n="o365">Ton résumé du jour, et une pause après trop de défaites.</p>
+            <details class="more"><summary data-i18n="o367">En savoir plus</summary><p data-i18n="o366">Le résumé compte tes victoires, nulles et défaites du jour. Si tu veux, l'extension t'alerte après plusieurs défaites d'affilée et peut bloquer le lancement de parties quelques minutes ; le reste du site reste ouvert.</p></details>
+            <button class="btn go" data-go="tab-tools" data-i18n="o368">Y aller →</button></div>
+        </div>
+        <div class="card info-safe">
+          <h2 data-i18n="o369">Sécurité et triche</h2>
+          <p class="hint" data-i18n="o239">Chess Theme Studio sert à <b>personnaliser l'apparence</b> de chess.com et lichess (thème, animations, effets de victoire) et à <b>analyser tes parties une fois terminées</b>. Ce n'est pas un outil pour gagner des parties.</p>
+          <details class="more big"><summary data-i18n="o240">🎨 Ce qu'il fait (et uniquement ça)</summary>
+          <ul class="hint list">
+            <li data-i18n="o241">Il change des <b>couleurs, images et animations</b> dans <b>ton</b> navigateur. Personne d'autre ne voit rien.</li>
+            <li data-i18n="o242">Il ne joue <b>aucun coup</b>, n'en suggère aucun et ne communique rien au serveur de la partie.</li>
+            <li data-i18n="o243">Tes réglages et tes thèmes restent <b>sur ton ordinateur</b> (stockage local du navigateur).</li>
+          </ul></details>
+          <details class="more big"><summary data-i18n="o244">🔒 Prévu pour ne pas tricher</summary>
+          <ul class="hint list">
+            <li data-i18n="o245">Le bouton d'analyse Lichess, la copie du PGN et les liens du hub sont <b>cachés pendant une partie en cours</b> : ils n'apparaissent qu'une fois la partie terminée ou en revue.</li>
+            <li data-i18n="o246">Le moteur (Stockfish) de la page Analyse ne travaille que sur des <b>parties déjà jouées</b>, jamais sur la position en direct.</li>
+            <li data-i18n="o247">Pendant une partie, seuls restent actifs les effets visuels et, si tu l'actives, le widget de stats de l'adversaire (des infos <b>publiques</b> de son profil).</li>
+          </ul></details>
+          <details class="more big"><summary data-i18n="o248">🛡️ Risque de ban</summary>
+          <p class="hint" data-i18n="o249">Le risque est <b>minime</b> : l'extension ne triche pas, ne modifie rien côté serveur et ne simule aucune action de joueur. Les plateformes jugent surtout le <b>comportement en partie</b>, et ici il n'y en a aucun.</p>
+          <p class="hint" data-i18n="o250">Honnêtement, on ne peut pas promettre « zéro conséquence » : chess.com et lichess décident seuls de leurs règles sur les extensions de navigateur, et ces règles peuvent changer. Tu restes responsable de ton compte et de la façon dont tu utilises l'outil. Ne l'utilise jamais pour te faire aider pendant une partie.</p>
+        </details>
+        </div>
+      </section>
+    </main>
+
+    <aside class="preview">
+      <h3 data-i18n="o222">Aperçu en direct</h3>
+      <div id="stage" class="stage">
+        <div id="boardWrap"><wc-chess-board class="board" id="pboard"></wc-chess-board></div>
+      </div>
+      <div class="pbtns">
+        <button class="btn small primary" id="p-next" data-i18n="o223">▶ Coup suivant</button>
+        <button class="btn small" id="p-cap" data-i18n="o224">⚔️ Prise</button>
+        <button class="btn small" id="p-check" data-i18n="o225">⚠️ Échec</button>
+        <button class="btn small" id="p-matew" data-i18n="o226">♚ Mat (je gagne)</button>
+        <button class="btn small" id="p-matel" data-i18n="o227">☠️ Mat (je perds)</button>
+        <button class="btn small" id="p-win" data-i18n="o228">🎉 Victoire</button>
+        <button class="btn small" id="p-lose" data-i18n="o229">💀 Défaite</button>
+        <button class="btn small" id="p-flip" data-i18n="o230">🔄 Tourner</button>
+        <button class="btn small" id="p-reset" data-i18n="o231">↺ Reset</button>
+      </div>
+      <p class="hint small" data-i18n="o232">Cet aperçu utilise exactement le même moteur que sur chess.com. « Coup suivant » rejoue une partie (prises aux coups 3, 4, 10…). Les autres boutons chargent une position de démonstration.</p>
+    </aside>
+  </div>
+</div>
+<script src="../shared/ui-i18n.js"></script>
+<script src="../shared/ui-strings.js"></script>
+<script src="../shared/ratingstats.js"></script>
+<script src="../shared/defaultSettings.js"></script>
+<script src="../shared/pagebg.js"></script>
+<script src="../shared/quota.js"></script>
+<script src="../shared/cext.js"></script>
+<script src="../shared/chess.js"></script>
+<script src="../shared/theme.js"></script>
+<script src="../shared/clock.js"></script>
+<script src="../shared/zip.js"></script>
+<script src="../shared/hublinks.js"></script>
+<script src="../shared/level.js"></script>
+<script src="../shared/fx.js"></script>
+<script src="../shared/fxmore.js"></script>
+<script src="../shared/fxplus.js"></script>
+<script src="../shared/boardfx.js"></script>
+<script src="../analyse/lib/i18n.js"></script>
+<script src="../analyse/lib/i18n-extra.js"></script>
+<script src="../review/review-i18n.js"></script>
+<script src="../review/classify.js"></script>
+<script src="../review/icons.js"></script>
+<script src="defaultPieces.js"></script>
+<script src="../shared/tour.js"></script>
+<script src="../shared/totop.js" data-side="left"></script>
+<script src="boot.js"></script>
+
+
+</body></html>

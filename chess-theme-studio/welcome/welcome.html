@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Theme Studio</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#1b1a18;color:#e8e6e1;font:17px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif}
+    .card{width:min(540px,92vw);background:#262421;border:1px solid #3d3b37;border-radius:16px;padding:30px 30px 26px}
+    h1{font-size:26px;margin:0 0 6px}p.sub{margin:0 0 20px;color:#b3b0a9;font-size:17px}
+    label{display:flex;flex-direction:column;gap:6px;font-size:15px;color:#d6d3cc;margin-bottom:16px}
+    input,select{background:#1f1d1b;color:#fff;border:1px solid #3d3b37;border-radius:9px;padding:12px 13px;font-size:17px}
+    .hint{font-size:14px;color:#a09d96}.row{display:flex;gap:10px;margin-top:8px}
+    button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid #3d3b37;padding:12px 18px;color:#fff;background:#312e2b}
+    button.primary{background:#81b64c;border-color:#81b64c;font-weight:700;flex:1}button:disabled{opacity:.5}
+    .msg{min-height:22px;margin-top:12px;font-size:15px;color:#81b64c}.msg.err{color:#ff8a80}
+    .pin{display:flex;gap:10px;align-items:flex-start;margin:2px 0 14px;padding:11px 13px;border:1px dashed #81b64c;border-radius:10px;background:rgba(129,182,76,.07);font-size:14.5px;color:#d6d3cc}
+    .pin b{display:block;color:#fff;margin-bottom:2px;font-size:15px}
+    .tour{margin-top:8px;padding:14px 16px;border:1px solid #4f6b37;border-radius:12px;background:rgba(129,182,76,.06)}
+    .tour h2{margin:0 0 4px;font-size:18px}.tour .row button{flex:0 0 auto}
+    .tour p{margin:0 0 12px;color:#d6d3cc;font-size:16px}.tour small{display:block;margin-top:10px;color:#a09d96;font-size:14px}.pin.done{border-style:solid;background:rgba(129,182,76,.14)}.pin.done b{color:#81b64c;margin:0}
+    [hidden]{display:none!important}
+    @media (prefers-reduced-motion:no-preference){
+      @keyframes w-card{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+      @keyframes w-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+      @keyframes w-bounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-6px) rotate(-8deg)}70%{transform:translateY(0) rotate(4deg)}}
+      @keyframes w-bg{from{background-position:0 0}to{background-position:200px 200px}}
+      body{background-image:radial-gradient(rgba(129,182,76,.07) 1.5px,transparent 1.6px);background-size:34px 34px;animation:w-bg 24s linear infinite}
+      .card{animation:w-card .6s cubic-bezier(.2,.8,.3,1) both}
+      h1{animation:w-in .5s ease .15s both}
+      p.sub{animation:w-in .5s ease .25s both}
+      label{animation:w-in .5s ease both}label:nth-of-type(1){animation-delay:.32s}label:nth-of-type(2){animation-delay:.4s}
+      .row{animation:w-in .5s ease .5s both}
+      input,select{transition:border-color .2s,box-shadow .2s}
+      input:focus,select:focus{outline:none;border-color:#81b64c;box-shadow:0 0 0 3px rgba(129,182,76,.25)}
+      button{transition:transform .14s,box-shadow .2s,background .2s,border-color .2s}
+      button:hover:not(:disabled){transform:translateY(-2px);border-color:#81b64c}
+      button.primary:hover:not(:disabled){box-shadow:0 8px 20px rgba(129,182,76,.35)}
+      button:active:not(:disabled){transform:scale(.97)}
+      .msg{animation:w-in .3s ease both}
+      .tour{animation:w-in .4s ease both}
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>♟️ <span id="t-title"></span></h1>
+    <p class="sub" id="t-sub"></p>
+    <label><span id="t-lang"></span><select id="lang"></select><span class="hint" id="t-langhint"></span></label>
+    <label><span id="t-user"></span><input id="user" type="text" autocomplete="off" spellcheck="false" autofocus></label>
+    <div class="pin" id="pin" hidden><div><b id="t-pin"></b><span id="t-pinhow"></span><b id="t-pinok" hidden></b></div></div>
+    <div class="row"><button id="go" class="primary"></button><button id="skip"></button></div>
+    <div id="msg" class="msg"></div>
+    <div class="tour" id="after" hidden>
+      <h2>🎓 <span id="t-tourT"></span></h2>
+      <p id="t-tour"></p>
+      <div class="row"><button id="open" class="primary"></button><button id="later"></button></div>
+      <small id="t-tourNote"></small>
+    </div>
+  </div>
+  <script src="../shared/defaultSettings.js"></script>
+  <script src="../analyse/lib/i18n.js"></script>
+  <script src="../analyse/lib/i18n-extra.js"></script>
+  <script src="welcome.js"></script>
+</body>
+</html>

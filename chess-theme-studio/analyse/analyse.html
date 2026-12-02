@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Theme Studio</title>
+  <link rel="stylesheet" href="../shared/trainer.css">
+  <link rel="stylesheet" href="analyse.css">
+</head>
+<body>
+<header class="top">
+  <h1>📊 <span data-i="title"></span> <span id="h-tab" class="htab"></span></h1>
+  <div class="grow"></div>
+  <div id="rating-card"></div>
+  <button id="btn-tour" class="ghost tourbtn">🎓 <span data-i="tgBtn"></span></button>
+  <button id="btn-studio" class="ghost">⚙️ <span data-i="studio"></span></button>
+</header>
+
+<section class="card profile" id="profile">
+  <div class="pmini" id="p-mini"></div>
+  <div class="row">
+    <label><span data-i="platform"></span>
+      <select id="p-platform"><option value="chesscom">Chess.com</option><option value="lichess">Lichess</option></select>
+    </label>
+    <label><span data-i="user"></span>
+      <input id="p-user" type="text" data-ph="userPh" autocomplete="off" spellcheck="false">
+    </label>
+    <label><span data-i="uiLang"></span>
+      <select id="p-ui"></select>
+    </label>
+    <label><span data-i="videoLang"></span>
+      <select id="p-lang"></select>
+    </label>
+    <button id="p-save" class="primary" data-i="save"></button>
+    <button id="p-fold" class="ghost" hidden></button>
+    <span id="p-msg" class="msg"></span>
+  </div>
+  <div class="row accts" id="p-accts"></div>
+  <p class="hint" data-i="profHint"></p>
+</section>
+
+<nav class="tabs">
+  <button class="tab on" data-tab="open">♟ <span data-i="tOpen"></span></button>
+  <button class="tab" data-tab="ana">🔬 <span data-i="tAna"></span></button>
+  <button class="tab" data-tab="revues">🗂 <span data-i="tRev"></span></button>
+  <button class="tab" data-tab="prog">📈 <span data-i="tProg"></span></button>
+</nav>
+
+<section id="tab-open" class="pane">
+  <div class="card">
+    <div class="row">
+      <label><span data-i="oCount"></span>
+        <select id="o-count"><option>200</option><option selected>500</option><option>1000</option></select>
+      </label>
+      <label><span data-i="oColor"></span>
+        <select id="o-color"><option value="all" data-i="all"></option><option value="w" data-i="white"></option><option value="b" data-i="black"></option></select>
+      </label>
+      <label><span data-i="oTc"></span>
+        <select id="o-tc"><option value="all" data-i="all"></option><option value="bullet" data-i="bullet"></option><option value="blitz" data-i="blitz"></option><option value="rapid" data-i="rapid"></option><option value="long" data-i="long"></option></select>
+      </label>
+      <button id="o-load" class="primary" data-i="oLoad"></button>
+    </div>
+    <div id="o-status" class="msg"></div>
+  </div>
+  <div id="o-result"></div>
+  <div id="o-tree"></div>
+</section>
+
+<section id="tab-ana" class="pane" hidden>
+  <div class="card" id="tc-card">
+    <div class="row"><b>⏱️ <span data-i="tcTitle"></span></b><div class="grow"></div><button id="tc-all" class="ghost" data-i="all"></button></div>
+    <div class="chips" id="tc-chips">
+      <label class="chip"><input type="checkbox" value="bullet"><span data-i="bullet"></span></label>
+      <label class="chip"><input type="checkbox" value="blitz"><span data-i="blitz"></span></label>
+      <label class="chip"><input type="checkbox" value="rapid"><span data-i="rapid"></span></label>
+      <label class="chip"><input type="checkbox" value="long"><span data-i="long"></span></label>
+    </div>
+    <small class="muted" data-i="tcHint"></small>
+  </div>
+
+  <div class="card upcard">
+    <h2>🔄 <span data-i="upTitle"></span></h2>
+    <p class="hint" data-i="upSub"></p>
+    <div class="row">
+      <label><span data-i="upN"></span><input type="number" id="a-n" min="1" max="5000" value="20"></label>
+      <label><span data-i="upDepth"></span><select id="a-depth"></select></label>
+      <button id="a-go" class="primary" data-i="upGo"></button>
+    </div>
+    <small class="muted" id="a-depth-hint"></small>
+    <div id="a-preview" class="pvbox"></div>
+    <p class="hint" data-i="upRule"></p>
+    <small class="muted" data-i="upHint"></small>
+  </div>
+
+  <div class="card auto" id="auto-card"></div>
+
+  <div id="progress" class="card" hidden>
+    <div class="row"><b id="pg-title"></b><div class="grow"></div><button id="pg-cancel" class="ghost" data-i="cancel"></button></div>
+    <div class="bar"><div id="pg-fill"></div></div>
+    <div class="row"><span id="pg-count" class="big"></span><div class="grow"></div><span id="pg-eta" class="muted"></span></div>
+    <div id="pg-step" class="muted"></div>
+  </div>
+
+  <div id="a-error" class="err" hidden></div>
+  <div id="a-result"></div>
+</section>
+
+<section id="tab-revues" class="pane" hidden><div id="revues-box"></div><div id="backup-box"></div></section>
+
+<section id="tab-prog" class="pane" hidden></section>
+
+<div id="trainer" class="modal" hidden><div class="modal-card" id="trainer-box" role="dialog" aria-modal="true"></div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script src="../shared/defaultSettings.js"></script>
+<script src="../shared/pagebg.js"></script>
+<script src="vendor/chess.js"></script>
+<script src="lib/i18n.js"></script>
+<script src="lib/i18n-extra.js"></script>
+<script src="../shared/totop.js" data-side="right"></script>
+<script src="../shared/ratingstats.js"></script>
+<script src="../options/defaultPieces.js"></script>
+<script src="board.js"></script>
+<script src="lib/core.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../review/classify.js"></script>
+<script src="../review/icons.js"></script>
+<script src="../review/review-i18n.js"></script>
+<script src="../shared/engine.js"></script>
+<script src="../shared/level.js"></script>
+<script src="../shared/puzzles.js"></script>
+<script src="trainer.js"></script>
+<script src="drill.js"></script>
+<script src="endgames.js"></script>
+<script src="../review/bookkey.js"></script>
+<script src="../review/book.js"></script>
+<script src="training.js"></script>
+<script src="tree.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="backup-ui.js"></script>
+<script src="revues.js"></script>
+<script src="progression.js"></script>
+<script src="updater.js"></script>
+<script src="../shared/tour.js"></script>
+<script src="../shared/tours.js"></script>
+<script src="analyse.js"></script>
+</body>
+</html>

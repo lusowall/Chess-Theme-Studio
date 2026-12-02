@@ -1,0 +1,80 @@
+{
+  "manifest_version": 3,
+  "name": "Chess Theme Studio",
+  "version": "2.32.0",
+  "description": "Custom background, board and pieces (.cext files), animations, celebrations, Chess.com / Lichess analysis tools and an Analysis & statistics page (openings, game review, learn from your mistakes).",
+  "permissions": [
+    "storage",
+    "unlimitedStorage",
+    "offscreen",
+    "alarms",
+    "idle"
+  ],
+  "host_permissions": [
+    "https://*.chess.com/*",
+    "https://*.lichess.org/*",
+    "https://api.chess.com/*",
+    "https://www.youtube.com/*"
+  ],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "options_page": "options/options.html",
+  "background": {
+    "service_worker": "background/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.chess.com/*",
+        "https://*.lichess.org/*"
+      ],
+      "js": [
+        "shared/ui-i18n.js",
+        "shared/ui-strings.js",
+        "shared/ratingstats.js",
+        "shared/defaultSettings.js",
+        "shared/quota.js",
+        "shared/chess.js",
+        "shared/theme.js",
+        "shared/clock.js",
+        "shared/hublinks.js",
+        "shared/fx.js",
+        "shared/fxmore.js",
+        "shared/fxplus.js",
+        "shared/boardfx.js",
+        "analyse/drill.js",
+        "content/modules.js",
+        "content/hub.js",
+        "content/content.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://lichess.org/*"
+      ],
+      "js": [
+        "shared/defaultSettings.js",
+        "analyse/vendor/chess.js",
+        "analyse/lib/i18n.js",
+        "analyse/lib/core.js",
+        "content/lichess-problems.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

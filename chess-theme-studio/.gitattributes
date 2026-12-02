@@ -1,0 +1,4 @@
+# Fins de ligne figées : le zip livré reste identique octet pour octet, quel que soit le réglage git de la machine.
+* text=auto eol=lf
+*.wasm binary
+*.png binary

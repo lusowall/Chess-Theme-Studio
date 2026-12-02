@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Theme Studio</title>
+  <link rel="stylesheet" href="../shared/trainer.css">
+  <link rel="stylesheet" href="review.css">
+</head>
+<body>
+<header class="top">
+  <h1>🔬 <span data-i="rvTitle"></span> <span id="demoTag" class="tag" hidden data-i="rvDemo"></span></h1>
+  <span id="openingName" class="opening"></span>
+  <div class="grow"></div>
+  <button id="btn-history" class="btn ghost" data-i="rvHistory"></button>
+  <a id="lichessLink" class="btn ghost" target="_blank" rel="noopener" hidden>♞ <span data-i="rvOpenLichess"></span></a>
+  <button id="btn-tour" class="btn ghost tourbtn">🎓 <span data-i="tgBtn"></span></button>
+  <button id="btn-studio" class="btn ghost">⚙️ <span data-i="studio"></span></button>
+  <div id="history" class="history" hidden></div>
+</header>
+
+<div id="fatal" class="err" hidden></div>
+
+<main class="layout" id="layout">
+  <section class="left">
+    <div class="pbar" id="pbarTop"></div>
+    <div class="boardwrap">
+      <div class="evalbar" id="evalbar" data-i-title="rvEvalBar"><div class="fill" id="evalFill"></div><span id="evalTxt"></span></div>
+      <div class="bdwrap" id="board"></div>
+    </div>
+    <div class="pbar" id="pbarBot"></div>
+  </section>
+
+  <aside class="right">
+    <div class="comment" id="comment"></div>
+    <div class="explain" id="explain" hidden></div>
+    <div class="graph" id="graphCard" hidden><div id="graph"></div></div>
+    <div class="actbar" id="actbar" hidden>
+      <button id="btn-practice" class="practice" hidden></button>
+      <button id="btn-puzzles" class="practice alt" hidden></button>
+      <button id="btn-theory" class="practice book" hidden></button>
+      <button id="btn-vs" class="practice vs" hidden></button>
+    </div>
+    <div id="puzzles" class="puzzles" hidden></div>
+    <div class="tabs" id="tabs" hidden>
+      <button class="tabb" data-tab="summary" data-i="rvTabSummary"></button>
+      <button class="tabb" data-tab="moves" data-i="rvTabMoves"></button>
+    </div>
+    <div class="panes" id="panes">
+      <div class="wait" id="wait" hidden>
+        <div class="row"><div class="spin"></div><b id="waitTitle"></b></div>
+        <p class="hint" id="waitSub"></p>
+        <div class="bar"><div id="waitFill"></div></div>
+        <div id="waitProg" class="muted small"></div>
+        <div id="noStart" class="warn" hidden></div>
+        <div class="row" id="localRow" hidden>
+          <label class="inline"><span data-i="rvDepth"></span>
+            <select id="localDepth"><option value="10" data-i="rvD10"></option><option value="12" data-i="rvD12"></option><option value="14" selected data-i="rvD14"></option><option value="16" data-i="rvD16"></option><option value="18" data-i="rvD18"></option></select>
+          </label>
+          <button id="btn-local" class="primary" data-i="rvLocalBtn"></button>
+        </div>
+      </div>
+      <div id="summaryPane" hidden>
+        <div id="blindRes" class="blres" hidden></div>
+        <div id="story" class="story" hidden></div>
+        <div id="summary"></div>
+        <div class="momtitle" data-i="rvMoments"></div>
+        <div id="moments" class="chips"></div>
+        <div class="pgnrow"><button id="btn-pgn" class="sbtn" data-i="rvPgnBtn"></button><button id="btn-pgn-copy" class="sbtn" data-i="rvPgnCopy"></button><span id="pgn-msg" class="muted small"></span><p class="muted small" data-i="rvPgnHint"></p></div>
+        <div class="note" data-i="rvApprox"></div>
+      </div>
+      <div class="moves" id="movelist"></div>
+    </div>
+    <div id="engStatus" class="engst"></div>
+    <div class="stops" id="stops" hidden></div>
+    <div class="controls">
+      <div class="navs">
+        <button id="c-first" title="Home" aria-label="Home">⏮</button><button id="c-prev" title="←" aria-label="←">◀</button><button id="c-next" title="→" aria-label="→">▶</button><button id="c-last" title="End" aria-label="End">⏭</button>
+      </div>
+      <button id="c-play" class="iconbtn go" data-i-title="rvPlay">⏵</button>
+      <button id="c-stops" class="iconbtn sm" data-i-title="rvStopsT">⚙</button>
+      <label class="iconbtn" data-i-title="rvArrow"><input type="checkbox" id="c-arrow" checked><span>➚</span></label>
+      <button id="c-flip" class="iconbtn" data-i-title="rvFlip">⇅</button>
+    </div>
+  </aside>
+</main>
+
+<!-- analyse à l'aveugle : proposée à la première ouverture d'une partie (blind.js) -->
+<div id="blindAsk" class="bmodal" hidden>
+  <div class="bbox" role="dialog" aria-modal="true">
+    <h3 data-i="blAskT"></h3>
+    <p class="hint" data-i="blAsk"></p>
+    <div class="row"><button class="primary" data-bl="go" data-i="blGo"></button><button data-bl="skip" data-i="blSkip"></button></div>
+    <label class="chk"><input type="checkbox" id="blindNever"> <span data-i="blNever"></span></label>
+  </div>
+</div>
+
+<div id="trainer" class="modal" hidden><div class="modal-card" id="trainer-box" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/defaultSettings.js"></script>
+<script src="../shared/pagebg.js"></script>
+<script src="../shared/library.js"></script>
+<script src="../analyse/vendor/chess.js"></script>
+<script src="../analyse/lib/i18n.js"></script>
+<script src="../analyse/lib/i18n-extra.js"></script>
+<script src="../analyse/lib/core.js"></script>
+<script src="../options/defaultPieces.js"></script>
+<script src="classify.js"></script>
+<script src="icons.js"></script>
+<script src="review-i18n.js"></script>
+<script src="demo.js"></script>
+<script src="../shared/engine.js"></script>
+<script src="../analyse/drill.js"></script>
+<script src="../shared/puzzles.js"></script>
+<script src="../analyse/board.js"></script>
+<script src="../analyse/trainer.js"></script>
+<script src="bookkey.js"></script>
+<script src="book.js"></script>
+<script src="../shared/level.js"></script>
+<script src="blind.js"></script>
+<script src="story.js"></script>
+<script src="../shared/tour.js"></script>
+<script src="../shared/tours.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

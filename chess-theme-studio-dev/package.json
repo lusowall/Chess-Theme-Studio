@@ -1,0 +1,36 @@
+{
+  "name": "chess-theme-studio-dev",
+  "private": true,
+  "description": "Tests et outils de Chess Theme Studio (l'extension elle-même est dans ../chess-theme-studio).",
+  "scripts": {
+    "lint": "node scripts/lint.js",
+    "test:unit": "node tests/unit.js",
+    "test:e2e": "node tests/e2e.js",
+    "test:review": "node tests/review.js",
+    "test:features": "node tests/review-features.js",
+    "test:extras": "node tests/extras.js",
+    "test:v215": "node tests/v215.js",
+    "test:v216": "node tests/v216.js",
+    "test": "node scripts/lint.js && node tests/unit.js && node tests/e2e.js && node tests/review-features.js && node tests/extras.js && node tests/v215.js && node tests/v216.js && node tests/v217.js && node tests/v218.js && node tests/v219.js && node tests/v220.js && node tests/v221.js && node tests/v222.js && node tests/v223.js && node tests/v224.js && node tests/v225.js && node tests/v226.js && node tests/v227.js && node tests/v228.js && node tests/v229.js && node tests/v230.js && node tests/v231.js && node tests/v232.js",
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-zip.ps1",
+    "test:v217": "node tests/v217.js",
+    "test:v218": "node tests/v218.js",
+    "test:v219": "node tests/v219.js",
+    "test:v220": "node tests/v220.js",
+    "test:v221": "node tests/v221.js",
+    "test:v222": "node tests/v222.js",
+    "test:v223": "node tests/v223.js",
+    "test:v224": "node tests/v224.js",
+    "test:v225": "node tests/v225.js",
+    "test:v226": "node tests/v226.js",
+    "test:v227": "node tests/v227.js",
+    "test:v228": "node tests/v228.js",
+    "test:v229": "node tests/v229.js",
+    "test:v230": "node tests/v230.js",
+    "test:v231": "node tests/v231.js",
+    "test:v232": "node tests/v232.js"
+  },
+  "devDependencies": {
+    "playwright": "1.49.1"
+  }
+}
