@@ -1,0 +1,92 @@
+# Builds the extension zip automatically whenever the extension changes:
+# - main  → a release "vX.Y.Z" (Releases tab) with chess-theme-studio-vX_Y_Z.zip
+#           (a chess-theme-studio folder inside, like the local build: unzip it over your own folder to update)
+# - legit → a pre-release "legit-vX.Y.Z" with the Chrome Web Store zip (manifest.json at the root)
+# - dev   → a test zip attached to the workflow run (Actions tab)
+# The version comes from chess-theme-studio/manifest.json, the release notes from the
+# "NEW IN vX.Y.Z" block of chess-theme-studio/README.txt.
+name: Extension zip
+
+on:
+  push:
+    branches: [main, dev, legit]
+    paths: ['chess-theme-studio/**', '.github/workflows/zip.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: zip-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        run: |
+          V=$(jq -r .version chess-theme-studio/manifest.json)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "file=${V//./_}" >> "$GITHUB_OUTPUT"
+
+      - name: Zip
+        id: z
+        env:
+          BRANCH: ${{ github.ref_name }}
+          F: ${{ steps.v.outputs.file }}
+        run: |
+          if [ "$BRANCH" = legit ]; then
+            NAME="chess-theme-studio-chrome-web-store-v$F.zip"
+            (cd chess-theme-studio && zip -r -X -q "../$NAME" . -x '.*' '*/.*')
+          elif [ "$BRANCH" = dev ]; then
+            NAME="chess-theme-studio-v$F-dev.zip"
+            zip -r -X -q "$NAME" chess-theme-studio -x 'chess-theme-studio/.*' '*/.*'
+          else
+            NAME="chess-theme-studio-v$F.zip"
+            zip -r -X -q "$NAME" chess-theme-studio -x 'chess-theme-studio/.*' '*/.*'
+          fi
+          unzip -l "$NAME" | tail -1
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Test zip (dev)
+        if: github.ref_name == 'dev'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.z.outputs.name }}
+          path: ${{ steps.z.outputs.name }}
+          retention-days: 30
+
+      - name: Publish the release (main, legit)
+        if: github.ref_name != 'dev'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+          V: ${{ steps.v.outputs.version }}
+          NAME: ${{ steps.z.outputs.name }}
+        run: |
+          NOTES=$(sed 's/\r$//' chess-theme-studio/README.txt | awk -v v="NEW IN v$V" '$0 == v { f = 1; next } f && /^NEW IN v/ { exit } f')
+          if [ "$BRANCH" = legit ]; then
+            TAG="legit-v$V"; TITLE="Chrome Web Store v$V (legit)"
+            printf '%s\n' "Zip ready to upload to the Chrome Web Store (manifest.json at the root)." > body.md
+          else
+            TAG="v$V"; TITLE="Chess Theme Studio v$V"
+            {
+              echo "## Install"
+              echo
+              echo "1. Download \`$NAME\` below."
+              echo "2. Update: unzip it over your \`chess-theme-studio\` folder, then click reload in \`chrome://extensions\`."
+              echo "   First time: unzip it, open \`chrome://extensions\`, turn on Developer mode, click *Load unpacked* and pick the \`chess-theme-studio\` folder."
+            } > body.md
+          fi
+          printf '\n## Changes\n\n%s\n' "$NOTES" >> body.md
+          # the same version published again (number unchanged): rebuild it on the new commit
+          if gh release view "$TAG" > /dev/null 2>&1; then gh release delete "$TAG" --cleanup-tag --yes; fi
+          if [ "$BRANCH" = legit ]; then
+            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --title "$TITLE" --notes-file body.md --prerelease --latest=false
+          else
+            gh release create "$TAG" "$NAME" --target "$GITHUB_SHA" --title "$TITLE" --notes-file body.md --latest
+          fi

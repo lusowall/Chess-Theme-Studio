@@ -1,27 +1,27 @@
-# Contribuer à Chess Theme Studio
+# Contributing to Chess Theme Studio
 
-Merci de vouloir aider ! Voici comment proposer une modification.
+Thanks for wanting to help! Here is how to propose a change.
 
-## En bref
+## In short
 
-1. **Fork** le dépôt.
-2. Crée ta branche **depuis `dev`** : `git checkout -b ma-modif origin/dev`.
-3. Fais tes changements, lance les tests (voir plus bas).
-4. Ouvre une **pull request vers `dev`** (pas vers `main` ni `legit`) et explique ce que tu changes et pourquoi.
-5. Le propriétaire relit, demande éventuellement des retouches, puis accepte (ou non) la modification. Les nouveautés acceptées dans `dev` passent ensuite dans `main` lors d'une prochaine version.
+1. **Fork** the repository.
+2. Create your branch **from `dev`**: `git checkout -b my-change origin/dev`.
+3. Make your changes and run the tests (see below).
+4. Open a **pull request to `dev`** (not to `main` or `legit`) explaining what you change and why.
+5. The owner reviews it, may ask for changes, then merges it (or not). Changes merged into `dev` reach `main` in a later release.
 
-`main` (la version de tout le monde) et `legit` (la version du Chrome Web Store) ne reçoivent pas de pull request directe : seul le propriétaire y écrit.
+`main` (the release everyone uses) and `legit` (the Chrome Web Store build) do not take pull requests: only the owner writes to them.
 
-## Les règles du projet
+## Project rules
 
-- **Rien ne doit aider pendant une partie en cours.** Pas de coup suggéré, pas d'évaluation, pas d'analyse en direct : les outils d'analyse n'apparaissent qu'une fois la partie terminée ou en revue. Une proposition qui enfreint ça sera refusée.
-- **Français et anglais** : chaque texte visible existe dans les deux langues (`shared/ui-strings.js` pour le Studio, `A.extend({ clé: { fr, en } })` dans les pages Analyse et revue).
-- **Tout reste sur la machine** : les réglages et les parties sont dans le stockage local du navigateur, rien n'est envoyé ailleurs sans que l'utilisateur le demande.
-- Les numéros de version, le `LISEZMOI.txt` et les zips sont gérés par le propriétaire au moment d'une version.
+- **Nothing may help during a game in progress.** No suggested move, no evaluation, no live analysis: the analysis tools only appear once the game is over or under review. A change that breaks this will be declined.
+- **English and French**: every visible text exists in both languages (`shared/ui-strings.js` for the Studio, `A.extend({ key: { fr, en } })` in the Analysis and review pages).
+- **Everything stays on the user's machine**: settings and games live in the browser's local storage, nothing is sent anywhere unless the user asks for it.
+- Version numbers, `chess-theme-studio/README.txt` and the release zips are handled by the owner when releasing.
 
-## Lancer les tests
+## Running the tests
 
-Les tests ouvrent l'extension dans Microsoft Edge (sans fenêtre) avec Playwright.
+The tests load the extension in headless Microsoft Edge with Playwright.
 
 ```bash
 cd chess-theme-studio-dev
@@ -29,14 +29,4 @@ npm install
 npm test
 ```
 
-Un fichier de test par version (`tests/v2xx.js`) ; ajoute le tien pour ta fonction. `npm run build` fabrique le zip de l'extension (sur le Bureau, Windows).
-
----
-
-## English
-
-1. Fork the repository and create your branch **from `dev`**.
-2. Run the tests (`cd chess-theme-studio-dev && npm install && npm test`; they drive the extension in headless Microsoft Edge with Playwright).
-3. Open a **pull request to `dev`** explaining what and why. The owner reviews and merges (or not); accepted changes reach `main` in a later release. `main` and `legit` (Chrome Web Store build) are owner-only.
-
-Project rules: nothing may help during a game in progress; every visible text exists in French and English; everything stays on the user's machine.
+There is one test file per version (`tests/v2xx.js`); add yours for your feature. `npm run build` creates the extension zip locally (on the Desktop, Windows). On GitHub, zips are built automatically.

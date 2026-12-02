@@ -1,7 +1,7 @@
 {
   "name": "chess-theme-studio-dev",
   "private": true,
-  "description": "Tests et outils de Chess Theme Studio (l'extension elle-même est dans ../chess-theme-studio).",
+  "description": "Tests and tools for Chess Theme Studio (the extension itself is in ../chess-theme-studio).",
   "scripts": {
     "lint": "node scripts/lint.js",
     "test:unit": "node tests/unit.js",

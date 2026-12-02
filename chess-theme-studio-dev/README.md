@@ -1,27 +1,30 @@
-# Chess Theme Studio — tests et outils
+# Chess Theme Studio — tests and tools
 
-L'extension est dans `../chess-theme-studio` (c'est ce dossier qui est zippé et chargé dans Chrome).
-Ici : tout ce qui sert à la vérifier et à la livrer.
+The extension lives in `../chess-theme-studio` (that folder is what gets zipped and loaded in Chrome).
+This folder holds everything used to check and ship it.
 
 ```
-npm install          # une fois (Playwright ; les tests utilisent Microsoft Edge déjà installé)
-npm test             # contrôle statique + tests unitaires + tests de bout en bout
-npm run test:review  # la page de revue sur une vraie partie (réseau Lichess réel)
-npm run build        # crée chess-theme-studio-vX_Y_Z.zip sur le Bureau, vérifié fichier par fichier
+npm install          # once (Playwright; the tests use the Microsoft Edge already installed)
+npm test             # static checks + unit tests + end-to-end tests, one file per version
+npm run test:review  # the review page on a real game (real Lichess network)
+npm run build        # creates chess-theme-studio-vX_Y_Z.zip on the Desktop (Windows), checked file by file
 ```
 
-- `scripts/lint.js` : syntaxe de tous les scripts, fichiers référencés, identifiants HTML utilisés par le JS, traductions manquantes.
-- `tests/unit.js` : règles brillant / super brillant, accord avec un vrai bilan chess.com, précision comparée à chess.com sur 36 parties.
-- `tests/e2e.js` : l'extension chargée dans Edge, sur une fausse page chess.com et un faux Lichess qui reprennent la structure et les réponses réelles.
-- `tests/review-features.js` : réessayer, expliquer, rejouer mes erreurs, lecture automatique, historique des revues, méthode 100 % locale.
-- `tests/extras.js` : bouton 🔬 de la liste de parties chess.com, liens du hub à ton nom, courbe de progression, popup.
-- `tests/v215.js` : bibliothèque « Mes revues » (dossiers, renommer, glisser-déposer, bilan), analyse groupée qui reprend les revues, exploration, flèches, coup raté, compteurs Lichess / chess.com, thème des petits échiquiers d'accueil, réglages par défaut.
-- `tests/v216.js` : même verdict pour un même coup dans la revue, « réessayer » et l'exploration ; remise à niveau d'une revue trop peu profonde ; problèmes Lichess sur mes erreurs.
-- `tests/review.js` : la page de revue sur la partie `UgIXtZYh` (évaluations Lichess réelles), plusieurs tailles d'écran, captures dans `out/`.
-- `fixtures/` : un bilan chess.com relevé coup par coup, son analyse Lichess, et 36 parties publiques avec la précision donnée par chess.com et leurs évaluations Stockfish (profondeur 14).
-- `tools/` : refaire les évaluations (`eval-games.js`, et `eval-eng.js` : meilleur coup + coup joué dans la même recherche → `fixtures/eng14.json`) et le réglage de la formule de précision (`fit-accuracy.js`).
+On GitHub the zip is built automatically (`.github/workflows/zip.yml`): a release for every update of `main`, a Chrome Web Store zip for `legit`, a test zip for `dev`.
 
-Pièges connus :
-- Garder des chemins courts pour le profil du navigateur de test et pour l'extension : au-delà de 260 caractères, le stockage ou le moteur ne se chargent plus.
-- `page.waitForFunction` est bloqué par la politique de sécurité des pages d'extension : interroger avec `page.evaluate` en boucle.
-- Les réponses simulées doivent copier une vraie réponse (Lichess a changé l'adresse de ses parties : `lichess.org/game/<id>`).
+- `scripts/lint.js`: syntax of every script, referenced files, HTML ids used by the JS, missing translations.
+- `tests/unit.js`: brilliant / super brilliant rules, agreement with a real chess.com review, accuracy compared with chess.com on 36 games.
+- `tests/e2e.js`: the extension loaded in Edge, on a fake chess.com page and a fake Lichess that copy the real structure and responses.
+- `tests/review-features.js`: retry, explain, replay my mistakes, autoplay, review history, 100% local method.
+- `tests/extras.js`: 🔬 button in the chess.com game list, hub links with your username, progress curve, popup.
+- `tests/v215.js` … `tests/v232.js`: one file per version, testing what that version added or fixed (the first lines of each file sum it up).
+- `tests/review.js`: the review page on game `UgIXtZYh` (real Lichess evaluations), several screen sizes, screenshots in `out/`.
+- `tests/browser.js`: launches headless Edge with the extension (remote debugging port + `connectOverCDP`), and really closes it afterwards (Edge relaunches itself, so its processes and temporary profile are cleaned up).
+- `fixtures/`: a chess.com review read move by move, its Lichess analysis, 36 public games with the accuracy given by chess.com and their Stockfish evaluations (depth 14), and the opening-name tables (`openings/`).
+- `tools/`: redo the evaluations (`eval-games.js`, and `eval-eng.js`: best move + played move in the same search → `fixtures/eng14.json`), tune the accuracy formula (`fit-accuracy.js`), rebuild the opening book (`build-book.js`), check the translations (`i18n-scan.js`), and the `real-*.js` checks against the real sites.
+
+Known pitfalls:
+- Keep short paths for the test browser profile and for the extension: beyond 260 characters, storage or the engine no longer load.
+- `page.waitForFunction` is blocked by the extension pages' security policy: poll with `page.evaluate` in a loop.
+- Mocked responses must copy a real response (Lichess moved its games to `lichess.org/game/<id>`).
+- A test that downloads a file must delete it afterwards (it lands in the system temp folder).

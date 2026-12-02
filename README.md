@@ -1,47 +1,38 @@
 # ♟️ Chess Theme Studio
 
-Extension pour Chrome, Edge et Brave qui rend **chess.com** et **Lichess** plus beaux et t'aide à progresser à partir de tes propres parties.
-**Rien ne t'aide pendant une partie en cours** : les outils d'analyse n'apparaissent qu'une fois la partie finie.
+A Chrome, Edge and Brave extension that makes **chess.com** and **Lichess** look the way you want and helps you improve from your own games.
+**Nothing helps you during a game in progress**: the analysis tools only appear once the game is over.
 
-- 🎨 **Thèmes** : fond, plateau et pièces (images PNG, JPG, WebP ou SVG), fichiers `.cext`, interrupteur pour revenir au look d'origine.
-- 🎬 **Animations** : coups, prises, échecs, mats, horloge ; effets de victoire et de défaite.
-- 🔬 **Revue de partie** gratuite et illimitée, style « Game Review » : Stockfish dans ton navigateur (ou Lichess), classement de chaque coup, erreurs à rejouer, analyse à l'aveugle.
-- 📈 **Page Analyse** : ton plan selon ton niveau, séance du jour, positions à réviser, finales essentielles, arbre de tes ouvertures, historique de tes revues.
-- 🧭 **Hub** sur chess.com, résumé du jour et pause après trop de défaites.
-- 🎓 Visite guidée sur chaque page. Interface en français et en anglais.
+- 🎨 **Themes**: background, board and pieces (PNG, JPG, WebP or SVG images), `.cext` theme files, a switch to go back to the original look.
+- 🎬 **Animations**: moves, captures, checks, mates, clock; win and loss effects.
+- 🔬 **Game review**, free and unlimited, "Game Review" style: Stockfish in your browser (or Lichess), every move rated, mistakes to replay, blind analysis.
+- 📈 **Analysis page**: a plan for your level, a daily session, positions to review, essential endgames, your opening tree, the history of your reviews.
+- 🧭 **Hub** on chess.com, daily summary and a break after too many losses.
+- 🎓 A guided tour on every page. Interface in English and French.
 
-## Installer
+## Install
 
-1. Télécharge le dépôt (**Code → Download ZIP**) et dézippe-le.
-2. Ouvre `chrome://extensions`, active le **Mode développeur**, clique **Charger l'extension non empaquetée** et choisis le dossier `chess-theme-studio`.
-3. Recharge tes onglets chess.com / Lichess.
+1. Download `chess-theme-studio-vX_Y_Z.zip` from the [latest release](../../releases/latest) and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `chess-theme-studio` folder.
+3. Reload your chess.com / Lichess tabs.
 
-Pour mettre à jour : remplace le contenu du **même** dossier, puis clique « recharger » dans `chrome://extensions` (un autre dossier = une autre extension, avec des réglages vides). Détails et nouveautés : [`chess-theme-studio/LISEZMOI.txt`](chess-theme-studio/LISEZMOI.txt).
+To update: unzip the new release **over the same folder**, then click "reload" in `chrome://extensions` (another folder = another extension, with empty settings). Changes and details: [`chess-theme-studio/README.txt`](chess-theme-studio/README.txt).
 
-## Les branches
+The releases are built automatically from `main`. The default branch, `dev`, is the development version.
 
-| Branche | Rôle | Qui peut y écrire |
+## Branches
+
+| Branch | Purpose | Who can write |
 | --- | --- | --- |
-| `main` | La version utilisée par tout le monde. | Seulement le propriétaire. |
-| `dev` | Le développement. Les propositions arrivent ici par **pull request**. | Le propriétaire ; les autres proposent, le propriétaire accepte. |
-| `legit` | La version publiée sur le Chrome Web Store, avec moins de fonctions pour respecter les règles des boutiques et des sites. | Seulement le propriétaire. |
+| `dev` (default) | Development. Contributions arrive here through **pull requests**. | The owner; others propose, the owner reviews and merges. |
+| `main` | The release everyone uses. Every update publishes a new release with its zip. | Owner only. |
+| `legit` | The Chrome Web Store build, with fewer features to fit the stores' and the sites' rules. Every update publishes a Chrome Web Store zip (pre-release). | Owner only. |
 
-## Contribuer
+## Contributing
 
-Les idées et corrections sont bienvenues : fork, branche depuis `dev`, pull request vers `dev`. Tout est expliqué dans [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Ideas and fixes are welcome: fork, branch from `dev`, open a pull request to `dev`. Everything is explained in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Licence
+## License
 
-[MIT](LICENSE), sauf les composants tiers inclus (Stockfish : GPL-3.0, chess.js : BSD-2-Clause, pièces par défaut de Colin M.L. Burnett, noms d'ouvertures CC0) : voir [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
-Ce projet n'est affilié ni à chess.com ni à Lichess.
-
----
-
-### English
-
-Chess Theme Studio is a Chrome / Edge / Brave extension that themes **chess.com** and **Lichess** (background, board, pieces, animations, win and loss effects) and helps you improve from your own games: free unlimited game reviews with Stockfish in your browser, a training plan for your level, a daily session, essential endgames and an opening tree. **Nothing helps you during a game in progress.** The interface is in French and English.
-
-- **Install**: download the repository, open `chrome://extensions`, enable Developer mode, *Load unpacked*, pick the `chess-theme-studio` folder.
-- **Branches**: `main` is the release everyone uses; `dev` is where contributions land through pull requests (the owner reviews and merges); `legit` is the reduced Chrome Web Store build. Only the owner pushes to `main` and `legit`.
-- **Contributing**: fork, branch from `dev`, open a pull request to `dev`. See [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- **License**: [MIT](LICENSE), except bundled third-party components ([`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)). Not affiliated with chess.com or Lichess.
+[MIT](LICENSE), except the bundled third-party components (Stockfish: GPL-3.0, chess.js: BSD-2-Clause, default pieces by Colin M.L. Burnett, CC0 opening names): see [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+This project is not affiliated with chess.com or Lichess.
