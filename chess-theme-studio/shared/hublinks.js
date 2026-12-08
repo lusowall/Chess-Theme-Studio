@@ -47,7 +47,7 @@
     { id: 'chesscom-archive', group: 'profile', label: 'Mes parties chess.com', url: 'https://www.chess.com/games/archive/{user}', desc: 'toutes tes parties, avec le bouton 🔬 de l\'extension', rec: true, price: 'free' },
     { id: 'chesscard', group: 'profile', label: 'ChessCard', url: 'https://lusowall.github.io/chesscard/', desc: 'crée une carte avec tes stats', rec: true, price: 'free' },
     { id: 'chessmonitor', group: 'profile', label: 'ChessMonitor', url: 'https://www.chessmonitor.com/', desc: 'statistiques détaillées de tes parties chess.com et Lichess', price: 'enough', pnote: 'statistiques et explorateur gratuits ; options avancées payantes' },
-    { id: 'discord', group: 'community', label: 'Discord', url: 'https://discord.gg/CTRkENTbw', desc: 'rejoindre le serveur Discord (lien d\'invitation)', price: 'free' }
+    { id: 'discord', group: 'community', label: 'Discord', url: 'https://discord.gg/mcSUgzeyjD', desc: 'rejoindre le serveur Discord (lien d\'invitation)', price: 'free' }
   ];
 
   /* link prices, marked in the options: green free, yellow the free version is plenty, orange the free version
