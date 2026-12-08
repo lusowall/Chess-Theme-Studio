@@ -1,0 +1,447 @@
+Chess Theme Studio: library credits
+===================================
+
+The piece sets below keep their own licence (it is not the MIT licence of the extension).
+Colour variants share the licence of their set.
+
+Lichess (https://github.com/lichess-org/lila)
+---------------------------------------------
+
+Anarcandy
+  Author: caderek
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Caliente
+  Author: avi
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+California
+  Author: Jerry S.
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Cardinal
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Cburnett
+  Author: Colin M.L. Burnett
+  Licence: GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Celtic
+  Author: Maurizio Monge
+  Licence: MIT (https://opensource.org/license/mit)
+  Source: https://github.com/lichess-org/lila
+
+Cooke
+  Author: fejfar
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Disguised
+  Author: danegraphics
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Dubrovny
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Firi
+  Author: James Faure
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Fresca
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Gioco
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Horsey
+  Author: cham, michael1241
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Icpieces
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Kiwen Suwi
+  Author: neverRare
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Letter
+  Author: usolando
+  Licence: AGPLv3+ (https://www.gnu.org/licenses/agpl-3.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Maestro
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Merida
+  Author: Armando Hernandez Marroquin
+  Licence: GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Monarchy
+  Author: slither77
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Mono
+  Author: Thibault Duplessis, Colin M.L. Burnett
+  Licence: GPLv2+ (https://www.gnu.org/licenses/gpl-2.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Mpchess
+  Author: Maxime Chupin
+  Licence: GPLv3+ (https://www.gnu.org/licenses/gpl-3.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Papercut
+  Author: Nikolay Anzarov
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Pirouetti
+  Author: pirouetti
+  Licence: AGPLv3+ (https://www.gnu.org/licenses/agpl-3.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Pixel
+  Author: therealqtpi
+  Licence: AGPLv3+ (https://www.gnu.org/licenses/agpl-3.0.txt)
+  Source: https://github.com/lichess-org/lila
+
+Staunty
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Tatiana
+  Author: sadsnake1
+  Licence: CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Totoy
+  Author: Kosal Sen
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://github.com/lichess-org/lila
+
+Xkcd
+  Author: Randall Munroe
+  Licence: CC BY-NC 2.5 (https://creativecommons.org/licenses/by-nc/2.5/)
+  Source: https://xkcd.com/license.html
+
+ShareChess (https://sharechess.github.io)
+-----------------------------------------
+
+Adventurer
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Berry, Brown, Grass
+
+Alfarishy
+  Author: Jordan Alfarishy
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Berry, Blue, Pink
+
+Alfonso X
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Grape, Toy
+
+Cases
+  Author: Matthieu Leschemelle, Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Cocoa, Forest, Gray
+
+Chess7
+  Author: Sizenko Alexander (Style-7)
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Calm, Pink, Yellow
+
+Chessnut
+  Author: Alexis Luengas
+  Licence: Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Burgundy
+
+Companion
+  Author: David L. Brown
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Cyan, Eggplant, Red
+
+Condal
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Cold, Halloween, Mustard, Warm
+
+Dmuysi
+  Author: Zach Bogart
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Cotton, Kournikova, Marzipan
+
+Echiquier
+  Author: Vincent Tellier
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Flesh, Grape, Ink
+
+Fantasy
+  Author: Maurizio Monge
+  Licence: MIT (https://opensource.org/license/mit)
+  Source: https://sharechess.github.io
+  Variants: original, Calm, Cold, Warm
+
+Harlequin
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Gold, Neon, Peach
+
+Icon54
+  Author: icon 54
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Gray, Neon
+
+Kingdom
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Sulu
+
+Kosal
+  Author: Philatype
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Red, Violet
+
+Leipzig
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Berry, Nature, Niagara
+
+Line
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Berry, Purple, Toy
+
+Lucena
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Pink
+
+Magnetic
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Lila, Orange
+
+Mark
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Grape, Green
+
+Marroquin
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Eggplant, Rajah, Toy
+
+Maya
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Cold, Warm
+
+Mediaeval
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Green, Orange
+
+Millennia
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Green, Sand
+
+Motif
+  Author: Armando Hernandez Marroquin
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Green, Maroon, Purple
+
+Pirat
+  Author: Klaus Wolf
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Maroon, Peach, Sea
+
+Qootee
+  Author: Zaphroz
+  Licence: CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Grape, Pink, Summer
+
+Regular
+  Author: Alastair Scott
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Green, Ink, Purple
+
+Reillycraig
+  Author: Reilly Craig
+  Licence: free of charge
+  Source: https://sharechess.github.io
+  Variants: original, Dixie, Lawn, Tamarind
+
+Saakyan
+  Author: Sergey Saakyan
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Coco, Grape
+
+Shapes
+  Author: flugsio
+  Licence: CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Cute
+
+Smart
+  Author: Christoph Wirth
+  Licence: free
+  Source: https://sharechess.github.io
+  Variants: original, Apricot, Blue, Cocoa
+
+Spatial
+  Author: Maurizio Monge
+  Licence: MIT (https://opensource.org/license/mit)
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Salmon, Summer
+
+Traveller
+  Author: Alan Cowderoy
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Green
+
+Trendy
+  Author: Benjamin Kinard
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Brown, Fresh, Ink
+
+Utrecht
+  Author: Hans Bodlaender
+  Licence: freeware
+  Source: https://sharechess.github.io
+  Variants: original, Crimson, Mirage, Violet
+
+Vecon
+  Author: vecon
+  Licence: CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)
+  Source: https://sharechess.github.io
+  Variants: original, Baltic, Cute, Hemlock
+
+Wisdom
+  Author: Vladimir Nikolic
+  Licence: 100% free chess font
+  Source: https://sharechess.github.io
+  Variants: original, Blue, Brown, Grape
+
+RhosGFX (https://rhosgfx.itch.io/vector-chess-pieces)
+-----------------------------------------------------
+
+RhosGFX Flat
+  Author: RhosGFX
+  Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Source: https://rhosgfx.itch.io/vector-chess-pieces
+
+RhosGFX Regular
+  Author: RhosGFX
+  Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Source: https://rhosgfx.itch.io/vector-chess-pieces
+
+RhosGFX Regular Outline
+  Author: RhosGFX
+  Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Source: https://rhosgfx.itch.io/vector-chess-pieces
+
+RhosGFX Wood
+  Author: RhosGFX
+  Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Source: https://rhosgfx.itch.io/vector-chess-pieces
+
+RhosGFX Wood Outline
+  Author: RhosGFX
+  Licence: CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)
+  Source: https://rhosgfx.itch.io/vector-chess-pieces
+
+Chess.com themes
+----------------
+
+These themes are Chess.com's own art (bots and events), © Chess.com. They are NOT part of the extension:
+the library only lists their links, and the images are downloaded from chess.com when you pick one,
+for your personal use, like chess.com shows them on its own pages.
+
+  Alien
+  American Football
+  Back to School
+  Band Class
+  Baseball
+  Basketball
+  BBQ
+  Bot Chess Pieces
+  Circus
+  Clash Chess
+  Cryptids
+  Dating/Bachelor
+  Dinosaurs
+  Earth Day
+  Endgame Heroes
+  Enter The Dojo
+  Glacier
+  Grand Chess Auto
+  Halloween
+  Heist
+  Holidays
+  KPop
+  Lagoon
+  Luca Wood
+  Martin's Family
+  New Year's
+  Odyssey
+  Pirate
+  Roman Empire
+  The Woods
+  War Is Over
+  Winter Athletes

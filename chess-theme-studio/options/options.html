@@ -2,12 +2,14 @@
 <html lang="en"><head>
   <meta charset="UTF-8">
   <title>Chess Theme Studio</title>
+  <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="catalog.css">
 </head>
 <body>
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="logo">♟️</span><h1 data-i18n="o1">Chess Theme Studio</h1><span class="ver">v2.32.0</span></div>
+    <div class="brand"><span class="logo">♟️</span><h1 data-i18n="o1">Chess Theme Studio</h1><span class="ver">v2.33.0</span></div>
     <div class="actions">
       <span id="status" class="status"></span>
       <button id="btn-tour-tab" class="btn tourbtn" data-i18n="o378">🎓 Visite guidée</button>
@@ -41,7 +43,7 @@
       <section id="tab-theme" class="tab active">
         <div class="card" id="libCard">
           <div class="lib-head">
-            <h2 data-i18n="o14">📚 Bibliothèque de thèmes</h2>
+            <h2 data-i18n="o14">📚 Mes thèmes</h2>
             <div class="lib-actions">
               <label class="switch" title=""><input type="checkbox" id="themeOn"><span class="sl"></span><span class="swt" data-i18n="o339">Thème activé</span></label>
               <button class="btn small" id="btn-lib-new" data-i18n="o340">✨ Nouveau thème vide</button>
@@ -51,15 +53,15 @@
               <button class="btn small" id="btn-lib-addcurrent" data-i18n="o16">💾 Ajouter le thème actuel</button>
             </div>
           </div>
-          <div class="drop" id="drop" data-i18n="o17">Glisse des fichiers <b>.cext</b> ici (un .cext contient uniquement : le fond, le plateau et les pions). Chaque import est ajouté à la bibliothèque et appliqué.</div>
+          <div class="drop" id="drop" data-i18n="o17">Glisse des fichiers <b>.cext</b> ici (un .cext contient uniquement : le fond, le plateau et les pions). Chaque import est ajouté à Mes thèmes et appliqué.</div>
           <p class="hint" id="themeOffHint" data-i18n="o341" hidden>Thème désactivé : chess.com et Lichess gardent leur fond, leur plateau et leurs pièces d'origine. Ton thème n'est pas perdu : rallume l'interrupteur pour le retrouver.</p>
           <div class="lib-grid" id="libGrid"></div>
-          <p class="hint" data-i18n="o18">Clique sur une vignette pour l'appliquer · ✎ renommer · ⬇ exporter en .cext · 🗑 supprimer. Pense à <b>Enregistrer</b> (en haut) pour garder la bibliothèque.</p>
+          <p class="hint" data-i18n="o18">Clique sur une vignette pour l'appliquer · ✎ renommer · ⬇ exporter en .cext · 🗜️ images en ZIP · 🗄️ archiver dans la Bibliothèque · 🗑 supprimer. Pense à <b>Enregistrer</b> (en haut) pour garder tes thèmes.</p>
         </div>
 
         <div class="card">
           <h2 data-i18n="o19">🧰 Décompiler un .cext</h2>
-          <p class="hint" data-i18n="o20">Transforme un fichier <b>.cext</b> en <b>ZIP</b> : le fond, le plateau et chaque pièce en fichiers image séparés (<code>fond.png</code>, <code>plateau.jpg</code>, <code>pieces/blanc-roi.png</code>…) pour les récupérer un par un. Rien n'est importé dans la bibliothèque. Les vignettes ci-dessus ont aussi un bouton 🗜️ (images allégées à l'import ; pour les originaux, passe par cet outil).</p>
+          <p class="hint" data-i18n="o20">Transforme un fichier <b>.cext</b> en <b>ZIP</b> : le fond, le plateau et chaque pièce en fichiers image séparés (<code>fond.png</code>, <code>plateau.jpg</code>, <code>pieces/blanc-roi.png</code>…) pour les récupérer un par un. Rien n'est importé dans Mes thèmes. Les vignettes ci-dessus ont aussi un bouton 🗜️ (images allégées à l'import ; pour les originaux, passe par cet outil).</p>
           <label class="btn small" for="input-unpack" data-i18n="o21">📦 Choisir un .cext → télécharger le ZIP</label>
           <input type="file" id="input-unpack" accept=".cext,.json" hidden="">
         </div>
@@ -520,6 +522,7 @@
 <script src="../shared/pagebg.js"></script>
 <script src="../shared/quota.js"></script>
 <script src="../shared/cext.js"></script>
+<script src="../shared/catalog.js"></script>
 <script src="../shared/chess.js"></script>
 <script src="../shared/theme.js"></script>
 <script src="../shared/clock.js"></script>
@@ -538,6 +541,7 @@
 <script src="defaultPieces.js"></script>
 <script src="../shared/tour.js"></script>
 <script src="../shared/totop.js" data-side="left"></script>
+<script src="catalog-ui.js"></script>
 <script src="boot.js"></script>
 
 

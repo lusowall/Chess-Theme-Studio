@@ -13,7 +13,7 @@
     b.classList.add('active');
     $(id).classList.add('active');
     document.querySelector('.layout').classList.toggle('wide', NO_BOARD_TABS.includes(id));
-    if (!auto) try { localStorage.setItem('cxOptionsTab', id); } catch (e) { /* simple confort */ }
+    if (!auto) try { localStorage.setItem('cxOptionsTab', id); } catch (e) { /* convenience only */ }
   }
   document.querySelectorAll('.nav').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
   // from the installation page (#bienvenue, #tour): the Info page; otherwise the last open tab, or the theme
@@ -407,6 +407,7 @@
     syncForm(); renderLibrary(); changed();
   }
   const touchLib = () => { libDirty = true; renderLibrary(); changed(); };
+  const cardHooks = []; // (card, theme, current) -> extra buttons on the thumbnails (the Library's 🗄️)
 
   async function importFiles(files) {
     let last = null, n = 0;
@@ -419,7 +420,7 @@
         last = themeOf(file.name.replace(/\.(cext|json)$/i, ''), parsed); L.push(last); n++;
       } catch (e) { status(`${file.name} : ${e.message || 'fichier invalide'}`, true); }
     }
-    if (last) { libDirty = true; applyThemeEntry(last); status(n > 1 ? CXU.tr('✓ {n} thèmes ajoutés (le dernier est appliqué)', { n }) : CXU.tr('✓ « {name} » ajouté à la bibliothèque et appliqué', { name: last.name })); }
+    if (last) { libDirty = true; applyThemeEntry(last); status(n > 1 ? CXU.tr('✓ {n} thèmes ajoutés (le dernier est appliqué)', { n }) : CXU.tr('✓ « {name} » ajouté à Mes thèmes et appliqué', { name: last.name })); }
   }
   $('input-import').addEventListener('change', (e) => { if (e.target.files.length) importFiles([...e.target.files]); e.target.value = ''; });
 
@@ -440,8 +441,9 @@
     if (!S.activeThemeId && hasImages(S.theme)) {
       const cur = { background: S.theme.background.imageUrl, boardBackground: S.theme.board.boardBgImage, pieces: S.theme.pieces };
       const d = document.createElement('div'); d.className = 'tcard current active';
-      d.innerHTML = `<span class="badge">${CXU.tr('actuel')}</span>${miniHTML(cur)}<div class="tname">${CXU.tr('Thème actuel')}</div><div class="tbtns"><button data-a="addcur" title="${CXU.tr('Ajouter à la bibliothèque')}">${CXU.tr('💾 Ajouter')}</button></div>`;
+      d.innerHTML = `<span class="badge">${CXU.tr('actuel')}</span>${miniHTML(cur)}<div class="tname">${CXU.tr('Thème actuel')}</div><div class="tbtns"><button data-a="addcur" title="${CXU.tr('Ajouter à Mes thèmes')}">${CXU.tr('💾 Ajouter')}</button></div>`;
       d.querySelector('[data-a=addcur]').addEventListener('click', (e) => { e.stopPropagation(); addCurrent(); });
+      cardHooks.forEach((h) => h(d, cur, true));
       g.appendChild(d);
     }
     L.forEach((t) => {
@@ -450,23 +452,24 @@
         <div class="tbtns"><button data-a="ren" title="${CXU.tr('Renommer')}">✎</button><button data-a="exp" title="${CXU.tr('Exporter en .cext')}">⬇</button><button data-a="zip" title="${CXU.tr('Exporter les images en ZIP')}">🗜️</button><button data-a="del" class="del" title="${CXU.tr('Supprimer')}">🗑</button></div>`;
       d.addEventListener('click', () => applyThemeEntry(t));
       d.querySelector('[data-a=ren]').addEventListener('click', (e) => { e.stopPropagation(); const n = prompt(CXU.tr('Nom du thème :'), t.name); if (n && n.trim()) { t.name = n.trim().slice(0, 40); if (S.activeThemeId === t.id) S.activeThemeName = t.name; touchLib(); } });
-      d.querySelector('[data-a=del]').addEventListener('click', (e) => { e.stopPropagation(); if (!confirm(CXU.tr('Supprimer le thème « {name} » de la bibliothèque ?', { name: t.name }))) return; L = L.filter((x) => x.id !== t.id); if (S.activeThemeId === t.id) S.activeThemeId = null; touchLib(); });
+      d.querySelector('[data-a=del]').addEventListener('click', (e) => { e.stopPropagation(); if (!confirm(CXU.tr('Supprimer le thème « {name} » de Mes thèmes ?', { name: t.name }))) return; L = L.filter((x) => x.id !== t.id); if (S.activeThemeId === t.id) S.activeThemeId = null; touchLib(); });
       d.querySelector('[data-a=exp]').addEventListener('click', (e) => { e.stopPropagation(); exportTheme({ theme: { background: { imageUrl: t.background }, board: { boardBgImage: t.boardBackground }, pieces: t.pieces } }, t.name); });
       d.querySelector('[data-a=zip]').addEventListener('click', (e) => { e.stopPropagation(); downloadZip(t, t.name); });
+      cardHooks.forEach((h) => h(d, t, false));
       g.appendChild(d);
     });
-    if (!g.children.length) g.innerHTML = CXU.tr('<p class="hint" style="grid-column:1/-1">Aucun thème pour l\'instant : importe un fichier .cext pour commencer.</p>');
+    if (!g.children.length) g.innerHTML = CXU.tr('<p class="hint" style="grid-column:1/-1">Aucun thème pour l\'instant : prends-en un dans la 🗃️ Bibliothèque, ou importe un fichier .cext.</p>');
   }
   function addCurrent() {
     if (!hasImages(S.theme)) return status(CXU.tr('Rien à ajouter : le thème actuel n\'a aucune image'), true);
     const n = prompt(CXU.tr('Nom du nouveau thème :'), S.activeThemeName || CXU.tr('Mon thème')); if (!n || !n.trim()) return;
     const t = themeOf(n.trim().slice(0, 40), { background: S.theme.background.imageUrl, boardBackground: S.theme.board.boardBgImage, pieces: S.theme.pieces });
-    L.push(t); S.activeThemeId = t.id; S.activeThemeName = t.name; libDirty = true; renderLibrary(); changed(); status(CXU.tr('✓ « {name} » ajouté à la bibliothèque', { name: t.name }));
+    L.push(t); S.activeThemeId = t.id; S.activeThemeName = t.name; libDirty = true; renderLibrary(); changed(); status(CXU.tr('✓ « {name} » ajouté à Mes thèmes', { name: t.name }));
   }
   $('btn-lib-addcurrent').addEventListener('click', addCurrent);
   /* new empty theme: the site's background, board and pieces, to fill in and then add to the library */
   $('btn-lib-new').addEventListener('click', () => {
-    if (hasImages(S.theme) && !S.activeThemeId && !confirm(CXU.tr('Le thème actuel n\'est pas dans la bibliothèque : il sera remplacé par un thème vide. Continuer ?'))) return;
+    if (hasImages(S.theme) && !S.activeThemeId && !confirm(CXU.tr('Le thème actuel n\'est pas dans Mes thèmes : il sera remplacé par un thème vide. Continuer ?'))) return;
     const n = prompt(CXU.tr('Nom du nouveau thème :'), CXU.tr('Nouveau thème')); if (n === null) return;
     const D = CX.clone(CX.DEFAULT_SETTINGS.theme);
     S.theme.background = D.background; S.theme.board = D.board; S.theme.pieces = D.pieces; S.theme.enabled = true;
@@ -678,7 +681,8 @@
   const cardOf = (id) => () => { const e = $(id); return e && e.closest('.card'); };
   const TAB_TOURS = {
     'tab-theme': [['#libCard .switch', '🔌 Thème activé', 'Allume ou éteins ton thème d\'un clic. Éteint, chess.com et Lichess gardent leur look d\'origine.'],
-      ['#libGrid', '📚 Ta bibliothèque', 'Clique sur une vignette pour appliquer ce thème ; ✎ renomme, ⬇ exporte, 🗑 supprime.'],
+      ['#libGrid', '📚 Tes thèmes', 'Clique sur une vignette pour appliquer ce thème ; ✎ renomme, ⬇ exporte, 🗄️ archive dans la Bibliothèque, 🗑 supprime.'],
+      ['#btn-catalog', '🗃️ La Bibliothèque', 'Plus de 100 thèmes et sets de pièces prêts, rangés par source, chacun avec sa licence. Les boutons 🗃️ des cartes Fond, Plateau et Pions y prennent juste ce qu\'il faut, et un clic sur une pièce choisit cette pièce.'],
       ['#btn-lib-new', '✨ Un thème à toi', 'Pars d\'un thème vide, puis choisis ton fond, ton plateau et tes pièces juste en dessous.'],
       [cardOf('bgType'), '🖼️ Le fond', 'Une couleur, un dégradé ou une image (PNG, JPG, WebP, SVG) derrière le site.'],
       [cardOf('boardMode'), '♟️ Le plateau', 'Les couleurs des cases ou une image de plateau, avec un contour si tu veux.'],
@@ -741,6 +745,22 @@
   CX.FX.attach(() => S, { live: () => true, force: true });
   savedJSON = JSON.stringify(S); savedLibJSON = JSON.stringify(L);
   syncForm(); renderLibrary(); reset(); renderPreview(); loadUsed(); updateDirty(); setMockClock(30); paintMini();
+  /* the 🗃️ Library window (options/catalog-ui.js): it reads, lightens and puts its images through this small API */
+  if (window.CXCatalogUI) window.CXCatalogUI.init({
+    get S() { return S; }, optimize, LIM, status,
+    themeName: () => S.activeThemeName || '',
+    /* p: { background?, boardBackground?, pieces? } (data: URLs, '' = the site's); what is not given stays as it is */
+    applyParts(p, name) {
+      const t = S.theme;
+      if (p.background !== undefined) { t.background.imageUrl = p.background || ''; if (p.background) t.background.type = 'image'; else if (t.background.type === 'image') t.background.type = 'none'; }
+      if (p.boardBackground !== undefined) { t.board.boardBgImage = p.boardBackground || ''; if (p.boardBackground) t.board.mode = 'image'; else if (t.board.mode === 'image') t.board.mode = 'default'; }
+      if (p.pieces) CX.PIECE_KEYS.forEach((k) => { if (p.pieces[k] !== undefined) t.pieces[k] = p.pieces[k] || ''; });
+      S.activeThemeId = null; if (name) S.activeThemeName = name;
+      syncForm(); renderLibrary(); changed();
+    },
+    addTheme(name, parsed) { const t = themeOf(String(name).slice(0, 40), parsed); L.push(t); libDirty = true; applyThemeEntry(t); return t; },
+    onCard(fn) { cardHooks.push(fn); renderLibrary(); }
+  });
   if (location.hash === '#tour') { history.replaceState(null, '', location.pathname + '#bienvenue'); setTimeout(startTour, 400); } // from the installation page
   if (hasChrome) chrome.storage.local.get('cxTour', (r) => {
     const t = (r && r.cxTour) || {};

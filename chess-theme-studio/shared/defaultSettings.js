@@ -6,7 +6,7 @@
   CX.PIECE_KEYS = ['wK', 'wQ', 'wR', 'wB', 'wN', 'wP', 'bK', 'bQ', 'bR', 'bB', 'bN', 'bP'];
 
   CX.DEFAULT_SETTINGS = {
-    version: '2.32.0',
+    version: '2.33.0',
     activeThemeName: 'Mon thème',
     activeThemeId: null, // library theme currently applied
     theme: {

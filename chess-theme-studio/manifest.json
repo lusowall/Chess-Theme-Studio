@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Chess Theme Studio",
-  "version": "2.32.0",
+  "version": "2.33.0",
   "description": "Custom background, board and pieces (.cext files), animations, celebrations, Chess.com / Lichess analysis tools and an Analysis & statistics page (openings, game review, learn from your mistakes).",
   "permissions": [
     "storage",
@@ -14,6 +14,7 @@
     "https://*.chess.com/*",
     "https://*.lichess.org/*",
     "https://api.chess.com/*",
+    "https://images.chesscomfiles.com/*",
     "https://www.youtube.com/*"
   ],
   "action": {
